@@ -251,6 +251,27 @@
           (filter #(ctsl/any-layout-immediate-child? objects %))
           (map :id)))))
 
+(defn- single-side?
+  "True when `attrs` holds only one side of the vertical (`top`, `bottom`) or
+  of the horizontal (`right`, `left`) pair."
+  [attrs [top right bottom left]]
+  (or (not= (contains? attrs top) (contains? attrs bottom))
+      (not= (contains? attrs right) (contains? attrs left))))
+
+(defn- update-spacing-type
+  "Switch the spacing (padding or margin) to `:multiple` when patching it with
+  `sides` leaves opposite sides with different values. With `:simple`, layouts
+  read only the top and right values, so the other two would be ignored. It
+  never goes back to `:simple`: independent sides are a user choice."
+  [shape-ids spacing-attr type-attr type-for sides options]
+  (dwsh/update-shapes shape-ids
+                      (fn [shape]
+                        (let [spacing (merge (get shape spacing-attr) sides)]
+                          (cond-> shape
+                            (= :multiple (type-for spacing))
+                            (assoc type-attr :multiple))))
+                      options))
+
 (defn update-layout-item-margin
   ([value shape-ids attrs] (update-layout-item-margin value shape-ids attrs nil))
   ([value shape-ids attrs page-id]
@@ -258,12 +279,21 @@
      ptk/WatchEvent
      (watch [_ state _]
        (when (number? value)
-         (let [ids-with-layout-parent (shape-ids-with-layout-parent state (or page-id (:current-page-id state)) shape-ids)]
+         (let [ids-with-layout-parent (shape-ids-with-layout-parent state (or page-id (:current-page-id state)) shape-ids)
+               margin                 (zipmap attrs (repeat value))
+               options                {:ignore-touched true
+                                       :page-id page-id}]
            (rx/of
+            (when (single-side? attrs [:m1 :m2 :m3 :m4])
+              (update-spacing-type ids-with-layout-parent
+                                   :layout-item-margin
+                                   :layout-item-margin-type
+                                   ctsl/margin-type-for
+                                   margin
+                                   options))
             (dwsl/update-layout ids-with-layout-parent
-                                {:layout-item-margin (zipmap attrs (repeat value))}
-                                {:ignore-touched true
-                                 :page-id page-id}))))))))
+                                {:layout-item-margin margin}
+                                options))))))))
 
 (defn update-layout-padding
   ([value shape-ids attrs] (update-layout-padding value shape-ids attrs nil))
@@ -272,12 +302,21 @@
      ptk/WatchEvent
      (watch [_ state _]
        (when (number? value)
-         (let [ids-with-layout (shape-ids-with-layout state (or page-id (:current-page-id state)) shape-ids)]
+         (let [ids-with-layout (shape-ids-with-layout state (or page-id (:current-page-id state)) shape-ids)
+               padding         (zipmap attrs (repeat (max 0 value)))
+               options         {:ignore-touched true
+                                :page-id page-id}]
            (rx/of
+            (when (single-side? attrs [:p1 :p2 :p3 :p4])
+              (update-spacing-type ids-with-layout
+                                   :layout-padding
+                                   :layout-padding-type
+                                   ctsl/padding-type-for
+                                   padding
+                                   options))
             (dwsl/update-layout ids-with-layout
-                                {:layout-padding (zipmap attrs (repeat (max 0 value)))}
-                                {:ignore-touched true
-                                 :page-id page-id}))))))))
+                                {:layout-padding padding}
+                                options))))))))
 
 (defn update-shape-position
   ([value shape-ids attributes] (update-shape-position value shape-ids attributes nil))
