@@ -15,7 +15,10 @@ const NODE_BATCH_THRESHOLD: i32 = 3;
 /// far more per budget than debug).
 const PARTIAL_GPU_DRAIN_EVERY_N: i32 = 64;
 const BLUR_DOWNSCALE_THRESHOLD: f32 = 8.0;
-const ANTIALIAS_THRESHOLD: f32 = 7.0;
+/// On-screen size, in pixels, up to which shapes are painted without
+/// antialiasing. The strokes of an icon are shapes of a few pixels each, and
+/// break into dots without it.
+const ANTIALIAS_THRESHOLD: f32 = 1.0;
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub struct RenderOptions {
     pub flags: u32,
