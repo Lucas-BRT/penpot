@@ -367,6 +367,26 @@
     (t/is (nil? (:layout-item-margin (ths/get-shape file' :copy-box))))
     (t/is (= "#ff0000" (color file' :copy-box)))))
 
+(t/deftest layer-out-of-a-layout-of-main-keeps-the-layout-item-overrides-of-the-copy
+  (let [file  (-> (thf/sample-file :file1)
+                  (tho/add-frame :main {:name "Row" :layout :flex})
+                  (tho/add-frame :box {:name "Box" :parent-label :main})
+                  (ths/add-sample-shape :rect {:type :rect :parent-label :main :layout-item-v-sizing :fill})
+                  (thc/make-component :row :main)
+                  (thc/instantiate-component :row :copy :children-labels [:copy-box :copy-rect])
+                  (tho/change-shape :copy-rect #(assoc % :layout-item-h-sizing :fill
+                                                       :applied-tokens {:layout-item-max-w "size.max"}
+                                                       :layout-item-max-w 200)))
+        rect  (ths/get-shape file :copy-rect)
+        file' (edit file (relocate [:rect] :box 0) :row)
+        rect' (ths/get-shape file' :copy-rect)]
+    (t/is (= (thi/id :copy-box) (:id (parent-of file' :copy-rect))))
+    (t/is (= (:touched rect) (:touched rect')))
+    (t/is (= :fill (:layout-item-h-sizing rect')))
+    (t/is (= 200 (:layout-item-max-w rect')))
+    (t/is (= {:layout-item-max-w "size.max"} (:applied-tokens rect')))
+    (t/is (nil? (:layout-item-v-sizing rect')))))
+
 (t/deftest board-in-a-grid-main-keeps-the-overrides-of-the-copy
   (let [file  (setup)
         file  (thf/apply-changes file (pcb/update-shapes (page-changes file) [(thi/id :main)]

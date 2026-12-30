@@ -1661,6 +1661,16 @@
                      [update-parents
                       (move-to (:parent-id shape) (cfh/get-position-on-parent objects (:id shape)))])))
 
+(defn- remove-inherited-layout-item
+  "Remove the layout item values of the copy shape `shape`, and their tokens,
+  except those it overrides."
+  [shape]
+  (let [own    (filterv #(ctk/touched-group? shape (ctk/resolve-sync-group (:type shape) %)) layout-child-attrs)
+        tokens (select-keys (:applied-tokens shape) (mapcat token-attrs-by-sync-attr own))]
+    (cond-> (cto/unapply-layout-item-tokens (ctsl/remove-layout-item-data shape))
+      (seq own)    (merge (select-keys shape own))
+      (seq tokens) (update :applied-tokens merge tokens))))
+
 (defn- reparent-copy-children
   "Give the shapes of the copy `shape-inst` the parents their main shapes
   have under `shape-main`, before the walk that pairs the children of each
@@ -1712,9 +1722,7 @@
                            ;; out of a layout, as moving its main shape does
                            (and (not= parent-id (:parent-id copy))
                                 (not (ctsl/any-layout? main-objects main-parent-id)))
-                           (pcb/update-shapes [(:id copy)]
-                                              (comp cto/unapply-layout-item-tokens ctsl/remove-layout-item-data)
-                                              {:ignore-touched true})
+                           (pcb/update-shapes [(:id copy)] remove-inherited-layout-item {:ignore-touched true})
 
                            (not (and (ctk/swapped? copy) (ctk/instance-head? main-shape)))
                            (follow (:id copy) main-id))
