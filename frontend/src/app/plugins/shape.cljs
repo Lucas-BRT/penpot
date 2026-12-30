@@ -1896,10 +1896,10 @@
 
                       :else
                       (st/emit!
-                       (-> (dwta/toggle-token {:token token
-                                               :attrs kw-attrs
-                                               :shape-ids [id]
-                                               :expand-with-children false})
+                       (-> (dwta/apply-token-from-input {:token token
+                                                         :attrs kw-attrs
+                                                         :shape-ids [id]
+                                                         :expand-with-children false})
                            (se/add-event plugin-id))))))}
 
            :isVariantHead

@@ -223,10 +223,10 @@
 
         :else
         (st/emit!
-         (-> (dwta/toggle-token {:token token
-                                 :attrs (expand-token-attrs attrs)
-                                 :shape-ids shape-ids
-                                 :expand-with-children false})
+         (-> (dwta/apply-token-from-input {:token token
+                                           :attrs (expand-token-attrs attrs)
+                                           :shape-ids shape-ids
+                                           :expand-with-children false})
              (se/add-event plugin-id)))))))
 
 (defn- typography-resolved-value->js

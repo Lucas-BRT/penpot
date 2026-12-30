@@ -18,6 +18,7 @@
 - **plugins-runtime:** `File.saveVersion()` returns the existing manual version when the file has not changed since that version was saved. It keeps the original label. If the snapshot for that revision cannot be reused, the promise rejects.
 - **plugin-runtime:** Plugin writes to a file being restored from History fail with a read-only error instead of being silently discarded. Reads remain available. If the restore command succeeds but the new version fails to load, the file stays locked for edits.
 - **plugin-runtime:** For the open file, `FileVersion.restore()` waits until the restored page and its token values are ready. For a file that is not open, it resolves when the server confirms the restore.
+- **plugin-types, plugin-runtime:** `Shape.applyToken()`, `Token.applyToShapes()` and `Token.applyToSelected()` always apply the token. Given explicit properties, a second call with the same token used to remove it.
 
 ## 1.7.0 (2026-12-03)
 

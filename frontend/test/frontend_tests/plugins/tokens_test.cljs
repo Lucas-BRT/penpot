@@ -15,6 +15,7 @@
    [app.common.types.tokens-lib :as ctob]
    [app.common.types.tokens-status :as ctos]
    [app.common.uuid :as uuid]
+   [app.main.data.helpers :as dsh]
    [app.main.data.tokenscript :as ts]
    [app.main.data.workspace.shapes :as dwsh]
    [app.main.data.workspace.tokens.library-edit :as dwtl]
@@ -965,6 +966,71 @@
          (t/is (= (datafy (ctht/get-tokens-status file))
                   (datafy (get-in @store [:files (:id file) :data :tokens-status]))))
          (t/is (tokens-unchanged? store source)))))))
+
+;; The API applies: calling it again leaves the token applied. Only the clicks
+;; of the interface toggle.
+
+(defn- local-token-shapes-fixture
+  "Store whose current file owns the token `color.primary` and holds three
+  rectangles, with the second and the third one selected."
+  []
+  (let [file  (-> (token-source-file :local)
+                  (ctho/add-rect :rect1)
+                  (ctho/add-rect :rect2)
+                  (ctho/add-rect :rect3))
+        store (ths/setup-store file)]
+    (swap! store assoc-in [:workspace-local :selected] #{(cthi/id :rect2) (cthi/id :rect3)})
+    {:file file :store store}))
+
+(defn- fill-of
+  "The fill token and the fill color of the shape `label` of the current page."
+  [store label]
+  (let [shape (get (dsh/lookup-page-objects @store) (cthi/id label))]
+    [(get-in shape [:applied-tokens :fill])
+     (get-in shape [:fills 0 :fill-color])]))
+
+(defn- ^:async apply-twice
+  "Calls `apply-fn` twice, waiting for the rectangles `labels` to hold the
+  token after the first one, and asserts that they still hold it."
+  [store labels apply-fn]
+  (let [applied ["color.primary" "#ff0000"]]
+    (apply-fn)
+    (await (async/wait-for (fn [] (every? #(= applied (fill-of store %)) labels))
+                           "first application of the token"))
+    (apply-fn)
+    (await (async/settle))
+    (await (async/settle))
+    (doseq [label labels]
+      (t/is (= applied (fill-of store label))))))
+
+(t/deftest ^:async apply-token-twice-keeps-the-token
+  (let [{:keys [store]} (local-token-shapes-fixture)]
+    (await
+     (mock/with-mocks* {st/state store st/stream (ptk/input-stream store)}
+       (let [^js token (first-token (local-tokens-catalog (str uuid/zero)))
+             ^js page  (.-currentPage (api/create-context (str uuid/zero)))
+             ^js rect  (.getShapeById page (str (cthi/id :rect1)))]
+         (await (apply-twice store [:rect1] #(.applyToken rect token #js ["fill"])))
+         (await (apply-twice store [:rect1] #(.applyToken rect token))))))))
+
+(t/deftest ^:async apply-token-to-shapes-twice-keeps-the-token
+  (let [{:keys [store]} (local-token-shapes-fixture)]
+    (await
+     (mock/with-mocks* {st/state store st/stream (ptk/input-stream store)}
+       (let [^js token (first-token (local-tokens-catalog (str uuid/zero)))
+             ^js page  (.-currentPage (api/create-context (str uuid/zero)))
+             ^js rect1 (.getShapeById page (str (cthi/id :rect1)))
+             ^js rect2 (.getShapeById page (str (cthi/id :rect2)))]
+         (await (apply-twice store [:rect1 :rect2]
+                             #(.applyToShapes token #js [rect1 rect2] #js ["fill"]))))))))
+
+(t/deftest ^:async apply-token-to-selected-twice-keeps-the-token
+  (let [{:keys [store]} (local-token-shapes-fixture)]
+    (await
+     (mock/with-mocks* {st/state store st/stream (ptk/input-stream store)}
+       (let [^js token (first-token (local-tokens-catalog (str uuid/zero)))]
+         (await (apply-twice store [:rect2 :rect3]
+                             #(.applyToSelected token #js ["fill"]))))))))
 
 (t/deftest ^:async library-tokens-source-requires-content-write-permission
   (let [file         (token-source-file :local)

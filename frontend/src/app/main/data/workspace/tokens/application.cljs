@@ -523,13 +523,17 @@
            (with-meta event (meta it))))))))
 
 (defn apply-token-from-input
+  "Applies the token, also when the shapes already have it: choosing it in
+  an input or calling the plugin API never removes it, unlike
+  `toggle-token`."
   [{:keys [token attrs shape-ids expand-with-children]}]
   (ptk/reify ::apply-token-from-input
     ptk/WatchEvent
-    (watch [_ state _]
+    (watch [it state _]
       (let [shapes (target-shapes (dsh/lookup-page-objects state) shape-ids expand-with-children)]
         (rx/of
-         (action->event (apply-action token attrs) token shapes shape-ids))))))
+         (-> (action->event (apply-action token attrs) token shapes shape-ids)
+             (with-meta (meta it))))))))
 
 
 (defn apply-token-on-color-selected

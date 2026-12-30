@@ -392,6 +392,23 @@ describe('Tokens', () => {
       expect(rect.tokens).toBeDefined();
     });
 
+    test('applyToken keeps a token that the shape already has', async (ctx) => {
+      const set = activeSet(ctx, unique('set'));
+      const token = set.addToken({
+        type: 'color',
+        name: unique('color.'),
+        value: '#112233',
+      });
+      const rect = ctx.penpot.createRectangle();
+      ctx.board.appendChild(rect);
+      rect.applyToken(token, ['fill']);
+      await waitFor(() => rect.tokens.fill === token.name);
+      rect.applyToken(token, ['fill']);
+      token.applyToShapes([rect], ['fill']);
+      await ctx.penpot.waitForLayoutUpdate();
+      expect(rect.tokens.fill).toBe(token.name);
+    });
+
     // Community report (forum #10700, issue #9): applyToken with a spacing token
     // on 'paddingLeft' once recorded the binding under a bogus
     // 'paddingBottomLeft' key (the gap properties bound correctly). Fixed; kept
