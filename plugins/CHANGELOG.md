@@ -22,6 +22,7 @@
 - **plugin-types, plugin-runtime:** `Shape.applyToken()` and `Token.applyToShapes()` also apply the token to shapes of a page that is not open, with its value and the layouts it changes. They used to do nothing there. They reject shapes of another file.
 - **plugin-types, plugin-runtime:** Setting `Token.name` also updates the shapes and the tokens that use the token, in one undo step. They used to keep the old name and lose the token.
 - **plugin-types, plugin-runtime:** Setting `Token.name` also renames the tokens with the same name in the other sets, which give the token its value when they are active. A set where the new name is taken keeps its token.
+- **plugin-types, plugin-runtime:** `LibraryComponent.instance()` rejects a component that is deleted or no longer exists. It used to fail with an internal error, or to return a shape that pointed at nothing.
 
 ## 1.7.0 (2026-12-03)
 

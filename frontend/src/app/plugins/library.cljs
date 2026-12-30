@@ -961,15 +961,22 @@
 
     :instance
     (fn []
-      (cond
-        (not (r/check-permission plugin-id "content:write"))
-        (u/not-valid plugin-id :instance "Plugin doesn't have 'content:write' permission")
+      (let [component (u/locate-library-component file-id id)]
+        (cond
+          (not (r/check-permission plugin-id "content:write"))
+          (u/not-valid plugin-id :instance "Plugin doesn't have 'content:write' permission")
 
-        :else
-        (let [id-ref (atom nil)]
-          (st/emit! (-> (dwl/instantiate-component file-id id (gpt/point 0 0) {:id-ref id-ref :origin "plugin" :frame-id uuid/zero})
-                        (se/add-event plugin-id)))
-          (shape/shape-proxy plugin-id @id-ref))))
+          (nil? component)
+          (u/not-valid plugin-id :instance "Component does not exist")
+
+          (:deleted component)
+          (u/not-valid plugin-id :instance "Cannot instantiate a deleted component")
+
+          :else
+          (let [id-ref (atom nil)]
+            (st/emit! (-> (dwl/instantiate-component file-id id (gpt/point 0 0) {:id-ref id-ref :origin "plugin" :frame-id uuid/zero})
+                          (se/add-event plugin-id)))
+            (shape/shape-proxy plugin-id @id-ref)))))
 
     :getPluginData
     (fn [key]

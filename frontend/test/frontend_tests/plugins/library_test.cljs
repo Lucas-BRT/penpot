@@ -132,6 +132,22 @@
        (let [component (library/lib-component-proxy plugin-id (:id file) (uuid/next))]
          (t/is (thrown-with-msg? js/Error #"Component does not exist" (.restore component))))))))
 
+(t/deftest ^:async component-instance-rejects-a-deleted-or-missing-component
+  (let [file   (file-with-deleted-component)
+        store  (ths/setup-store file {:renderer :svg})
+        before (:files @store)]
+    (ptk/emit! store #(assoc-in % [:plugins :flags plugin-id :throw-validation-errors] true))
+    (await
+     (mock/with-mocks*
+       {st/state store
+        st/emit! (mock/stub (fn [& events] (apply ptk/emit! store events)))}
+       (let [deleted (library/lib-component-proxy plugin-id (:id file) (thi/id :restorable))
+             missing (library/lib-component-proxy plugin-id (:id file) (uuid/next))]
+         (t/is (thrown-with-msg? js/Error #"Cannot instantiate a deleted component" (.instance deleted)))
+         (t/is (thrown-with-msg? js/Error #"Component does not exist" (.instance missing)))
+         (await (async/settle))
+         (t/is (= before (:files @store)) "nothing is created"))))))
+
 (def ^:private component-mutations
   [["remove" #(.remove %)]
    ["duplicate" #(.duplicate %)]

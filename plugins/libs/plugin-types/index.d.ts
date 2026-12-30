@@ -3207,7 +3207,7 @@ export interface LibraryComponent extends LibraryElement {
   restore(): void;
 
   /**
-   * Creates an instance of the component.
+   * Creates an instance of the component. The component must not be deleted.
    * @return Returns a `Shape` object representing the instance of the component.
    *
    * @example

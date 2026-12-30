@@ -53,6 +53,13 @@ function componentMainFromClonedNestedMain(ctx: TestContext): Board {
 }
 
 describe('Component instances', () => {
+  test('instance rejects a deleted component', async (ctx) => {
+    const comp = makeComponent(ctx);
+    comp.remove();
+    await waitFor(() => comp.mainInstance() === null);
+    expect(() => comp.instance()).toThrow('deleted component');
+  });
+
   test('component predicates identify an instance', (ctx) => {
     const inst = instanceOf(ctx);
     expect(inst.isComponentInstance()).toBeTruthy();
