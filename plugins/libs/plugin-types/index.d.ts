@@ -617,12 +617,21 @@ export interface CommentThread {
   readonly board?: Board;
 
   /**
+   * The layer that the user marked with the comment. The thread moves with it.
+   * It is `null` when the thread is not attached to a layer, or while the
+   * layer is deleted.
+   */
+  readonly shape: Shape | null;
+
+  /**
    * Owner of the comment thread
    */
   readonly owner?: User;
 
   /**
-   * The `position` in absolute coordinates in the canvas.
+   * The `position` in absolute coordinates in the canvas. For a thread
+   * attached to a layer, it is where the layer has it now. A new position
+   * outside of the layer attaches the thread to the layer there, if any.
    */
   position: Point;
 
@@ -3766,9 +3775,15 @@ export interface Page extends PluginData {
   /**
    * Creates a new comment thread in the `position`.
    * Returns the thread created.
+   * With `shape`, a layer of this page, the thread is attached to it and
+   * moves with it. The `position` is still in absolute coordinates.
    * Requires the `comment:write` permission.
    */
-  addCommentThread(content: string, position: Point): Promise<CommentThread>;
+  addCommentThread(
+    content: string,
+    position: Point,
+    shape?: Shape,
+  ): Promise<CommentThread>;
 
   /**
    * Removes the comment thread.

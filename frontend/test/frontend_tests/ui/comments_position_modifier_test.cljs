@@ -58,3 +58,31 @@
   (let [f (frame (uuid/next))]
     (t/testing "no active transform yields no matrix"
       (t/is (nil? (dwcm/frame-pin-transform f nil nil))))))
+
+(defn- objects-with-layer
+  []
+  (let [f (frame (uuid/next))
+        s (cts/setup-shape {:id (uuid/next) :type :rect :name "Icon"
+                            :frame-id (:id f) :parent-id (:id f)
+                            :x 120 :y 120 :width 20 :height 20})]
+    [{(:id f) f (:id s) s} f s]))
+
+(t/deftest thread-pin-transform-follows-the-resize-of-the-layer
+  (let [[objects f s] (objects-with-layer)
+        thread {:shape-id (:id s) :shape-offset (gpt/point 0.5 0.5) :frame-id (:id f)}
+        mods   {(:id s) {:modifiers (ctm/resize (ctm/empty) (gpt/point 2 2) (gpt/point 120 120))}}]
+    (t/testing "the pin keeps its place inside the layer"
+      (t/is (close-point? (gpt/point 140 140)
+                          (gpt/transform (gpt/point 130 130)
+                                         (dwcm/thread-pin-transform objects thread mods nil)))))
+    (t/testing "the pin ignores a transform of the frame alone"
+      (t/is (nil? (dwcm/thread-pin-transform
+                   objects thread {(:id f) {:modifiers (ctm/move-modifiers (gpt/point 10 20))}} nil))))))
+
+(t/deftest thread-pin-transform-without-the-layer-follows-the-frame
+  (let [[objects f s] (objects-with-layer)
+        thread {:shape-id (:id s) :shape-offset (gpt/point 0.5 0.5) :frame-id (:id f)}
+        mods   {(:id f) {:modifiers (ctm/move-modifiers (gpt/point 10 20))}}]
+    (t/is (close-point? (gpt/point 140 150)
+                        (gpt/transform (gpt/point 130 130)
+                                       (dwcm/thread-pin-transform (dissoc objects (:id s)) thread mods nil))))))

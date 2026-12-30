@@ -16,21 +16,19 @@
    [app.main.ui.workspace.viewport.rulers :as rulers]
    [rumext.v2 :as mf]))
 
-;; Pin transform for the bubble's frame so it follows the frame during a drag,
-;; scoped per frame to avoid re-rendering the whole layer each tick.
-(defn- use-frame-position-modifier
-  [frame-id]
+;; Pin transform for the bubble so it follows its layer, or its frame, during a
+;; drag, scoped per thread to avoid re-rendering the whole layer each tick.
+(defn- use-position-modifier
+  [objects thread]
   (let [modifiers (mf/deref refs/workspace-modifiers)
-        wasm-mods (mf/deref refs/workspace-wasm-modifiers)
-        objects   (mf/deref refs/workspace-page-objects)]
-    (dwcm/frame-pin-transform (get objects frame-id)
-                              (get-in modifiers [frame-id :modifiers])
-                              (get wasm-mods frame-id))))
+        wasm-mods (mf/deref refs/workspace-wasm-modifiers)]
+    (dwcm/thread-pin-transform objects thread modifiers wasm-mods)))
 
 (mf/defc comment-floating-bubble-wrapper*
   {::mf/private true}
   [{:keys [thread zoom is-open offset ring]}]
-  (let [position-modifier (use-frame-position-modifier (:frame-id thread))]
+  (let [objects           (mf/deref refs/workspace-page-objects)
+        position-modifier (use-position-modifier objects thread)]
     [:> cmt/comment-floating-bubble*
      {:thread thread
       :zoom zoom
@@ -42,8 +40,8 @@
 (mf/defc comment-floating-group-wrapper*
   {::mf/private true}
   [{:keys [thread-group zoom]}]
-  (let [thread            (first thread-group)
-        position-modifier (use-frame-position-modifier (:frame-id thread))]
+  (let [objects           (mf/deref refs/workspace-page-objects)
+        position-modifier (use-position-modifier objects (first thread-group))]
     [:> cmt/comment-floating-group*
      {:thread-group thread-group
       :zoom zoom
@@ -52,8 +50,8 @@
 (mf/defc comment-floating-ghost-wrapper*
   {::mf/private true}
   [{:keys [thread-group zoom]}]
-  (let [thread            (first thread-group)
-        position-modifier (use-frame-position-modifier (:frame-id thread))]
+  (let [objects           (mf/deref refs/workspace-page-objects)
+        position-modifier (use-position-modifier objects (first thread-group))]
     [:> cmt/comment-floating-ghost*
      {:thread-group thread-group
       :zoom zoom
@@ -62,11 +60,35 @@
 (mf/defc comment-floating-thread-wrapper*
   {::mf/private true}
   [{:keys [thread viewport zoom]}]
-  (let [position-modifier (use-frame-position-modifier (:frame-id thread))]
+  (let [objects           (mf/deref refs/workspace-page-objects)
+        position-modifier (use-position-modifier objects thread)]
     [:> cmt/comment-floating-thread*
      {:thread thread
+      :objects objects
       :viewport viewport
       :position-modifier position-modifier
+      :zoom zoom}]))
+
+(mf/defc comment-floating-thread-draft-wrapper*
+  {::mf/private true}
+  [{:keys [draft on-cancel on-submit viewport zoom]}]
+  (let [objects (mf/deref refs/workspace-page-objects)]
+    [:> cmt/comment-floating-thread-draft*
+     {:draft draft
+      :objects objects
+      :on-cancel on-cancel
+      :on-submit on-submit
+      :viewport viewport
+      :zoom zoom}]))
+
+(mf/defc comment-outlines-wrapper*
+  {::mf/private true}
+  [{:keys [threads vbox zoom]}]
+  (let [objects (mf/deref refs/workspace-page-objects)]
+    [:> cmt/comment-outlines*
+     {:objects objects
+      :threads threads
+      :rect vbox
       :zoom zoom}]))
 
 (mf/defc comments-layer*
@@ -124,6 +146,9 @@
                             (dm/fmt "inset(%px 0 0 %px)"
                                     rulers/ruler-area-size
                                     rulers/ruler-area-size))}}
+      [:> comment-outlines-wrapper* {:threads threads-map
+                                     :vbox vbox
+                                     :zoom zoom}]
       [:div {:class (stl/css :threads)
              :style {:transform (dm/fmt "translate(%px, %px)" pos-x pos-y)}}
 
@@ -165,7 +190,7 @@
                :zoom zoom}])))
 
        (when-let [draft (:draft local)]
-         [:> cmt/comment-floating-thread-draft*
+         [:> comment-floating-thread-draft-wrapper*
           {:draft draft
            :on-cancel on-draft-cancel
            :on-submit on-draft-submit

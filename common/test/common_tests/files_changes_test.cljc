@@ -1804,6 +1804,27 @@
         (t/is (= (gpt/point 10 20)
                  (get-in undone [:pages-index page-id :comment-thread-positions thread-id :position])))))))
 
+(t/deftest set-comment-thread-position-undoes-the-layer
+  (let [file-id   (uuid/custom 2 2)
+        page-id   (uuid/custom 1 1)
+        thread-id (uuid/custom 3 1)
+        frame-id  (uuid/custom 4 1)
+        attached  {:frame-id frame-id
+                   :position (gpt/point 10 20)
+                   :shape-id (uuid/custom 5 1)
+                   :shape-offset (gpt/point 0.5 0.25)}
+        detached  {:frame-id frame-id
+                   :position (gpt/point 100 200)}
+        path      [:pages-index page-id :comment-thread-positions thread-id]
+        data      (assoc-in (make-file-data file-id page-id) path attached)
+        changes   (-> (pcb/empty-changes)
+                      (pcb/with-page (get-in data [:pages-index page-id]))
+                      (pcb/set-comment-thread-position (assoc detached :id thread-id)))
+        redone    (ch/process-changes data (:redo-changes changes))
+        undone    (ch/process-changes redone (:undo-changes changes))]
+    (t/is (= detached (get-in redone path)))
+    (t/is (= attached (get-in undone path)))))
+
 (t/deftest set-plugin-data-json-encode-decode
   (let [schema ch/schema:set-plugin-data-change
         encode (sm/encoder schema (sm/json-transformer))

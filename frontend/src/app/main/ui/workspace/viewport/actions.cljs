@@ -186,7 +186,9 @@
              dragged? (and (some? down-pt)
                            (> (gpt/distance down-pt raw-pt) mconst/drag-threshold))]
          (mf/set-ref-val! pointer-down-pos-ref nil)
-         (st/emit! (mse/->MouseEvent :click ctrl? shift? alt? meta?))
+         ;; With the shape that the click selects, for the comments tool
+         (st/emit! (assoc (mse/->MouseEvent :click ctrl? shift? alt? meta?)
+                          :shape-id (:id @hover)))
 
          ;; FIXME: Maybe we can transform this into a cond instead
          ;; of multiple (when)s.

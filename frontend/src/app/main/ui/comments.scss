@@ -294,6 +294,32 @@
   block-size: $sz-32;
 }
 
+.layer {
+  @include use-typography("body-small");
+
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  color: var(--color-foreground-secondary);
+}
+
+.layer-name {
+  @include text-ellipsis;
+
+  flex-grow: 1;
+}
+
+.layer-button[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+.outlines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
 .floating-thread-header-left {
   @include use-typography("body-small");
 

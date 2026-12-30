@@ -1076,3 +1076,72 @@
         result  ((deref #'comments/get-file) th/*system* (:id file) page-id)]
 
     (t/is (not (contains? result :storage-object-id)))))
+
+(defn- create-thread-setup
+  "A profile and a thread of it, created with the extra `params`."
+  [params]
+  (let [profile (th/create-profile* 1 {:is-active true})
+        file    (th/create-file* 1 {:profile-id (:id profile)
+                                    :project-id (:default-project-id profile)})
+        out     (th/command! (merge {::th/type :create-comment-thread
+                                     ::rpc/profile-id (:id profile)
+                                     :file-id (:id file)
+                                     :page-id (get-in file [:data :pages 0])
+                                     :position (gpt/point 10 20)
+                                     :content "hello world"
+                                     :frame-id uuid/zero}
+                                    params))]
+    (t/is (th/success? out))
+    {:profile profile :file file :thread (:result out)}))
+
+(defn- get-threads
+  [{:keys [profile file]}]
+  (:result (th/command! {::th/type :get-comment-threads
+                         ::rpc/profile-id (:id profile)
+                         :file-id (:id file)})))
+
+(def ^:private layer-keys [:shape-id :shape-offset :shape-name])
+
+(t/deftest create-comment-thread-on-a-layer
+  (let [layer {:shape-id (uuid/next)
+               :shape-offset (gpt/point 0.25 0.5)
+               :shape-name "Button"}
+        setup (create-thread-setup layer)]
+    (t/is (= layer (select-keys (:thread setup) layer-keys)))
+    (t/is (= [layer] (map #(select-keys % layer-keys) (get-threads setup))))))
+
+(t/deftest create-comment-thread-without-a-layer
+  (let [setup  (create-thread-setup nil)
+        thread (first (get-threads setup))]
+    (t/is (= (gpt/point 10.0 20.0) (:position thread)))
+    (t/is (every? nil? (map thread layer-keys)))))
+
+(t/deftest update-comment-thread-position-sets-the-layer
+  (let [{:keys [profile thread] :as setup} (create-thread-setup nil)
+        layer {:shape-id (uuid/next)
+               :shape-offset (gpt/point 0.5 0.5)
+               :shape-name "Icon"}
+        out   (th/command! (merge {::th/type :update-comment-thread-position
+                                   ::rpc/profile-id (:id profile)
+                                   :id (:id thread)
+                                   :position (gpt/point 30 40)
+                                   :frame-id uuid/zero}
+                                  layer))
+        result (first (get-threads setup))]
+    (t/is (th/success? out))
+    (t/is (= (gpt/point 30.0 40.0) (:position result)))
+    (t/is (= layer (select-keys result layer-keys)))))
+
+(t/deftest update-comment-thread-position-without-a-layer-detaches-the-thread
+  (let [{:keys [profile thread] :as setup}
+        (create-thread-setup {:shape-id (uuid/next)
+                              :shape-offset (gpt/point 0.5 0.5)
+                              :shape-name "Icon"})
+        out    (th/command! {::th/type :update-comment-thread-position
+                             ::rpc/profile-id (:id profile)
+                             :id (:id thread)
+                             :position (gpt/point 30 40)
+                             :frame-id uuid/zero})
+        result (first (get-threads setup))]
+    (t/is (th/success? out))
+    (t/is (every? nil? (map result layer-keys)))))

@@ -423,7 +423,7 @@
     (apply-changes-local changes)))
 
 (defn set-comment-thread-position
-  [changes {:keys [id frame-id position] :as thread}]
+  [changes {:keys [id frame-id position shape-id shape-offset] :as thread}]
   (assert-page-id! changes)
   (assert-page! changes)
   (let [page-id (::page-id (meta changes))
@@ -431,17 +431,27 @@
 
         old-val (dm/get-in page [:comment-thread-positions id])
 
+        with-layer
+        (fn [change shape-id shape-offset]
+          (cond-> change
+            (some? shape-id)
+            (assoc :shape-id shape-id :shape-offset shape-offset)))
+
         changes (-> changes
-                    (update :redo-changes conj {:type :set-comment-thread-position
-                                                :comment-thread-id id
-                                                :page-id page-id
-                                                :frame-id frame-id
-                                                :position position})
-                    (update :undo-changes conj {:type :set-comment-thread-position
-                                                :page-id page-id
-                                                :comment-thread-id id
-                                                :frame-id (:frame-id old-val)
-                                                :position (:position old-val)}))]
+                    (update :redo-changes conj
+                            (with-layer {:type :set-comment-thread-position
+                                         :comment-thread-id id
+                                         :page-id page-id
+                                         :frame-id frame-id
+                                         :position position}
+                              shape-id shape-offset))
+                    (update :undo-changes conj
+                            (with-layer {:type :set-comment-thread-position
+                                         :page-id page-id
+                                         :comment-thread-id id
+                                         :frame-id (:frame-id old-val)
+                                         :position (:position old-val)}
+                              (:shape-id old-val) (:shape-offset old-val))))]
     ;; FIXME: not sure if we need this
     (apply-changes-local changes)))
 

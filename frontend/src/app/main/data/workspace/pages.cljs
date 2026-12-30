@@ -362,7 +362,9 @@
              {}
              objects)
 
+            ;; The threads stay on the original page
             page    (-> page
+                        (dissoc :comment-thread-positions)
                         (assoc :name name)
                         (assoc :id new-page-id)
                         (assoc :objects

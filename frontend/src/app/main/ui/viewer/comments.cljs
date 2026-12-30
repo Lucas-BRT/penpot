@@ -9,10 +9,12 @@
   (:require
    [app.common.data :as d]
    [app.common.data.macros :as dm]
+   [app.common.files.helpers :as cfh]
    [app.common.geom.matrix :as gmt]
    [app.common.geom.point :as gpt]
    [app.common.geom.rect :as grc]
    [app.common.geom.shapes :as gsh]
+   [app.common.logic.comment-threads :as clct]
    [app.main.data.comments :as dcm]
    [app.main.data.event :as ev]
    [app.main.data.workspace.comments :as dwcm]
@@ -25,7 +27,7 @@
    [app.main.ui.workspace.viewport.utils :as utils]
    [app.util.dom :as dom]
    [app.util.i18n :as i18n :refer [tr]]
-   [okulary.core :as l]
+   [app.util.keyboard :as kbd]
    [rumext.v2 :as mf]))
 
 (mf/defc comments-menu
@@ -133,12 +135,24 @@
 
 
 (defn- update-thread-position
-  [positions {:keys [id] :as thread}]
-  (if-let [data (get positions id)]
-    (-> thread
-        (assoc :position (:position data))
-        (assoc :frame-id (:frame-id data)))
-    thread))
+  "The thread where the page has its layer, or its pin when it has none."
+  [{:keys [objects comment-thread-positions]} {:keys [id shape-id] :as thread}]
+  (if (some? shape-id)
+    (clct/follow-layer objects thread)
+    (merge thread (select-keys (get comment-thread-positions id) [:position :frame-id]))))
+
+(defn threads-on-frame
+  "The threads with a pin over the board `frame` that are on it or on a layer
+  inside it."
+  [{:keys [id objects] :as page} frame threads]
+  (->> threads
+       (filter #(= id (:page-id %)))
+       (map (partial update-thread-position page))
+       (filter (fn [{:keys [frame-id shape-id]}]
+                 (or (= frame-id (:id frame))
+                     (and (contains? objects shape-id)
+                          (cfh/is-parent? objects shape-id (:id frame))))))
+       (filter #(gsh/has-point? frame (:position %)))))
 
 (mf/defc comments-layer
   {::mf/props :obj}
@@ -155,15 +169,14 @@
         vsize          (-> (mf/deref refs/viewer-local)
                            :viewport-size)
 
-        tpos-ref     (mf/with-memo [page-id]
-                       (-> (l/in [:pages page-id :comment-thread-positions])
-                           (l/derived refs/viewer-data)))
-
-        positions    (mf/deref tpos-ref)
+        objects      (:objects page)
         threads-map  (mf/deref refs/comment-threads)
 
-        frame-corner (mf/with-memo [frame]
-                       (-> frame :points grc/points->rect gpt/point))
+        frame-rect   (mf/with-memo [frame]
+                       (-> frame :points grc/points->rect))
+
+        frame-corner (mf/with-memo [frame-rect]
+                       (gpt/point frame-rect))
 
         modifier1    (mf/with-memo [frame-corner]
                        (-> (gmt/matrix)
@@ -173,13 +186,10 @@
                        (-> (gpt/point frame-corner)
                            (gmt/translate-matrix)))
 
-        threads      (mf/with-memo [threads-map positions frame local profile]
+        threads      (mf/with-memo [threads-map page frame local profile]
                        (->> (vals threads-map)
-                            (map (partial update-thread-position positions))
-                            (filter #(= (:frame-id %) (:id frame)))
-                            (dcm/apply-filters local profile)
-                            (filter (fn [{:keys [position]}]
-                                      (gsh/has-point? frame position)))))
+                            (threads-on-frame page frame)
+                            (dcm/apply-filters local profile)))
 
         on-bubble-click
         (mf/use-fn
@@ -194,7 +204,7 @@
 
         on-click
         (mf/use-fn
-         (mf/deps open-thread-id expanded zoom page-id file-id modifier2)
+         (mf/deps open-thread-id expanded zoom page-id file-id modifier2 objects frame-id)
          (fn [event]
            (dom/stop-propagation event)
            (cond
@@ -213,7 +223,9 @@
                                 (gpt/transform modifier2))
                    params   {:position position
                              :page-id (:id page)
-                             :file-id (:id file)}]
+                             :file-id (:id file)
+                             :shape-id (clct/layer-at objects position {:root-id frame-id
+                                                                        :deepest? (kbd/mod? event)})}]
                (st/emit! (dcm/create-draft params))))))
 
         on-draft-cancel
@@ -234,6 +246,10 @@
     [:div {:class (stl/css :comments-section)
            :on-click on-click}
      [:div {:class (dm/str cursor " " (stl/css :viewer-comments-container))}
+      [:> cmt/comment-outlines* {:objects objects
+                                 :threads threads-map
+                                 :rect frame-rect
+                                 :zoom zoom}]
       [:div {:class (stl/css :threads)}
        (for [thread-group (dwcm/group-bubbles zoom threads)]
          (let [group?    (> (count thread-group) 1)
@@ -278,7 +294,8 @@
 
        (when-let [thread (get threads-map open-thread-id)]
          [:> cmt/comment-floating-thread*
-          {:thread thread
+          {:thread (update-thread-position page thread)
+           :objects objects
            :position-modifier modifier1
            :origin :viewer
            :viewport {:offset-x 0 :offset-y 0 :width (:width vsize) :height (:height vsize)}
@@ -287,6 +304,7 @@
        (when-let [draft (:draft local)]
          [:> cmt/comment-floating-thread-draft*
           {:draft draft
+           :objects objects
            :position-modifier modifier1
            :on-cancel on-draft-cancel
            :on-submit on-draft-submit
@@ -299,6 +317,9 @@
         local       (mf/deref refs/comments-local)
         threads-map (mf/deref refs/comment-threads)
         threads     (->> (vals threads-map)
+                         (map #(cond->> %
+                                 (= (:page-id %) (:id page))
+                                 (clct/follow-layer (:objects page))))
                          (dcm/apply-filters local profile)
                          (filter (fn [{:keys [position]}]
                                    (gsh/has-point? frame position))))]

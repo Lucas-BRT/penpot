@@ -160,6 +160,18 @@ msgstr ""
 "Não há tokens de cor disponíveis. Verifique os conjuntos/temas ativos ou "
 "adicione novos tokens.﻿"
 
+#: src/app/main/ui/comments.cljs:907
+msgid "comments.mark-child-layer"
+msgstr "Marcar a camada de dentro"
+
+#: src/app/main/ui/comments.cljs:900
+msgid "comments.mark-parent-layer"
+msgstr "Marcar a camada de fora"
+
+#: src/app/main/ui/comments.cljs:886
+msgid "comments.marked-layer"
+msgstr "Camada marcada"
+
 #: src/app/main/ui/comments.cljs:577
 msgid "comments.mentions.not-found"
 msgstr "Ninguém encontrado com @%s"

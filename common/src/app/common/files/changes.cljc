@@ -195,7 +195,9 @@
      [:comment-thread-id ::sm/uuid]
      [:page-id ::sm/uuid]
      [:frame-id [:maybe ::sm/uuid]]
-     [:position [:maybe ::gpt/point]]]]
+     [:position [:maybe ::gpt/point]]
+     [:shape-id {:optional true} [:maybe ::sm/uuid]]
+     [:shape-offset {:optional true} [:maybe ::gpt/point]]]]
 
    [:add-obj
     [:map {:title "AddObjChange"}
@@ -682,13 +684,16 @@
 ;; --- Comment Threads
 
 (defmethod process-change :set-comment-thread-position
-  [data {:keys [page-id comment-thread-id position frame-id]} _]
+  [data {:keys [page-id comment-thread-id position frame-id shape-id shape-offset]} _]
   (d/update-in-when data [:pages-index page-id]
                     (fn [page]
                       (if (and position frame-id)
                         (update page :comment-thread-positions assoc
-                                comment-thread-id {:frame-id frame-id
-                                                   :position position})
+                                comment-thread-id (cond-> {:frame-id frame-id
+                                                           :position position}
+                                                    (some? shape-id)
+                                                    (assoc :shape-id shape-id
+                                                           :shape-offset shape-offset)))
                         (update page :comment-thread-positions dissoc
                                 comment-thread-id)))))
 

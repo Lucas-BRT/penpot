@@ -81,7 +81,11 @@
 (def schema:comment-thread-position
   [:map {:title "CommentThreadPosition"}
    [:frame-id ::sm/uuid]
-   [:position ::gpt/point]])
+   [:position ::gpt/point]
+   ;; The layer the thread is attached to, and where its pin is inside it
+   ;; as a fraction of its width and height
+   [:shape-id {:optional true} [:maybe ::sm/uuid]]
+   [:shape-offset {:optional true} [:maybe ::gpt/point]]])
 
 (def schema:page
   [:map {:title "FilePage"}

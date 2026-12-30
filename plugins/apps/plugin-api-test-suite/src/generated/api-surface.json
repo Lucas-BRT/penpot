@@ -54,7 +54,8 @@
       "remove",
       "reply",
       "resolved",
-      "seqNumber"
+      "seqNumber",
+      "shape"
     ],
     "CommonLayout": [
       "alignContent",
@@ -2020,6 +2021,12 @@
         "decl": "CommentThread",
         "kind": "get",
         "type": "Board",
+        "array": false
+      },
+      "shape": {
+        "decl": "CommentThread",
+        "kind": "get",
+        "type": "Shape",
         "array": false
       },
       "owner": {

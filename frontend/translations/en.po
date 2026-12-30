@@ -167,6 +167,18 @@ msgstr "Work email"
 msgid "color-token.empty-state"
 msgstr "No available color tokens. Check active sets/themes or add new tokens."
 
+#: src/app/main/ui/comments.cljs:907
+msgid "comments.mark-child-layer"
+msgstr "Mark the layer inside"
+
+#: src/app/main/ui/comments.cljs:900
+msgid "comments.mark-parent-layer"
+msgstr "Mark the parent layer"
+
+#: src/app/main/ui/comments.cljs:886
+msgid "comments.marked-layer"
+msgstr "Marked layer"
+
 #: src/app/main/ui/comments.cljs:577
 msgid "comments.mentions.not-found"
 msgstr "No people found for @%s"

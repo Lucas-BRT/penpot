@@ -10,6 +10,7 @@
    [app.common.data.macros :as dm]
    [app.common.geom.point :as gpt]
    [app.common.logging :as log]
+   [app.common.logic.comment-threads :as clct]
    [app.common.schema :as sm]
    [app.common.time :as ct]
    [app.common.types.shape-tree :as ctst]
@@ -42,6 +43,9 @@
    [:created-at ::ct/inst]
    [:modified-at ::ct/inst]
    [:position ::gpt/point]
+   [:shape-id {:optional true} [:maybe ::sm/uuid]]
+   [:shape-offset {:optional true} [:maybe ::gpt/point]]
+   [:shape-name {:optional true} [:maybe :string]]
    [:count-unread-comments {:optional true} :int]
    [:count-comments {:optional true} :int]])
 
@@ -87,6 +91,27 @@
   [{:keys [content] :as props}]
   (assoc props :mentions (extract-mentions content)))
 
+(defn- thread->pin
+  "What the page data keeps of a thread."
+  [{:keys [shape-id] :as thread}]
+  (cond-> (select-keys thread [:position :frame-id])
+    (some? shape-id)
+    (merge (select-keys thread [:shape-id :shape-offset]))))
+
+(defn follow-layer
+  "The thread, on any page of the current file, where its layer is now."
+  [state {:keys [page-id shape-id] :as thread}]
+  (cond->> thread
+    (some? shape-id)
+    (clct/follow-layer (dsh/lookup-page-objects state page-id))))
+
+(defn store-thread
+  "Stores the thread and its pin in the state of the workspace."
+  [state {:keys [id page-id] :as thread}]
+  (-> state
+      (assoc-in [:comment-threads id] thread)
+      (dsh/update-page page-id #(assoc-in % [:comment-thread-positions id] (thread->pin thread)))))
+
 (defn created-thread-on-workspace
   ([params]
    (created-thread-on-workspace params true))
@@ -94,7 +119,7 @@
    (ptk/reify ::created-thread-on-workspace
      ptk/UpdateEvent
      (update [_ state]
-       (let [position (select-keys thread [:position :frame-id])
+       (let [position (thread->pin thread)
              page-id  (or page-id (:current-page-id state))]
          (-> state
              (update :comment-threads assoc id (dissoc thread :comment))
@@ -131,12 +156,13 @@
    (ptk/reify ::create-thread-on-workspace
      ptk/WatchEvent
      (watch [it state _]
-       (let [page-id (:current-page-id state)
+       (let [page-id (d/nilv (:page-id params) (:current-page-id state))
              objects (dsh/lookup-page-objects state page-id)
              frame-id (ctst/get-frame-id-by-position objects (:position params))
              params (-> params
                         (update-mentions)
-                        (assoc :frame-id frame-id))]
+                        (assoc :frame-id frame-id))
+             params (clct/attach objects params (:shape-id params))]
          (->> (rp/cmd! :create-comment-thread params)
               (rx/mapcat #(rp/cmd! :get-comment-thread {:file-id (:file-id %) :id (:id %)}))
               (rx/tap on-thread-created)
@@ -155,7 +181,7 @@
   (ptk/reify ::created-thread-on-viewer
     ptk/UpdateEvent
     (update [_ state]
-      (let [position (select-keys thread [:position :frame-id])]
+      (let [position (thread->pin thread)]
         (-> state
             (update :comment-threads assoc id (dissoc thread :comment))
             (update-in [:viewer :pages page-id :comment-thread-positions] assoc id position)
@@ -191,9 +217,11 @@
     (watch [_ state _]
       (let [share-id (-> state :viewer-local :share-id)
             frame-id (:frame-id params)
+            objects (dm/get-in state [:viewer :pages (:page-id params) :objects])
             params (-> params
                        (update-mentions)
-                       (assoc :share-id share-id :frame-id frame-id))]
+                       (assoc :share-id share-id :frame-id frame-id))
+            params (clct/attach objects params (:shape-id params))]
         (->> (rp/cmd! :create-comment-thread params)
              (rx/mapcat #(rp/cmd! :get-comment-thread {:file-id (:file-id %) :id (:id %) :share-id share-id}))
              (rx/map created-thread-on-viewer)
@@ -392,7 +420,7 @@
    "expected valid comment thread"
    (check-comment-thread! thread))
   (letfn [(fetched [thread state]
-            (assoc-in state [:comment-threads id] thread))]
+            (assoc-in state [:comment-threads id] (follow-layer state thread)))]
     (ptk/reify ::refresh-comment-thread
       ptk/WatchEvent
       (watch [_ state _]
@@ -407,16 +435,8 @@
   (ptk/reify ::comment-threads-fetched
     ptk/UpdateEvent
     (update [_ state]
-      (reduce (fn [state {:keys [id file-id page-id] :as thread}]
-                (-> state
-                    (update :comment-threads assoc id thread)
-                    (dsh/update-page file-id page-id
-                                     (fn [page]
-                                       (update-in page [:comment-thread-positions id]
-                                                  (fn [state]
-                                                    (-> state
-                                                        (assoc :position (:position thread))
-                                                        (assoc :frame-id (:frame-id thread)))))))))
+      (reduce (fn [state thread]
+                (store-thread state (follow-layer state thread)))
               state
               threads))))
 
@@ -561,7 +581,7 @@
   (ptk/reify ::collapse-comment-group
     ptk/UpdateEvent
     (update [_ state]
-      (update state :comments-local dissoc :expanded))))
+      (update state :comments-local dissoc :expanded :hovered))))
 
 (def ^:private hide-resolved-comments-storage-key
   :app.main.data.comments/hide-resolved-comments?)
@@ -626,7 +646,8 @@
   [:map {:title "create-draft"}
    [:page-id ::sm/uuid]
    [:file-id ::sm/uuid]
-   [:position ::gpt/point]])
+   [:position ::gpt/point]
+   [:shape-id {:optional true} [:maybe ::sm/uuid]]])
 
 (defn create-draft
   [params]
@@ -645,6 +666,14 @@
     (update [_ state]
       (-> state
           (d/update-in-when [:comments-local :draft] merge data)))))
+
+(defn hover-thread
+  "Marks the thread under the cursor, or none with nil."
+  [thread-id]
+  (ptk/reify ::hover-thread
+    ptk/UpdateEvent
+    (update [_ state]
+      (update state :comments-local assoc :hovered thread-id))))
 
 (defn toggle-comment-options
   [comment-id]
@@ -753,6 +782,8 @@
         (->> state
              :comment-threads
              (vals)
+             ;; A thread on a layer takes the board behind once its own is gone
+             (remove :shape-id)
              (filter (fn [comment] (some #(= % (:frame-id comment)) frame-ids?)))
              (map update-comment-thread-frame)
              (rx/from))))))

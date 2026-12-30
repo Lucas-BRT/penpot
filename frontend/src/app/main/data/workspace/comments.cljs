@@ -12,8 +12,9 @@
    [app.common.geom.matrix :as gmt]
    [app.common.geom.point :as gpt]
    [app.common.geom.shapes :as gsh]
+   [app.common.logging :as log]
+   [app.common.logic.comment-threads :as clct]
    [app.common.schema :as sm]
-   [app.common.types.shape-tree :as ctst]
    [app.main.data.changes :as dwc]
    [app.main.data.comments :as dcmt]
    [app.main.data.common :as dcm]
@@ -61,11 +62,15 @@
               (->> stream
                    (rx/filter mse/mouse-event?)
                    (rx/filter mse/mouse-click-event?)
-                   (rx/switch-map #(rx/take 1 ms/mouse-position))
+                   (rx/switch-map (fn [event]
+                                    (->> ms/mouse-position
+                                         (rx/take 1)
+                                         (rx/map #(vector % (:shape-id event))))))
                    (rx/with-latest-from ms/keyboard-space)
                    (rx/filter (fn [[_ space]] (not space)))
                    (rx/map first)
-                   (rx/map handle-comment-layer-click))
+                   (rx/map (fn [[position shape-id]]
+                             (handle-comment-layer-click position shape-id))))
               (->> stream
                    (rx/filter dwco/interrupt?)
                    (rx/map handle-interrupt)))
@@ -93,9 +98,10 @@
 ;; Event responsible of the what should be executed when user clicked
 ;; on the comments layer. An option can be create a new draft thread,
 ;; an other option is close previously open thread or cancel the
-;; latest opened thread draft.
+;; latest opened thread draft. `shape-id` is the layer that the click
+;; selects, if any.
 (defn- handle-comment-layer-click
-  [position]
+  [position shape-id]
   (ptk/reify ::handle-comment-layer-click
     ptk/WatchEvent
     (watch [_ state _]
@@ -119,11 +125,12 @@
                 file-id (:current-file-id state)
                 params  {:position position
                          :page-id page-id
-                         :file-id file-id}]
+                         :file-id file-id
+                         :shape-id shape-id}]
             (rx/of (dcmt/create-draft params))))))))
 
 (defn center-to-comment-thread
-  [{:keys [position] :as thread}]
+  [thread]
   (dm/assert!
    "expected valid comment thread"
    (dcmt/check-comment-thread! thread))
@@ -131,15 +138,16 @@
   (ptk/reify ::center-to-comment-thread
     ptk/UpdateEvent
     (update [_ state]
-      (update state :workspace-local
-              (fn [{:keys [vbox zoom] :as local}]
-                (let [pw (/ 160 zoom)
-                      ph (/ 160 zoom)
-                      nw (- (/ (:width vbox) 2) pw)
-                      nh (- (/ (:height vbox) 2) ph)
-                      nx (- (:x position) nw)
-                      ny (- (:y position) nh)]
-                  (update local :vbox assoc :x nx :y ny)))))
+      (let [{:keys [position]} (dcmt/follow-layer state thread)]
+        (update state :workspace-local
+                (fn [{:keys [vbox zoom] :as local}]
+                  (let [pw (/ 160 zoom)
+                        ph (/ 160 zoom)
+                        nw (- (/ (:width vbox) 2) pw)
+                        nh (- (/ (:height vbox) 2) ph)
+                        nx (- (:x position) nw)
+                        ny (- (:y position) nh)]
+                    (update local :vbox assoc :x nx :y ny))))))
 
     ptk/EffectEvent
     (effect [_ state _]
@@ -153,6 +161,44 @@
     (update [_ state]
       (assoc-in state [:comment-threads (:id thread)] thread))))
 
+(defn- save-pin
+  "Sends to the backend the position of the thread and its layer. Without the
+  keys of the layer the backend detaches the thread."
+  [thread]
+  (->> (rp/cmd! :update-comment-thread-position
+                (-> thread
+                    (select-keys [:id :position :frame-id :shape-id :shape-offset :shape-name])
+                    (d/without-nils)))
+       (rx/ignore)))
+
+(defn- update-pin
+  "Stores the thread, of the current page, with its new pin."
+  [thread]
+  (ptk/reify ::update-pin
+    ptk/WatchEvent
+    (watch [it state _]
+      ;; Record the position as a change so it joins the undo entry
+      (let [set-position-changes
+            (-> (pcb/empty-changes it)
+                (pcb/with-page (dsh/lookup-page state))
+                (pcb/set-comment-thread-position thread))]
+
+        (rx/concat
+         ;; Update the new position in the rendered thread, and commit the
+         ;; change so the move is part of the undo entry
+         (rx/of (set-comment-thread thread)
+                (dwc/commit-changes set-position-changes))
+         (->> (save-pin thread)
+              (rx/catch #(rx/throw {:type :update-comment-thread-position}))))))))
+
+(defn update-comment-thread-layer
+  "Attaches the thread to the layer `shape-id`, leaving the pin in place."
+  [thread shape-id]
+  (ptk/reify ::update-comment-thread-layer
+    ptk/WatchEvent
+    (watch [_ state _]
+      (rx/of (update-pin (clct/attach (dsh/lookup-page-objects state) thread shape-id))))))
+
 (defn update-comment-thread-position
   ([thread [new-x new-y]]
    (update-comment-thread-position thread [new-x new-y] nil))
@@ -163,35 +209,11 @@
     (dcmt/check-comment-thread! thread))
    (ptk/reify ::update-comment-thread-position
      ptk/WatchEvent
-     (watch [it state _]
-       (let [page      (dsh/lookup-page state)
-             page-id   (:id page)
-             objects   (dsh/lookup-page-objects state page-id)
-             frame-id  (if (nil? frame-id)
-                         (ctst/get-frame-id-by-position objects (gpt/point new-x new-y))
-                         (:frame-id thread))
-             position  (gpt/point new-x new-y)
-             thread    (-> thread
-                           (assoc :position position)
-                           (assoc :frame-id frame-id))
-             thread-id (:id thread)
-
-             ;; Record the position as a change so it joins the undo entry
-             set-position-changes
-             (-> (pcb/empty-changes it)
-                 (pcb/with-page page)
-                 (pcb/set-comment-thread-position thread))]
-
-         (rx/concat
-          ;; Update the new position in the rendered thread, and commit the
-          ;; change so the move is part of the undo entry
-          (rx/of (set-comment-thread thread)
-                 (dwc/commit-changes set-position-changes))
-          (->> (rp/cmd! :update-comment-thread-position {:id thread-id
-                                                         :position position
-                                                         :frame-id frame-id})
-               (rx/catch #(rx/throw {:type :update-comment-thread-position}))
-               (rx/ignore))))))))
+     (watch [_ state _]
+       (let [position (gpt/point new-x new-y)]
+         (rx/of (update-pin (if (nil? frame-id)
+                              (clct/move (dsh/lookup-page-objects state) thread position)
+                              (assoc thread :position position)))))))))
 
 (def ^:private undo-origins
   #{:app.main.data.workspace.undo/undo
@@ -200,25 +222,28 @@
 
 (defn- sync-comment-thread-position
   "Syncs the rendered thread and the backend for a comment position change."
-  [{:keys [comment-thread-id position frame-id]}]
-  (ptk/reify ::sync-comment-thread-position
-    ptk/UpdateEvent
-    (update [_ state]
-      (cond-> state
-        (and position frame-id)
-        (update-in [:comment-threads comment-thread-id]
-                   (fn [thread]
-                     (some-> thread (assoc :position position :frame-id frame-id))))))
+  [{:keys [comment-thread-id position frame-id] :as change}]
+  (let [pin (merge {:shape-id nil :shape-offset nil}
+                   (select-keys change [:position :frame-id :shape-id :shape-offset]))]
+    (ptk/reify ::sync-comment-thread-position
+      ptk/UpdateEvent
+      (update [_ state]
+        (cond-> state
+          (and position frame-id)
+          (update-in [:comment-threads comment-thread-id]
+                     (fn [thread]
+                       (when (some? thread)
+                         (dcmt/follow-layer state (-> (merge thread pin)
+                                                      (cond-> (nil? (:shape-id pin))
+                                                        (assoc :shape-name nil)))))))))
 
-    ptk/WatchEvent
-    (watch [_ _ _]
-      (if (and position frame-id)
-        (->> (rp/cmd! :update-comment-thread-position {:id comment-thread-id
-                                                       :position position
-                                                       :frame-id frame-id})
-             (rx/catch #(rx/throw {:type :update-comment-thread-position}))
-             (rx/ignore))
-        (rx/empty)))))
+      ptk/WatchEvent
+      (watch [_ state _]
+        (if (and position frame-id)
+          (->> (save-pin (or (dm/get-in state [:comment-threads comment-thread-id])
+                             (assoc pin :id comment-thread-id)))
+               (rx/catch #(rx/throw {:type :update-comment-thread-position})))
+          (rx/empty))))))
 
 (defn- restore-rolled-back-threads
   "After a rollback, puts the threads in `comment-thread-ids` back where the
@@ -235,12 +260,9 @@
             (into {}
                   (keep (fn [id]
                           (when-let [{:keys [page-id]} (get threads id)]
-                            (when-let [{:keys [position frame-id]}
-                                       (-> (dsh/lookup-page state page-id)
-                                           (dm/get-in [:comment-thread-positions id]))]
-                              [id {:comment-thread-id id
-                                   :position position
-                                   :frame-id frame-id}]))))
+                            (when-let [pin (-> (dsh/lookup-page state page-id)
+                                               (dm/get-in [:comment-thread-positions id]))]
+                              [id (assoc pin :comment-thread-id id)]))))
                   comment-thread-ids)
 
             orphaned?
@@ -256,9 +278,65 @@
               (map dcmt/update-comment-thread-frame)
               (rx/from)))))))
 
+(defn follow-comment-thread-layers
+  "Moves the threads attached to a layer to where it is now. With `save?` it
+  also sends them to the backend, a moment later."
+  [save?]
+  (let [moved (volatile! [])]
+    (ptk/reify ::follow-comment-thread-layers
+      ptk/UpdateEvent
+      (update [_ state]
+        (let [threads (into []
+                            (comp (filter :shape-id)
+                                  (keep (fn [thread]
+                                          (let [thread' (dcmt/follow-layer state thread)]
+                                            (when (not= thread thread')
+                                              thread')))))
+                            (vals (:comment-threads state)))]
+          (vreset! moved threads)
+          (reduce dcmt/store-thread state threads)))
+
+      ptk/WatchEvent
+      (watch [_ _ _]
+        (if (and save? (seq @moved))
+          (rx/of (ptk/data-event ::pins-moved (map :id @moved)))
+          (rx/empty))))))
+
+(defn- save-moved-pins
+  "The saved position is only used when the layer is gone, and by the views
+  without the file data, so a failure is not an error for the user."
+  [thread-ids]
+  (ptk/reify ::save-moved-pins
+    ptk/WatchEvent
+    (watch [_ state _]
+      (->> (rx/from (distinct thread-ids))
+           (rx/map #(dm/get-in state [:comment-threads %]))
+           (rx/filter some?)
+           (rx/merge-map (fn [thread]
+                           (->> (save-pin thread)
+                                (rx/catch (fn [cause]
+                                            (log/warn :hint "unable to save the position of a comment thread"
+                                                      :thread-id (str (:id thread))
+                                                      :cause cause)
+                                            (rx/empty))))))))))
+
+(defn- layers-change
+  "The event to run after `event` when it changes the layers, or nil."
+  [event]
+  (cond
+    (dwc/commit? event)
+    (follow-comment-thread-layers (= :local (:source @event)))
+
+    (ptk/type? ::dps/rolled-back event)
+    (follow-comment-thread-layers true)
+
+    (ptk/type? ::dwc/remote-changes-applied event)
+    (follow-comment-thread-layers false)))
+
 (defn watch-comment-thread-position-changes
   "Syncs rendered threads and the backend when an undo/redo changes a comment
-  position, and when a rollback reverts a change of positions or frames."
+  position, when a rollback reverts a change of positions or frames, and when
+  the layer of a thread changes."
   [stopper]
   (ptk/reify ::watch-comment-thread-position-changes
     ptk/WatchEvent
@@ -275,17 +353,31 @@
                  (rx/map sync-comment-thread-position))
             (->> stream
                  (rx/filter (ptk/type? ::dps/rolled-back))
-                 (rx/map (comp restore-rolled-back-threads deref))))
+                 (rx/map (comp restore-rolled-back-threads deref)))
+            (->> stream
+                 (rx/map layers-change)
+                 (rx/filter some?))
+            (let [moved-s (->> stream
+                               (rx/filter (ptk/type? ::pins-moved))
+                               (rx/map deref))]
+              (->> moved-s
+                   (rx/buffer-until (rx/debounce 500 moved-s))
+                   (rx/map (comp save-moved-pins (partial mapcat identity))))))
            (rx/take-until stopper)))))
+
+(defn- transform-preview
+  "The shape as the drag in progress leaves it."
+  [shape modifiers transform]
+  (cond-> shape
+    (some? modifiers) (gsh/transform-shape modifiers)
+    (some? transform) (gsh/apply-transform transform)))
 
 (defn frame-pin-transform
   "Matrix that moves a comment pinned inside `frame` as the frame is transformed,
    following its translation and rotation but not its resize scale."
   [frame modifiers transform]
   (when (and (some? frame) (or (some? modifiers) (some? transform)))
-    (let [frame' (cond-> frame
-                   (some? modifiers) (gsh/transform-shape modifiers)
-                   (some? transform) (gsh/apply-transform transform))
+    (let [frame' (transform-preview frame modifiers transform)
 
           c   (gsh/shape->center frame)
           c'  (gsh/shape->center frame')
@@ -303,6 +395,23 @@
           (gmt/translate! c)
           (gmt/multiply! tfi)
           (gmt/translate! (gpt/negate c))))))
+
+(defn thread-pin-transform
+  "Matrix that moves the pin of a thread as its layer, or its frame when it
+  has none, is transformed."
+  [objects {:keys [shape-id shape-offset frame-id]} modifiers wasm-modifiers]
+  (let [shape     (when (and shape-id shape-offset) (get objects shape-id))
+        target-id (if (some? shape) shape-id frame-id)
+        modifiers (dm/get-in modifiers [target-id :modifiers])
+        transform (get wasm-modifiers target-id)]
+    (cond
+      (nil? shape)
+      (frame-pin-transform (get objects frame-id) modifiers transform)
+
+      (or (some? modifiers) (some? transform))
+      (gmt/translate-matrix
+       (gpt/subtract (clct/offset->point (transform-preview shape modifiers transform) shape-offset)
+                     (clct/offset->point shape shape-offset))))))
 
 ;; Move comment threads that are inside a frame when that frame is moved"
 
@@ -341,6 +450,8 @@
 
         (->> (:comment-threads state)
              (vals)
+             ;; Those on a layer follow it (`follow-comment-thread-layers`)
+             (remove #(contains? objects (:shape-id %)))
              (map #(assoc % :position (get-in threads-position-map [(:id %) :position])))
              (map #(assoc % :frame-id (get-in threads-position-map [(:id %) :frame-id])))
              (filter (comp frame-ids? :frame-id))

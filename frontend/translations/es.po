@@ -173,6 +173,18 @@ msgstr ""
 "No hay tokens disponibles. Comprueba los sets/themes activos o crea nuevos "
 "tokens de color."
 
+#: src/app/main/ui/comments.cljs:907
+msgid "comments.mark-child-layer"
+msgstr "Marcar la capa de dentro"
+
+#: src/app/main/ui/comments.cljs:900
+msgid "comments.mark-parent-layer"
+msgstr "Marcar la capa superior"
+
+#: src/app/main/ui/comments.cljs:886
+msgid "comments.marked-layer"
+msgstr "Capa marcada"
+
 #: src/app/main/ui/comments.cljs:577
 msgid "comments.mentions.not-found"
 msgstr "No se encuentra miembros con @%s"

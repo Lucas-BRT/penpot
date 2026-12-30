@@ -2,6 +2,8 @@
 
 ### 🚀 Features
 
+- **plugin-types, plugin-runtime:** Comment threads can be attached to a layer. `CommentThread.shape` returns the layer that the user marked, or `null`, and `Page.addCommentThread()` accepts a shape of the page as an optional third argument. `CommentThread.position` follows the layer.
+
 ### 🩹 Fixes
 
 - **plugin-runtime:** `openPage` resolves once the page can be exported. With the WebGL renderer, `shape.export` on a shape whose page is not open rejects with an error that the page must be open, and no export resolves with an empty or invalid image.

@@ -408,9 +408,8 @@
                         (se/add-event plugin-id))))))
 
     :addCommentThread
-    (fn [content position board]
-      (let [shape (when board (u/proxy->shape board))
-            position (parser/parse-point position)]
+    (fn [content position shape]
+      (let [position (parser/parse-point position)]
         (cond
           (not (dc/valid-comment-content? content))
           (u/not-valid plugin-id :addCommentThread "Content not valid")
@@ -419,30 +418,29 @@
               (not (sm/valid-safe-number? (:y position))))
           (u/not-valid plugin-id :addCommentThread "Position not valid")
 
-          (and (some? board) (or (not (shape/shape-proxy? board)) (not (cfh/frame-shape? shape))))
-          (u/not-valid plugin-id :addCommentThread "Board not valid")
+          (and (some? shape)
+               (or (not (shape/shape-proxy? shape))
+                   (not= id (obj/get shape "$page"))
+                   (nil? (u/proxy->shape shape))))
+          (u/not-valid plugin-id :addCommentThread "Shape not valid")
 
           (not (r/check-permission plugin-id "comment:write"))
           (u/not-valid plugin-id :addCommentThread "Plugin doesn't have 'comment:write' permission")
 
           :else
-          (let [position
-                (cond-> position
-                  (some? board)
-                  (->  (update :x - (:x board))
-                       (update :y - (:y board))))]
-            (js/Promise.
-             (fn [resolve]
-               (st/emit!
-                (-> (dc/create-thread-on-workspace
-                     {:file-id file-id
-                      :page-id id
-                      :position (gpt/point position)
-                      :content content}
-                     (fn [data]
-                       (resolve (pc/comment-thread-proxy plugin-id file-id id data)))
-                     false)
-                    (se/add-event plugin-id)))))))))
+          (js/Promise.
+           (fn [resolve]
+             (st/emit!
+              (-> (dc/create-thread-on-workspace
+                   {:file-id file-id
+                    :page-id id
+                    :position (gpt/point position)
+                    :shape-id (when (some? shape) (obj/get shape "$id"))
+                    :content content}
+                   (fn [data]
+                     (resolve (pc/comment-thread-proxy plugin-id file-id id data)))
+                   false)
+                  (se/add-event plugin-id))))))))
 
     :removeCommentThread
     (fn [thread]

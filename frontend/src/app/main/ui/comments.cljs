@@ -11,6 +11,7 @@
    [app.common.data.macros :as dm]
    [app.common.files.helpers :as cfh]
    [app.common.geom.point :as gpt]
+   [app.common.logic.comment-threads :as clct]
    [app.common.math :as mth]
    [app.common.time :as ct]
    [app.common.uuid :as uuid]
@@ -26,6 +27,8 @@
    [app.main.ui.ds.controls.checkbox :refer [checkbox*]]
    [app.main.ui.ds.foundations.assets.icon :refer [icon*] :as i]
    [app.main.ui.hooks :as h]
+   [app.main.ui.workspace.viewport.outline :as outline]
+   [app.main.ui.workspace.viewport.utils :as utils]
    [app.util.dom :as dom]
    [app.util.i18n :as i18n :refer [tr]]
    [app.util.keyboard :as kbd]
@@ -821,8 +824,115 @@
         v-dir (if orientation-top? :top :bottom)]
     {:x x :y y :h-dir h-dir :v-dir v-dir}))
 
+(mf/defc comment-layer*
+  "The name of the layer that a thread marks. With `on-change` two buttons go
+  one level up or down, and it is called with the id of the other layer."
+  [{:keys [thread objects on-change]}]
+  (let [shape-id (:shape-id thread)
+        position (:position thread)
+        shape    (get objects shape-id)
+
+        ;; The layers left on the way up, so that going down returns to them
+        trail    (mf/use-state [])
+        previous (peek @trail)
+
+        above    (mf/with-memo [objects shape-id]
+                   (clct/layer-above objects shape-id))
+        below    (mf/with-memo [objects shape-id position previous]
+                   (if (and (some? previous)
+                            (= shape-id (dm/get-in objects [previous :parent-id])))
+                     previous
+                     (clct/layer-below objects shape-id position)))
+
+        on-up
+        (mf/use-fn
+         (mf/deps on-change shape-id above)
+         (fn []
+           (when (some? above)
+             (swap! trail conj shape-id)
+             (on-change above))))
+
+        on-down
+        (mf/use-fn
+         (mf/deps on-change below)
+         (fn []
+           (when (some? below)
+             (swap! trail #(if (= below (peek %)) (pop %) []))
+             (on-change below))))
+
+        ;; The workspace shortcut for Enter cancels the click that the key
+        ;; does on a button
+        on-up-key-down
+        (mf/use-fn
+         (mf/deps on-up)
+         (fn [event]
+           (when (kbd/enter? event)
+             (dom/prevent-default event)
+             (dom/stop-propagation event)
+             (on-up))))
+
+        on-down-key-down
+        (mf/use-fn
+         (mf/deps on-down)
+         (fn [event]
+           (when (kbd/enter? event)
+             (dom/prevent-default event)
+             (dom/stop-propagation event)
+             (on-down))))]
+
+    (when (some? shape)
+      [:div {:class (stl/css :layer)
+             :role "group"
+             :aria-label (tr "comments.marked-layer")
+             :data-testid "comment-layer"}
+       [:> icon* {:icon-id i/layers
+                  :size "s"
+                  :aria-hidden true}]
+       [:span {:class (stl/css :layer-name)
+               :aria-live "polite"}
+        (:name shape)]
+       (when (fn? on-change)
+         ;; `aria-disabled` and not `disabled`, which drops the focus of the
+         ;; button when the keyboard reaches the last level
+         [:*
+          [:> icon-button* {:variant "ghost"
+                            :class (stl/css :layer-button)
+                            :aria-label (tr "comments.mark-parent-layer")
+                            :aria-disabled (nil? above)
+                            :on-click on-up
+                            :on-key-down on-up-key-down
+                            :icon i/arrow-up}]
+          [:> icon-button* {:variant "ghost"
+                            :class (stl/css :layer-button)
+                            :aria-label (tr "comments.mark-child-layer")
+                            :aria-disabled (nil? below)
+                            :on-click on-down
+                            :on-key-down on-down-key-down
+                            :icon i/arrow-down}]])])))
+
+(mf/defc comment-outlines*
+  "Outlines the layers marked by the draft, the open thread and the one under
+  the cursor. `rect` is the part of the page that the parent element shows."
+  [{:keys [objects threads rect zoom]}]
+  (let [{:keys [open hovered draft]} (mf/deref refs/comments-local)
+        transform (mf/deref refs/current-transform)
+
+        marked    (into #{}
+                        (keep :shape-id)
+                        [draft (get threads open) (get threads hovered)])]
+    (when (and (seq marked) (nil? transform))
+      [:svg {:class (stl/css :outlines)
+             :view-box (utils/format-viewbox rect)
+             :width (* (:width rect) zoom)
+             :height (* (:height rect) zoom)
+             :aria-hidden true
+             :data-testid "comment-outlines"}
+       [:> outline/shape-outlines* {:objects objects
+                                    :highlighted marked
+                                    :zoom zoom}]])))
+
 (mf/defc comment-floating-thread-draft*
-  [{:keys [draft zoom on-cancel on-submit position-modifier viewport]}]
+  [{:keys [draft objects zoom on-cancel on-submit position-modifier viewport]}]
   (let [profile   (mf/deref refs/profile)
 
         mentions-s (mf/use-memo #(rx/subject))
@@ -863,6 +973,10 @@
          (fn [content]
            (st/emit! (dcm/update-draft-thread {:content content}))))
 
+        on-layer-change
+        (mf/use-fn
+         #(st/emit! (dcm/update-draft-thread {:shape-id %})))
+
         on-submit*
         (mf/use-fn
          (mf/deps draft)
@@ -885,6 +999,10 @@
             :style {:top (str pos-y "px")
                     :left (str pos-x "px")}
             :on-click dom/stop-propagation}
+      [:> comment-layer* {:key (dm/str (:position draft))
+                          :thread draft
+                          :objects objects
+                          :on-change on-layer-change}]
       [:div {:class (stl/css :form)}
        [:> comment-input*
         {:placeholder (tr "labels.write-new-comment")
@@ -1052,7 +1170,7 @@
 
 (mf/defc comment-floating-thread*
   {::mf/wrap [mf/memo]}
-  [{:keys [thread zoom origin position-modifier viewport]}]
+  [{:keys [thread objects zoom origin position-modifier viewport]}]
   (let [ref           (mf/use-ref)
         mentions-s    (mf/use-memo #(rx/subject))
         thread-id     (:id thread)
@@ -1088,6 +1206,12 @@
          (mf/deps thread)
          (fn [content]
            (st/emit! (dcm/add-comment thread content))))
+
+        on-layer-change
+        (mf/use-fn
+         (mf/deps thread)
+         (fn [shape-id]
+           (st/emit! (dwcm/update-comment-thread-layer thread shape-id))))
 
         on-key-down
         (mf/use-fn
@@ -1128,6 +1252,11 @@
         [:div {:class (stl/css :floating-thread-header)}
          [:> comment-floating-thread-header* {:thread thread
                                               :origin origin}]]
+
+        [:> comment-layer* {:key (dm/str thread-id)
+                            :thread thread
+                            :objects objects
+                            :on-change (when (not= origin :viewer) on-layer-change)}]
 
         [:div {:class (stl/css :floating-thread-main)}
          [:> comment-floating-thread-item* {:comment first-comment
@@ -1372,9 +1501,10 @@
 
         on-pointer-enter
         (mf/use-fn
-         (mf/deps is-open)
+         (mf/deps is-open (:id thread))
          (fn [event]
            (dom/stop-propagation event)
+           (st/emit! (dcm/hover-thread (:id thread)))
            (when (false? is-open)
              (swap! state assoc :is-hover true))))
 
@@ -1382,6 +1512,7 @@
         (mf/use-fn
          (fn [event]
            (dom/stop-propagation event)
+           (st/emit! (dcm/hover-thread nil))
            (swap! state assoc :is-hover false)))
 
         on-click*
@@ -1458,7 +1589,10 @@
        (str "#" (:seqn item))
        (str " - " (:page-name item))
        (when (and (some? frame) (not (cfh/root? frame)))
-         (str " - " (:name frame)))]]
+         (str " - " (:name frame)))
+       (when (and (some? (:shape-name item))
+                  (not= (:shape-id item) (:id frame)))
+         (str " - " (:shape-name item)))]]
 
      [:> comment-info* {:item item
                         :profile owner}]]))
@@ -1494,7 +1628,9 @@
       [:div {:class (stl/css :location-text)}
        (str "#" (:seqn item))
        (str " " (:file-name item))
-       (str ", " (:page-name item))]]
+       (str ", " (:page-name item))
+       (when (some? (:shape-name item))
+         (str ", " (:shape-name item)))]]
 
      [:> comment-info* {:item item
                         :profile owner}]]))

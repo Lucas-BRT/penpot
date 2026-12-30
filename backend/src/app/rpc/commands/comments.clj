@@ -174,9 +174,10 @@
             :comment-url comment-url}))))))
 
 (defn- decode-row
-  [{:keys [participants position mentions] :as row}]
+  [{:keys [participants position shape-offset mentions] :as row}]
   (cond-> row
     (db/pgpoint? position) (assoc :position (db/decode-pgpoint position))
+    (db/pgpoint? shape-offset) (assoc :shape-offset (db/decode-pgpoint shape-offset))
     (db/pgobject? participants) (assoc :participants (db/decode-transit-pgobject participants))
     (db/pgarray? mentions) (assoc :mentions (db/decode-pgarray mentions #{}))))
 
@@ -473,18 +474,39 @@
 
 (declare ^:private create-comment-thread)
 
+(def ^:private shape-name-max-length 250)
+
+(def ^:private schema:thread-layer
+  "The layer a thread is attached to. `shape-offset` is the place of the pin
+  inside it, as a fraction of its width and height."
+  [:map {:title "comment-thread-layer"}
+   [:shape-id {:optional true} [:maybe ::sm/uuid]]
+   [:shape-offset {:optional true} [:maybe ::gpt/point]]
+   [:shape-name {:optional true} [:maybe :string]]])
+
+(defn- layer->columns
+  "The layer columns of a thread for the params of a request; all null when
+  it names no layer."
+  [{:keys [shape-id shape-offset shape-name]}]
+  {:shape-id shape-id
+   :shape-offset (when (and shape-id shape-offset) (db/pgpoint shape-offset))
+   :shape-name (when (and shape-id shape-name)
+                 (subs shape-name 0 (min (count shape-name) shape-name-max-length)))})
+
 ;; --- COMMAND: Create Comment Thread
 
 (def ^:private
   schema:create-comment-thread
-  [:map {:title "create-comment-thread"}
-   [:file-id ::sm/uuid]
-   [:position ::gpt/point]
-   [:content [:string {:max comment-max-length}]]
-   [:page-id ::sm/uuid]
-   [:frame-id ::sm/uuid]
-   [:share-id {:optional true} [:maybe ::sm/uuid]]
-   [:mentions {:optional true} [::sm/set ::sm/uuid]]])
+  [:merge
+   [:map {:title "create-comment-thread"}
+    [:file-id ::sm/uuid]
+    [:position ::gpt/point]
+    [:content [:string {:max comment-max-length}]]
+    [:page-id ::sm/uuid]
+    [:frame-id ::sm/uuid]
+    [:share-id {:optional true} [:maybe ::sm/uuid]]
+    [:mentions {:optional true} [::sm/set ::sm/uuid]]]
+   schema:thread-layer])
 
 (defn- update-thread-seqn
   [conn file-id seqn]
@@ -502,6 +524,7 @@
 
 (sv/defmethod ::create-comment-thread
   {::doc/added "1.15"
+   ::doc/changes ["2.21" "Accepts the layer the thread is attached to."]
    ::webhooks/event? true
    ::rtry/enabled true
    ::rtry/when rtry/conflict-exception?
@@ -544,18 +567,20 @@
         thread-id (uuid/next)
 
         thread    (-> (db/insert! conn :comment-thread
-                                  {:id thread-id
-                                   :file-id file-id
-                                   :page-name (:page-name file)
-                                   :page-id (:page-id file)
-                                   :owner-id profile-id
-                                   :participants (db/tjson #{profile-id})
-                                   :created-at request-at
-                                   :modified-at request-at
-                                   :seqn seqn
-                                   :frame-id frame-id
-                                   :position (db/pgpoint position)
-                                   :mentions (db/encode-pgarray mentions conn "uuid")})
+                                  (merge
+                                   {:id thread-id
+                                    :file-id file-id
+                                    :page-name (:page-name file)
+                                    :page-id (:page-id file)
+                                    :owner-id profile-id
+                                    :participants (db/tjson #{profile-id})
+                                    :created-at request-at
+                                    :modified-at request-at
+                                    :seqn seqn
+                                    :frame-id frame-id
+                                    :position (db/pgpoint position)
+                                    :mentions (db/encode-pgarray mentions conn "uuid")}
+                                   (layer->columns params)))
                       (decode-row))
         comment   (-> (db/insert! conn :comment
                                   {:id (uuid/next)
@@ -804,24 +829,31 @@
 
 (def ^:private
   schema:update-comment-thread-position
-  [:map {:title "update-comment-thread-position"}
-   [:id ::sm/uuid]
-   [:position ::gpt/point]
-   [:frame-id ::sm/uuid]
-   [:share-id {:optional true} [:maybe ::sm/uuid]]])
+  [:merge
+   [:map {:title "update-comment-thread-position"}
+    [:id ::sm/uuid]
+    [:position ::gpt/point]
+    [:frame-id ::sm/uuid]
+    [:share-id {:optional true} [:maybe ::sm/uuid]]]
+   schema:thread-layer])
 
 (sv/defmethod ::update-comment-thread-position
+  "Moves the thread and sets the layer it is attached to. A request without a
+  layer detaches it, so the thread stays at the given position."
   {::doc/added "1.15"
+   ::doc/changes ["2.21" "Accepts the layer the thread is attached to; without it, the thread is detached."]
    ::sm/params schema:update-comment-thread-position
    ::db/transaction true}
-  [{:keys [::db/conn] :as cfg} {:keys [::rpc/profile-id ::rpc/request-at id position frame-id share-id]}]
+  [{:keys [::db/conn] :as cfg} {:keys [::rpc/profile-id ::rpc/request-at id position frame-id share-id] :as params}]
   (let [thread (get-comment-thread conn id ::sql/for-update true)
         perms  (files/check-comment-permissions! cfg profile-id (:file-id thread) share-id)]
     (check-page-scope perms (:page-id thread))
     (db/update! conn :comment-thread
-                {:modified-at request-at
-                 :position (db/pgpoint position)
-                 :frame-id frame-id}
+                (merge
+                 {:modified-at request-at
+                  :position (db/pgpoint position)
+                  :frame-id frame-id}
+                 (layer->columns params))
                 {:id id}
                 {::db/return-keys false})
     nil))

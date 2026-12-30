@@ -45,6 +45,42 @@ describe.skipIfMocked('Comments', () => {
     }
   });
 
+  test('a thread on a shape follows it', async (ctx) => {
+    const p = page(ctx);
+    const rect = ctx.penpot.createRectangle();
+    ctx.board.appendChild(rect);
+    rect.resize(40, 40);
+    const thread = await p.addCommentThread(
+      'On a shape',
+      { x: rect.x + 10, y: rect.y + 10 },
+      rect,
+    );
+    try {
+      expect(thread.shape?.id).toBe(rect.id);
+      rect.x += 25;
+      await waitFor(() => Math.abs(thread.position.x - rect.x - 10) < 0.5);
+      expect(thread.position.x).toBeCloseTo(rect.x + 10, 0);
+
+      const found = await p.findCommentThreads();
+      const same = found.find((t) => t.seqNumber === thread.seqNumber);
+      expect(same?.shape?.id).toBe(rect.id);
+    } finally {
+      cleanup(thread);
+    }
+  });
+
+  test('a thread without a shape has a null shape', async (ctx) => {
+    const thread = await page(ctx).addCommentThread('No shape', {
+      x: 15,
+      y: 15,
+    });
+    try {
+      expect(thread.shape).toBe(null);
+    } finally {
+      cleanup(thread);
+    }
+  });
+
   test('findCommentThreads lists threads', async (ctx) => {
     const p = page(ctx);
     const thread = await p.addCommentThread('Find me', { x: 50, y: 50 });

@@ -5039,6 +5039,7 @@ CommentThread:
     interface CommentThread {
         seqNumber: number;
         board?: Board;
+        shape: Shape | null;
         owner?: User;
         position: Point;
         resolved: boolean;
@@ -5065,6 +5066,14 @@ CommentThread:
 
         If the thread is attached to a `board` this will have that board
         reference.
+      shape: |-
+        ```
+        readonly shape: Shape | null
+        ```
+
+        The layer that the user marked with the comment. The thread moves with it.
+        It is `null` when the thread is not attached to a layer, or while the
+        layer is deleted.
       owner: |-
         ```
         readonly owner?: User
@@ -5076,7 +5085,9 @@ CommentThread:
         position: Point
         ```
 
-        The `position` in absolute coordinates in the canvas.
+        The `position` in absolute coordinates in the canvas. For a thread
+        attached to a layer, it is where the layer has it now. A new position
+        outside of the layer attaches the thread to the layer there, if any.
       resolved: |-
         ```
         resolved: boolean
@@ -14761,7 +14772,11 @@ Page:
             board?: Board,
         ): RulerGuide;
         removeRulerGuide(guide: RulerGuide): void;
-        addCommentThread(content: string, position: Point): Promise<CommentThread>;
+        addCommentThread(
+            content: string,
+            position: Point,
+            shape?: Shape,
+        ): Promise<CommentThread>;
         removeCommentThread(commentThread: CommentThread): Promise<void>;
         findCommentThreads(
             criteria?: { onlyYours: boolean; showResolved: boolean },
@@ -14973,17 +14988,24 @@ Page:
         Returns void
       addCommentThread: |-
         ```
-        addCommentThread(content: string, position: Point): Promise<CommentThread>
+        addCommentThread(
+            content: string,
+            position: Point,
+            shape?: Shape,
+        ): Promise<CommentThread>
         ```
 
         Creates a new comment thread in the `position`.
         Returns the thread created.
+        With `shape`, a layer of this page, the thread is attached to it and
+        moves with it. The `position` is still in absolute coordinates.
         Requires the `comment:write` permission.
 
         Parameters
 
         * content: string
         * position: Point
+        * shape: Shape
 
         Returns Promise<CommentThread>
       removeCommentThread: |-

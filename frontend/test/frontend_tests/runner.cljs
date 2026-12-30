@@ -251,6 +251,7 @@
    [frontend-tests.ui.color-tokens-scroll-test]
    [frontend-tests.ui.colorpicker-token-set-order-test]
    [frontend-tests.ui.comment-input-ime-test]
+   [frontend-tests.ui.comment-layer-test]
    [frontend-tests.ui.comments-clustering-test]
    [frontend-tests.ui.comments-position-modifier-test]
    [frontend-tests.ui.component-swap-preferred-test]
@@ -616,6 +617,7 @@
    'frontend-tests.ui.color-tokens-scroll-test
    'frontend-tests.ui.colorpicker-token-set-order-test
    'frontend-tests.ui.comment-input-ime-test
+   'frontend-tests.ui.comment-layer-test
    'frontend-tests.ui.comments-clustering-test
    'frontend-tests.ui.comments-position-modifier-test
    'frontend-tests.ui.component-swap-preferred-test

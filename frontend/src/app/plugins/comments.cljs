@@ -6,6 +6,7 @@
 
 (ns app.plugins.comments
   (:require
+   [app.common.data :as d]
    [app.common.geom.point :as gpt]
    [app.common.schema :as sm]
    [app.main.data.comments :as dc]
@@ -104,6 +105,18 @@
 (defn comment-thread-proxy? [p]
   (obj/type-of? p "CommentThreadProxy"))
 
+(defn- get-live-thread
+  "The thread with the pin that the workspace has, which follows its layer."
+  [{:keys [id] :as thread}]
+  (let [state @st/state
+        live  (get-in state [:comment-threads id])]
+    (dc/follow-layer state (cond-> thread
+                             (some? live)
+                             (assoc :position (:position live)
+                                    :frame-id (:frame-id live)
+                                    :shape-id (:shape-id live)
+                                    :shape-offset (:shape-offset live))))))
+
 (defn comment-thread-proxy
   [plugin-id file-id page-id data]
   (let [data* (atom data)]
@@ -115,7 +128,16 @@
 
       :page {:enumerable false :get #(u/locate-page file-id page-id)}
       :seqNumber {:get #(:seqn data)}
-      :board {:get #(shape/shape-proxy plugin-id file-id page-id (:frame-id data))}
+      :board {:get #(shape/shape-proxy plugin-id file-id page-id (:frame-id (get-live-thread @data*)))}
+
+      :shape
+      {:get
+       (fn []
+         (let [{:keys [shape-id]} (get-live-thread @data*)
+               page-id            (d/nilv (:page-id data) page-id)]
+           (when (and (some? shape-id)
+                      (some? (u/locate-shape file-id page-id shape-id)))
+             (shape/shape-proxy plugin-id file-id page-id shape-id))))}
 
       :owner
       {:get #(when (r/check-permission plugin-id "user:read")
@@ -125,7 +147,7 @@
       :position
       {:get
        (fn []
-         (format/format-point (:position @data*)))
+         (format/format-point (:position (get-live-thread @data*))))
 
        :set
        (fn [position]
@@ -142,7 +164,7 @@
              (u/not-valid plugin-id :position "Cannot modify a page that is not currently active")
 
              :else
-             (do (st/emit! (dwc/update-comment-thread-position @data* [(:x position) (:y position)]))
+             (do (st/emit! (dwc/update-comment-thread-position (get-live-thread @data*) [(:x position) (:y position)]))
                  (swap! data* assoc :position (gpt/point position))))))}
 
       :resolved
