@@ -42,6 +42,7 @@
     :interactions-group (tr "workspace.options.component.overrides.interactions")
     :show-content (tr "workspace.options.component.overrides.clip")
     :token-theme (tr "workspace.options.component.overrides.theme")
+    :component-slot (tr "workspace.options.component.slot")
     :layout-container (tr "workspace.options.component.overrides.layout")
     (:layout-align-content :layout-align-items :layout-justify-content :layout-justify-items) (tr "workspace.options.component.overrides.layout-align")
     (:layout-flex-dir :layout-grid-dir) (tr "workspace.options.component.overrides.layout-direction")
@@ -74,6 +75,7 @@
     (:text-content-align :text-content-valign) (tr "workspace.options.component.overrides.text-align")
     :text-content-direction (tr "workspace.options.component.overrides.text-direction")
     (:text-font-group :text-display-group) (tr "workspace.options.component.overrides.text-style")
+    :text-truncate-group (tr "workspace.options.text-options.truncate")
     (name group)))
 
 (mf/defc component-overrides*

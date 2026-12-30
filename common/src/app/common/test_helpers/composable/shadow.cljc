@@ -63,6 +63,8 @@
    :exports-group [:exports]
    :grids-group [:grids]
    :show-content [:show-content]
+   :token-theme [:token-theme]
+   :component-slot [:component-slot]
    :content-group [:bool-type :bool-content]
    :geometry-group [:width :height :rotation :content-scale]
    :flip-group [:flip-x :flip-y]

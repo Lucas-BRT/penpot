@@ -59,7 +59,8 @@
                     (ctho/add-frame-with-child :root :child)
                     (ctht/apply-token-to-shape :root "radius" [:r1] [:r1] 10))
         state   @(ths/setup-store file)
-        state   (assoc state ::dwtc/snapshot (snapshot state))
+        state   (assoc state ::dwtc/snapshot
+                       (assoc (snapshot state) :board-themes (dwta/board-themes state)))
         sent    (atom [])]
     (await
      (mock/with-mocks*
