@@ -108,6 +108,7 @@
    [frontend-tests.helpers.async-test]
    [frontend-tests.helpers.state :as ths]
    [frontend-tests.logic.bool-move-test]
+   [frontend-tests.logic.comp-interactions-test]
    [frontend-tests.logic.comp-move-swapped-copies-test]
    [frontend-tests.logic.comp-watcher-test]
    [frontend-tests.logic.component-properties-test]
@@ -482,6 +483,7 @@
    'frontend-tests.helpers.async-test
    'frontend-tests.logic.bool-move-test
    'frontend-tests.logic.comp-watcher-test
+   'frontend-tests.logic.comp-interactions-test
    'frontend-tests.logic.comp-move-swapped-copies-test
    'frontend-tests.logic.component-properties-test
    'frontend-tests.logic.components-and-tokens

@@ -19,6 +19,7 @@
    [app.common.types.plugins :refer [schema:plugin-data]]
    [app.common.types.shape :as cts]
    [app.common.types.shape-tree :as ctst]
+   [app.common.types.shape.interactions :as ctsi]
    [app.common.types.shape.layout :as ctl]
    [app.common.types.text :as cttx]
    [app.common.types.token :as ctt]
@@ -404,8 +405,11 @@
          frame           (get-shape page frame-id)
          component-frame (get-component-shape objects frame {:allow-main? true})
 
+         new-ids         (volatile! {})
+
          update-new-shape
          (fn [new-shape original-shape]
+           (vswap! new-ids assoc (:id original-shape) (:id new-shape))
            (let [root? (ctk/instance-root? original-shape)]
              (cond-> new-shape
                :always
@@ -447,10 +451,14 @@
          ;; the root has no parent in the component; it goes to its frame
          fix-parent-id
          (fn [shape]
-           (update shape :parent-id #(or % (:frame-id shape))))]
+           (update shape :parent-id #(or % (:frame-id shape))))
 
-     [(fix-parent-id new-shape)
-      (map fix-parent-id new-shapes)])))
+         relink          (if main-instance? ctsi/relink-interactions ctsi/inherit-interactions)
+         fix-shape       #(-> (fix-parent-id %)
+                              (d/update-when :interactions relink @new-ids))]
+
+     [(fix-shape new-shape)
+      (mapv fix-shape new-shapes)])))
 
 (defn head-into-variant?
   "Whether placing `shapes` under `parent-id` puts a component head inside

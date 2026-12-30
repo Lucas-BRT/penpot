@@ -125,6 +125,7 @@
    :bool-content            :content-group
    :exports                 :exports-group
    :grids                   :grids-group
+   :interactions            :interactions-group
 
    :show-content            :show-content
 
@@ -170,7 +171,6 @@
     :layout-item-absolute
     :layout-item-z-index
     :layout-item-align-self
-    :interactions
     :preferred-swaps})
 
 (defn toggle-preferred-swap
@@ -305,6 +305,15 @@
   [shape group]
   ((or (:touched shape) #{}) group))
 
+(defn authored-groups
+  "The override groups of the copy shape. Its interactions are one too when
+  they lack the mark of the inherited ones: files from before interactions
+  synced have them with no touched group."
+  [{:keys [touched shape-ref interactions]}]
+  (cond-> (or touched #{})
+    (and (some? shape-ref) (seq interactions) (not-any? :inherited interactions))
+    (conj :interactions-group)))
+
 (defn swapped?
   "Whether the copy head was swapped by the user: its component is its own
   choice, not the one of the main shape it refers to."
@@ -391,13 +400,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;; Attributes that sync updates automatically: all sync attrs except the
-;; flex-child attrs (kept on swap) and the layout-grid-cells property.
+;; flex-child attrs (kept on swap), the layout-grid-cells property and the
+;; interactions, which refer to other shapes.
 (def updatable-attrs
   (->> (keys sync-attrs)
        ;; We don't update the flex-child attrs
        (remove swap-keep-attrs)
        ;; We don't do automatic update of the `layout-grid-cells` property.
-       (remove #(= :layout-grid-cells %))))
+       (remove #{:layout-grid-cells :interactions})))
 
 ;; Attrs whose value drifts by float noise when a shape is moved; they
 ;; are compared with tolerance during sync. The rest compare exactly.

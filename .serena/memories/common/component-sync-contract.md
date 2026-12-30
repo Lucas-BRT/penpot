@@ -68,6 +68,14 @@ Intended semantics of copies, `:touched` and component sync. This is the spec: w
 - `set-shape-attr`'s `ignore-geometry` does not cover `:width`/`:height`; a derived size write needs `ignore-touched` (transforms get it from the ignore tree).
 - Repairs are not overrides: `files/repair` writes with `ignore-touched`; only the text repairs set groups, explicitly.
 
+## Interactions
+
+- `:interactions` syncs with `:interactions-group`, but not through `ctk/updatable-attrs`: they refer to other shapes, so `cll/sync-interactions` runs once, after the walk of a copy, when each main shape has its own in it. A destination (or `:position-relative-to`) inside the main becomes the equivalent layer of the copy (`ctsi/inherit-interactions`); any other one stays. `make-component-instance` does the same for a new copy, and `cll/push-interactions` the inverse for an update main.
+- An inherited interaction carries `:inherited true`. The mark only tells the copies of files from before this sync apart: a copy shape with interactions, no mark and no group has what an older version cloned or what the user set there. `ctk/authored-groups` counts them as an override; the first sync either marks them as inherited, when they are the main's (each destination compared along the ref chain), or adds the group. Never read the mark as "not overridden" when the group is touched.
+- Swap and switch keep the interactions a copy authored, whatever each variant says; a switch does it for the children too (`carry-interactions`), leading to their counterparts. Those that led to a layer that goes are dropped.
+- A swapped head with no override of its own shows the interactions of its place when a main around it overrides them there (`ctf/overrides-interactions?`), and those of its component otherwise. They stay inherited; they become an override when the head leaves that place (detach, paste, update main).
+- The deletion of a destination removes its interactions with `ignore-touched`: a copy loses them as its main does.
+
 ## Component modified marking
 
 - A main is marked modified (`:modified-at`, drives library update prompts) by authored changes and by token-propagated values. `:position-data` regeneration never marks it.

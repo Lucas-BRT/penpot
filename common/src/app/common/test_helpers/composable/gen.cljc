@@ -45,6 +45,7 @@
    [app.common.types.container :as ctn]
    [app.common.types.file :as ctf]
    [app.common.types.modifiers :as ctm]
+   [app.common.types.shape.interactions :as ctsi]
    [app.common.types.shape.layout :as ctl]
    [app.common.uuid :as uuid]
    [clojure.string :as str]
@@ -1096,6 +1097,45 @@
                             (cf/component-shapes file component)))]
       component-id)))
 
+(defn- all-shapes
+  "Every shape of the pages of every file, with its container and file."
+  [situation]
+  (for [[_ file] (cf/all-files situation)
+        page     (vals (get-in file [:data :pages-index]))
+        shape    (vals (:objects page))]
+    {:file file :container (ctn/make-container page :page) :shape shape}))
+
+(defn- own-interactions
+  "The interactions of the shapes that do not take them from a main, by id."
+  [situation]
+  (into {} (for [{:keys [shape]} (all-shapes situation)
+                 :when (or (nil? (:shape-ref shape)) (ctk/touched-group? shape :interactions-group))]
+             [(:id shape) (vec (ctsi/own-interactions (:interactions shape)))])))
+
+(defn- check-inherited-interactions
+  "A copy shape that does not override its interactions has its main's. A
+  swapped head has those of its place when a main overrides them there, and
+  otherwise those of its component."
+  [situation]
+  (doseq [{:keys [file container shape]} (all-shapes situation)
+          :when (and (:shape-ref shape) (not (ctk/touched-group? shape :interactions-group)))
+          :let  [libraries (cf/reference-libraries situation (:id file) (:id shape))
+                 places    (->> [shape container]
+                                (iterate (fn [[shape container]]
+                                           (let [place (ctf/find-ref-shape nil container libraries shape
+                                                                           :include-deleted? true :with-context? true)]
+                                             [place (:container (meta place))])))
+                                (map first)
+                                (take-while some?)
+                                (rest))
+                 source    (if (some #(ctk/touched-group? % :interactions-group) places)
+                             (first places)
+                             (ctf/find-content-ref-shape file container libraries shape :include-deleted? true))
+                 values    #(vec (ctsi/own-interactions (:interactions %)))]
+          :when (and source (not= (values source) (values shape)))]
+    (oracle/fail :I4 {:phase :inherited-interactions :shape (:id shape)
+                      :expected (values source) :actual (values shape)})))
+
 (defn settle-state
   [{:keys [situation model checkpoint] :as state}]
   (let [settled (r/settle situation)
@@ -1122,6 +1162,8 @@
                                             (reference-snapshot settled))
                          {:after model}))]
     (oracle/check settled model)
+    (when (get-in state [:executed :interact])
+      (check-inherited-interactions settled))
     ;; sync writes layout-owned sizes and their reflow restores them
     (when-not (or (oracle/equivalent? settled-design full-before-design)
                   (oracle/equivalent? (oracle/canonical (r/settle-layout settled) opts)
@@ -1597,27 +1639,16 @@
             (when-not (= (vec (get-in resolved [:op :interactions])) (vec actual))
               (oracle/fail :I9 {:phase :requested-interactions :expected (get-in resolved [:op :interactions])
                                 :actual actual}))))
-        ;; interactions are no sync attribute: only their edit, or its undo or
-        ;; redo, changes those of a shape that stays; a swap or a switch gives
-        ;; the new head those of the head it replaces
-        (when-not (#{:interact :undo :redo :library-undo :library-redo} kind)
-          (let [interactions (fn [situation]
-                               (into {} (for [file (cons (tm/file situation) (vals (tm/aux-files situation)))
-                                              page (vals (get-in file [:data :pages-index]))
-                                              shape (vals (:objects page))]
-                                          [(:id shape) (vec (:interactions shape))])))
-                before  (interactions situation)
-                kept    (interactions after)
-                changed (filterv #(and (contains? kept %) (not= (get before %) (get kept %))) (keys before))
-                head    (get-in resolved [:shape :id])
-                new-head (when (and (#{:swap :switch} kind) (:op resolved))
-                           (:id (tm/shape-by-id after head)))]
+        ;; only their edit, a reset, an update main, or an undo or redo, changes
+        ;; the interactions a shape owns
+        (when-not (#{:interact :reset :update-main :undo :redo :library-undo :library-redo} kind)
+          (let [before  (own-interactions situation)
+                kept    (into {} (for [{:keys [shape]} (all-shapes after)]
+                                   [(:id shape) (vec (ctsi/own-interactions (:interactions shape)))]))
+                changed (filterv #(and (contains? kept %) (not= (get before %) (get kept %))) (keys before))]
             (when (seq changed)
               (oracle/fail :I9 {:phase :kept-interactions :shapes changed
-                                :before (select-keys before changed) :after (select-keys kept changed)}))
-            (when (and new-head (not= (get before head) (get kept new-head)))
-              (oracle/fail :I9 {:phase :swapped-head-interactions :kind kind
-                                :before (get before head) :after (get kept new-head)}))))
+                                :before (select-keys before changed) :after (select-keys kept changed)}))))
         ;; only an annotation edit, or its undo or redo, changes an annotation
         (when-not (#{:annotate :undo :redo :library-undo :library-redo} kind)
           (let [annotations (fn [situation]

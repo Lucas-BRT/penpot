@@ -93,14 +93,15 @@
    :layout-item-z-index [:layout-item-z-index]
    :layout-item-align-self [:layout-item-align-self]})
 
-;; These fields need geometry, content or cell-reference comparisons instead
-;; of raw equality. Keep the inventory explicit so new production attrs cannot
+;; These fields need geometry, content, cell-reference or layer-reference
+;; comparisons instead of raw equality. Keep the inventory explicit so new production attrs cannot
 ;; silently fall outside the oracle's specification.
 (def specialized-attributes
   {:geometry-group [:type :selrect :points :locked :proportion :proportion-lock
                     :x :y :transform :transform-inverse :content]
    :content-group [:content :position-data]
-   :layout-grid-cells [:layout-grid-cells]})
+   :layout-grid-cells [:layout-grid-cells]
+   :interactions-group [:interactions]})
 
 (def text-groups
   {:text-content-text :letters :text-content-family :family :text-content-weight :weight

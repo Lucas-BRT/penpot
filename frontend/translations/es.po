@@ -7857,6 +7857,10 @@ msgstr "Guías"
 msgid "workspace.options.component.overrides.height-sizing"
 msgstr "Ajuste del alto"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:42
+msgid "workspace.options.component.overrides.interactions"
+msgstr "Interacciones"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:43
 msgid "workspace.options.component.overrides.layout"
 msgstr "Layout"

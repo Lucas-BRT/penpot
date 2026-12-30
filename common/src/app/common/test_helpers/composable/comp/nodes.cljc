@@ -346,8 +346,8 @@
 ;; set-interactions — give a shape its prototype interactions
 ;;
 ;; As the prototype panel's add, edit and remove of an interaction: the shape
-;; `target` names ends with `interactions`. Interactions are no sync
-;; attribute: sync leaves them, and a swap or a switch keeps a head's.
+;; `target` names ends with `interactions`. The copies of a main have its
+;; own, unless they override them.
 ;; ---------------------------------------------------------------------------
 
 (defrecord SetInteractions [target interactions]

@@ -7773,6 +7773,10 @@ msgstr "Guides"
 msgid "workspace.options.component.overrides.height-sizing"
 msgstr "Height sizing"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:42
+msgid "workspace.options.component.overrides.interactions"
+msgstr "Interactions"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:43
 msgid "workspace.options.component.overrides.layout"
 msgstr "Layout"

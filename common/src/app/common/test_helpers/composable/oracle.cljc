@@ -965,7 +965,9 @@
              shape (vals (:objects page))
              :let [libraries (cf/reference-libraries situation shape)
                    expected (if (:shape-ref shape) (get model (:id shape) {}) {})
-                   touched (set (:touched shape))]]
+                   ;; the interactions, which refer to other shapes, have their
+                   ;; own checks in the generator
+                   touched (disj (set (:touched shape)) :interactions-group)]]
        (when-not (= (set (keys expected)) touched)
          (fail (if (some #(not (contains? expected %)) touched) :I2 :I3)
                {:shape (:name shape) :expected (set (keys expected)) :actual touched}))

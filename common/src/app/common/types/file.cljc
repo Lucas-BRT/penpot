@@ -469,6 +469,25 @@
                                 :with-context? true)]
         (recur ref (:container (meta ref)) (conj visited (:id shape)))))))
 
+(defn overrides-interactions?
+  "Whether the interactions the copy `shape` shows are an override: its own,
+  or one of a main it refers to. Those of a main around a swapped head stay
+  with its place, whatever component it holds."
+  [container libraries shape]
+  (loop [shape shape container container visited #{}]
+    (cond
+      (or (nil? shape) (contains? visited (:id shape)))
+      false
+
+      (contains? (ctk/authored-groups shape) :interactions-group)
+      true
+
+      :else
+      (let [ref (find-ref-shape nil container libraries shape
+                                :include-deleted? true
+                                :with-context? true)]
+        (recur ref (:container (meta ref)) (conj visited (:id shape)))))))
+
 (defn resolve-preferred-swaps
   "The components of `refs` (see `get-preferred-swaps`) that exist, as maps
   with the `:file-id` they are in now and the `:component`. A component of a
@@ -1362,7 +1381,6 @@
   [container libraries shape target-ref]
   (let [chain (get-ref-chain-until-target-ref container libraries shape target-ref)
         more-touched (->> chain
-                          (map :touched)
-                          (remove nil?)
+                          (map ctk/authored-groups)
                           (apply set/union))]
-    (set/union (or (:touched shape) #{}) more-touched)))
+    (set/union (ctk/authored-groups shape) more-touched)))

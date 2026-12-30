@@ -409,7 +409,7 @@
         ;; a child carries its layout item overrides too; the head keeps its own placement
         attrs          (cond-> ctk/updatable-attrs
                          (not= (:id current-shape) (:id current-root))
-                         (concat (disj ctk/swap-keep-attrs :interactions)))
+                         (concat ctk/swap-keep-attrs))
 
         carried-operations
         (cll/attr-operations current-shape
@@ -538,10 +538,14 @@
 
 (defn get-kept-values
   "The values of the copy head `shape` that the copy replacing it in a swap
-   keeps: its `swap-keep-attrs`, and, unless the swap carries its overrides
-   (`keep-touched?`), its constraints when they are an override."
+   keeps: its `swap-keep-attrs`, its interactions when they are an override,
+   and, unless the swap carries its overrides (`keep-touched?`), its
+   constraints when they are one too."
   [shape keep-touched?]
   (cond-> (select-keys shape ctk/swap-keep-attrs)
+    (contains? (ctk/authored-groups shape) :interactions-group)
+    (assoc :interactions (:interactions shape))
+
     (and (not keep-touched?) (ctk/touched-group? shape :constraints-group))
     (merge (select-keys shape [:constraints-h :constraints-v :fixed-scroll]))))
 
@@ -588,7 +592,7 @@
         kept-touched-groups
         (into #{}
               (comp (keep #(ctk/resolve-sync-group (:type new-shape) %))
-                    (filter #(ctk/touched-group? shape %)))
+                    (filter #(contains? (ctk/authored-groups shape) %)))
               (keys keep-props-values))]
 
     [new-shape (-> changes

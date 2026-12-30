@@ -243,7 +243,9 @@
                 (when (not= (count interactions) (count new-interactions))
                   (dwsh/update-shapes [(:id shape)]
                                       (fn [shape]
-                                        (assoc shape :interactions new-interactions))))))]
+                                        (assoc shape :interactions new-interactions))
+                                      ;; a copy loses them as its main does
+                                      {:ignore-touched true}))))]
 
         (rx/from (->> (vals objects)
                       (map remove-interactions-shape)

@@ -127,7 +127,9 @@
    [:close-click-outside {:optional true} :boolean]
    [:background-overlay {:optional true} :boolean]
    [:position-relative-to {:optional true} [:maybe ::sm/uuid]]
-   [:url {:optional true} :string]])
+   [:url {:optional true} :string]
+   ;; set by the sync in the copies that take it from their main
+   [:inherited {:optional true} :boolean]])
 
 (def schema:navigate-interaction
   [:map {:title "NavigateInteraction"}
@@ -796,20 +798,41 @@
     (update interactions index update-fn)
     interactions))
 
+(defn relink-interactions
+  "The interactions with the shapes they refer to, the destination and the one
+  an overlay is placed from, replaced by those `ids-map` gives. The ones it
+  does not give stay."
+  [interactions ids-map]
+  (let [relink #(or (ids-map %) %)]
+    (mapv #(-> %
+               (d/update-when :destination relink)
+               (d/update-when :position-relative-to relink))
+          interactions)))
+
+(defn own-interactions
+  "The interactions as the shape's own, not taken from its main."
+  [interactions]
+  (mapv #(dissoc % :inherited) interactions))
+
+(defn inherit-interactions
+  "The interactions a copy takes from those of its main, or nil when there are
+  none. `ids-map` gives the shape of the copy for each one of the main."
+  [interactions ids-map]
+  (not-empty (mapv #(assoc % :inherited true) (relink-interactions interactions ids-map))))
+
 (defn remap-interactions
   "Update all interactions whose destination points to a shape in the
   map to the new id. And remove the ones whose destination does not exist
   in the map nor in the objects tree."
   [interactions ids-map objects]
   (when (some? interactions)
-    (let [xform (comp (filter (fn [interaction]
-                                (let [destination (:destination interaction)]
-                                  (or (nil? destination)
-                                      (contains? ids-map destination)
-                                      (contains? objects destination)))))
-                      (map (fn [interaction]
-                             (d/update-when interaction :destination #(get ids-map % %)))))]
-      (into [] xform interactions))))
+    (-> (filterv (fn [interaction]
+                   (let [destination (:destination interaction)]
+                     (or (nil? destination)
+                         (contains? ids-map destination)
+                         (contains? objects destination))))
+                 interactions)
+        (relink-interactions ids-map))))
 
 (defn remap-variants
   "The interactions with the variants they change to, the ones in the map,

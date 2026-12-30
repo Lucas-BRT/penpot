@@ -39,6 +39,7 @@
     :constraints-group (tr "workspace.options.component.overrides.constraints")
     :exports-group (tr "workspace.options.component.overrides.export")
     :grids-group (tr "workspace.options.component.overrides.guides")
+    :interactions-group (tr "workspace.options.component.overrides.interactions")
     :show-content (tr "workspace.options.component.overrides.clip")
     :layout-container (tr "workspace.options.component.overrides.layout")
     (:layout-align-content :layout-align-items :layout-justify-content :layout-justify-items) (tr "workspace.options.component.overrides.layout-align")

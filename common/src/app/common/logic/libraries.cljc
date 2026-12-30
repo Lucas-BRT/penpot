@@ -35,6 +35,7 @@
    [app.common.types.modifiers :as ctm]
    [app.common.types.shape :as cts]
    [app.common.types.shape-tree :as ctst]
+   [app.common.types.shape.interactions :as ctsi]
    [app.common.types.shape.layout :as ctsl]
    [app.common.types.shape.radius :as ctsr]
    [app.common.types.text :as txt]
@@ -70,9 +71,9 @@
       (gsh/transform-shape origin-shape (ctm/change-size origin-shape width height))
       origin-shape)))
 
-;; Layout child attrs synced between main and copy (interactions are only kept on swap)
+;; Layout child attrs synced between main and copy
 (def ^:private layout-child-attrs
-  (disj ctk/swap-keep-attrs :interactions))
+  ctk/swap-keep-attrs)
 
 ;; Attributes that place a shape in its parent
 (def ^:private placement-attrs
@@ -113,7 +114,11 @@
 (declare framed-root)
 (declare constraint-sized-main)
 (declare sync-copy-recursive)
+(declare sync-interactions)
 (declare update-main-recursive)
+(declare push-interactions)
+(declare attr-operations)
+(declare add-update-attr-changes)
 (declare mark-local-changes)
 
 (declare compare-children)
@@ -459,6 +464,7 @@
                                     (assoc ctx :container container')
                                     (ctn/get-shape container' shape-id)
                                     shape-main)
+               (sync-interactions ctx)
                (cond-> (nil? subtree-id) (reassign-parent-grid-cells container shape-id))))
 
          ;; If the component is not found, because the master component has been
@@ -1069,6 +1075,102 @@
           changes))
       changes)))
 
+(defn- own-tree
+  "The copy `root` and the shapes in it, without the content of the swapped
+  heads, which belongs to other components."
+  [objects root]
+  (tree-seq #(or (= (:id %) (:id root)) (not (ctk/swapped? %)))
+            #(ctn/get-direct-children {:objects objects} %)
+            root))
+
+(defn- inherited-interactions?
+  "Whether the interactions of the copy `shape`, with neither mark nor
+  override, are `inherited`, those its main gives it. Older versions cloned
+  them as they were, so each one may lead to a shape of the main, or of a
+  main further up, where the inherited one leads to the shape of the copy."
+  [container libraries shape inherited]
+  (let [same-shape? (fn [id other-id]
+                      (or (= id other-id)
+                          (when-let [other (ctn/get-shape container other-id)]
+                            (some #(= id (:id %))
+                                  (ctf/get-ref-chain-until-target-ref container libraries other nil)))))
+        links       [:destination :position-relative-to]]
+    (and (= (count (:interactions shape)) (count inherited))
+         (every? true?
+                 (map (fn [own other]
+                        (and (= (apply dissoc own links) (apply dissoc other :inherited links))
+                             (every? #(same-shape? (get own %) (get other %)) links)))
+                      (:interactions shape)
+                      inherited)))))
+
+(defn- sync-interactions
+  "Give the shapes of a synced copy the interactions of their main shapes,
+  leading to the copy's own shapes where those lead to shapes of the main. It
+  goes last, when every shape of the main has its own in the copy. A swapped
+  head has those of its place when a main overrides them there, and those of
+  its own component otherwise. The ones the copy overrides stay, unless in a
+  reset. So do those of files from before interactions synced that differ from
+  the main's: they become an override."
+  [changes {:keys [container main-container libraries root-inst root-main reset? subtree]}]
+  (let [objects   (pcb/get-objects changes)
+        container (assoc container :objects objects)
+        root      (get objects (:id root-inst))
+        ;; the copy that holds the root, when its main is in another copy
+        outer     (loop [shape root]
+                    (let [parent (get objects (:parent-id shape))]
+                      (if (and (ctk/in-component-copy? parent) (not (ctk/swapped? shape)))
+                        (recur parent)
+                        shape)))
+        links     (fn [main head tree-root]
+                    (into {(:id main) (:id head)}
+                          (map (juxt :shape-ref :id))
+                          (own-tree objects tree-root)))
+        ;; whether the place of a swapped head gives it its interactions
+        of-place? (fn [shape]
+                    (let [place (ctf/find-ref-shape nil container libraries shape
+                                                    :include-deleted? true :with-context? true)]
+                      (and (some? place)
+                           (ctf/overrides-interactions? (:container (meta place)) libraries place))))
+        ;; each shape with its main shape, and whether that is the one of the
+        ;; component a swapped head holds
+        pairs     (keep (fn [shape]
+                          (let [root?    (= (:id shape) (:id root))
+                                content? (and (ctk/swapped? shape) (not (of-place? shape)))
+                                main     (cond
+                                           ;; the sync of a swapped head does not reach its place
+                                           root?    (when (or content? (not (ctk/swapped? shape))) root-main)
+                                           content? (ctf/find-content-ref-shape nil container libraries shape
+                                                                                :include-deleted? true)
+                                           :else    (ctn/get-shape main-container (:shape-ref shape)))]
+                            (when main
+                              [shape main (and content? (not root?))])))
+                        (own-tree objects (if subtree (get objects subtree) root)))]
+    (if (every? (fn [[shape main]] (and (empty? (:interactions shape)) (empty? (:interactions main)))) pairs)
+      changes
+      (let [ids-map (links root-main root outer)]
+        (reduce
+         (fn [changes [shape main content?]]
+           (let [inherited (ctsi/inherit-interactions (:interactions main)
+                                                      (if content? (links main shape shape) ids-map))
+                 authored? (and (not reset?) (contains? (ctk/authored-groups shape) :interactions-group))
+                 touched?  (ctk/touched-group? shape :interactions-group)]
+             (cond
+               (and authored?
+                    (or touched? (not (inherited-interactions? container libraries shape inherited))))
+               (cond-> changes
+                 (not touched?)
+                 (pcb/update-shapes [(:id shape)] #(update % :touched ctk/set-touched-group :interactions-group)
+                                    {:ignore-touched true}))
+
+               (= inherited (not-empty (:interactions shape)))
+               changes
+
+               :else
+               (pcb/update-shapes changes [(:id shape)] #(d/patch-object % {:interactions inherited})
+                                  {:ignore-touched true}))))
+         changes
+         pairs)))))
+
 (defn update-main-nesting-loop?
   "Whether updating the main of the copy head `shape-id` of `container` from
    the copy would nest its component inside itself: the copy holds a copy of
@@ -1165,6 +1267,7 @@
 
     (if component
       (let [synced-ids     (volatile! #{})
+            links          (volatile! {})
             main-container (ctf/get-component-container library component)
             root-main      (ctf/get-component-root library component)
             center         (grc/rect->center (:selrect shape-inst))]
@@ -1194,9 +1297,11 @@
                                                                          (or (ctn/get-shape main-container (:parent-id root-main)) {})
                                                                          center)))
                                     :remote-synced  (when-not (:component-root shape-inst) true)
-                                    :synced-ids     synced-ids}
+                                    :synced-ids     synced-ids
+                                    :links          links}
                                    shape-inst
                                    (ctf/find-remote-shape container libraries shape-inst))
+            (push-interactions container main-container @links)
             (mark-local-changes @synced-ids)
             (settle-updated-main-placement libraries (:component-file shape-inst) component)))
       changes)))
@@ -1395,6 +1500,34 @@
       :always
       (change-remote-synced shape-inst container remote-synced))))
 
+(defn- push-interactions
+  "Push the interactions the copy overrides into the main, leading to its
+  shapes where they lead to those of the copy, which then inherits them.
+  `links` gives the main shape of each pushed copy shape. A shape the update
+  added to the main has those of the copy already, overrides or not."
+  [changes container main-container links]
+  (let [main-ids (update-vals links (comp :id :main))
+        copy-ids (set/map-invert main-ids)
+        set-interactions
+        (fn [changes shape container value]
+          (if (= value (:interactions shape))
+            changes
+            (let [[rops uops] (attr-operations shape (fn [attr] [[attr value]]) [:interactions])]
+              (add-update-attr-changes changes shape container rops uops))))]
+    (reduce-kv
+     (fn [changes id {:keys [main added?]}]
+       (let [shape (ctn/get-shape container id)
+             own?  (ctk/touched-group? shape :interactions-group)]
+         (if (or own? (and added? (seq (:interactions shape))))
+           (let [pushed (cond-> (ctsi/relink-interactions (:interactions shape) main-ids)
+                          own? (-> (ctsi/own-interactions) (not-empty)))]
+             (-> changes
+                 (set-interactions main main-container pushed)
+                 (set-interactions shape container (ctsi/inherit-interactions pushed copy-ids))))
+           changes)))
+     changes
+     links)))
+
 (defn- update-main-recursive
   "Push the copy shape `shape-inst` into `shape-main`, the main shape it
   pairs with, then pair their children (`compare-children`) and walk each
@@ -1402,8 +1535,9 @@
   main child it replaces is removed and the swapped child is added in its
   place. `ctx` is that of `sync-copy-recursive`, with the `:libraries`, the
   `:remote-synced` the copy shapes take (true when it starts below the copy
-  root), and `:synced-ids`, which collects the synced copy shapes."
-  [changes {:keys [container main-container component synced-ids] :as ctx} shape-inst shape-main]
+  root), `:synced-ids`, which collects the synced copy shapes, and `:links`,
+  their main shapes, for `push-interactions`."
+  [changes {:keys [container main-container component synced-ids links] :as ctx} shape-inst shape-main]
   (shape-log :debug (:id shape-inst) container
              :msg "Sync shape inverse recursive"
              :shape-inst (str (:name shape-inst) " " (pretty-uuid (:id shape-inst)))
@@ -1418,6 +1552,7 @@
           kept?         (kept-geometry? container shape-inst shape-main (:kept? ctx))
           ctx           (assoc ctx :kept? kept?)]
       (vswap! synced-ids conj (:id shape-inst))
+      (vswap! links assoc (:id shape-inst) {:main shape-main})
       (cond-> (-> changes
                   (update-main-shape ctx shape-inst shape-main)
                   (compare-children
@@ -1820,7 +1955,7 @@
   "Add to the main shape `parent-main`, at `index`, a copy of `child-inst`,
   a child of the copy shape that pairs with it; `child-inst` then refers to
   the new main shape."
-  [changes {:keys [container main-container root-inst root-main libraries added synced-ids inherited-turn]}
+  [changes {:keys [container main-container root-inst root-main libraries added synced-ids links inherited-turn]}
    parent-main child-inst index]
   (shape-log :info (:id child-inst) container
              :msg (str "ADD " (shape-label child-inst main-container)))
@@ -1872,6 +2007,12 @@
                                   (ctk/swapped? child-inst)
                                   (not swap-in-copy?))
                              (rehead-pushed-swap content-main placement-container)
+
+                             ;; the main it replaced gave it these interactions
+                             (and (= (:id original-shape) (:id child-inst))
+                                  (ctk/swapped? child-inst)
+                                  (ctf/overrides-interactions? container libraries child-inst))
+                             (update :touched ctk/set-touched-group :interactions-group)
 
                              (seq (kept-items original-shape))
                              (as-> $ (with-touched $ (set/difference (set (:touched $)) (kept-items original-shape))))))
@@ -1944,6 +2085,12 @@
                         (author-pushed-constraints (get position-objects (:shape-ref shape))))))
                   positioned))
           new-shapes)
+
+        _ (when links
+            (let [by-id (d/index-by :id new-shapes)]
+              (vswap! links into
+                      (map (fn [shape] [(:id shape) {:main (get by-id (:shape-ref shape)) :added? true}]))
+                      updated-shapes)))
 
         ;; the link of a copy shape with its main
         set-link
@@ -3345,7 +3492,10 @@
                        (set/difference txt/text-groups))
           touched    (cond-> touched
                        (and text-group (empty? (txt/text-overrides touched))) (disj :content-group))
-          objects'   (assoc-in objects [shape-id :touched] touched)
+          objects'   (cond-> (assoc-in objects [shape-id :touched] touched)
+                       ;; with neither mark nor group they would be an override again
+                       (= group :interactions-group)
+                       (update shape-id dissoc :interactions))
           file'      (cond-> file
                        (= :page (:type container))
                        (assoc-in [:data :pages-index (:id container) :objects] objects'))

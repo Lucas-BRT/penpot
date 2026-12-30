@@ -2071,7 +2071,7 @@
              (ch/components-changed (:data file) (change {:type :set :attr :opacity :val 0.5}))))
     (t/is (= #{(thi/id :component1)}
              (ch/components-changed (:data file) (change {:type :assign :value {:opacity 0.5}}))))
-    (t/is (nil? (ch/components-changed (:data file) (change {:type :assign :value {:interactions []}}))))))
+    (t/is (nil? (ch/components-changed (:data file) (change {:type :assign :value {:index 1}}))))))
 
 (t/deftest reordering-the-children-of-a-main-changes-its-component
   (let [file   (-> (thf/sample-file :file1)

@@ -567,7 +567,9 @@
                                                            (into []
                                                                  (remove #(and (ctsi/has-destination %)
                                                                                (id-to-delete? (:destination %))))
-                                                                 interactions))))))
+                                                                 interactions))))
+                                        ;; a copy loses them as its main does
+                                        {:ignore-touched true}))
 
          modified-components (ctn/get-all-instance-roots objects all-deleted-ids)
 

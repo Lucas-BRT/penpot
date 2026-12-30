@@ -4471,8 +4471,8 @@
                              [:rotate 0 0 0 0] [:rotate 1 0 0 0]]}))))
 
 (t/deftest ^:generative interactions-stay-as-set-through-sync-swap-and-switch
-  ;; interactions are no sync attribute: sync, reset and update main leave
-  ;; them, and a swap or a switch keeps a head's
+  ;; the copies of a main have its interactions, and an override of them stays
+  ;; over a sync, a swap and a switch
   (doseq [program [{:world [2 1 {:variants true :rich-variants true}]
                     :ops [[:interact 0 0 0 0] [:interact 5 0 0 1] [:interact 7 0 0 0] [:sync 0] [:swap 1]
                           [:switch 0] [:reset 2] [:update-main 3] [:undo] [:redo] [:interact 7 0 0 2]]}

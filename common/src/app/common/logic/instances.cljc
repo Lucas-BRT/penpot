@@ -199,8 +199,9 @@
 (defn rehead-swapped
   "Make a swapped head a plain copy of its own component, for when it leaves
   every copy level. Keep placement inherited from the old position as
-  overrides when it differs from the new main."
-  [shape main]
+  overrides when it differs from the new main, and its interactions when they
+  are an override of its position."
+  [shape main overrides-interactions?]
   (let [placement-groups (disj cll/placement-groups :geometry-group :flip-group)
         value            (fn [source attr]
                            (case attr
@@ -229,12 +230,14 @@
                         shape followed)
                 (assoc :shape-ref (:id main))
                 (ctk/remove-swap-group))
-      (seq groups) (update :touched (fnil into #{}) groups))))
+      (seq groups) (update :touched (fnil into #{}) groups)
+      overrides-interactions? (update :touched ctk/set-touched-group :interactions-group))))
 
 (defn- generate-rehead-swapped
   [changes container libraries shape]
   (if-let [main (ctf/find-content-ref-shape nil container libraries shape :include-deleted? true)]
-    (pcb/update-shapes changes [(:id shape)] #(rehead-swapped % main))
+    (let [overrides-interactions? (ctf/overrides-interactions? container libraries shape)]
+      (pcb/update-shapes changes [(:id shape)] #(rehead-swapped % main overrides-interactions?)))
     (generate-detach-immediate changes container (:id shape) (atom #{}))))
 
 (defn swapped-descendant-ids
@@ -249,11 +252,11 @@
 
 (defn inherited-touched
   "The touched groups a copy shape takes from the main shape it skips when it
-  goes up a nesting level. A swapped head takes only the placement ones,
-  since its content does not come from that main."
+  goes up a nesting level. A swapped head takes only those of the placement
+  and the interactions, since its content does not come from that main."
   [shape ref-touched]
   (if (ctk/swapped? shape)
-    (set/intersection ref-touched cll/placement-groups)
+    (set/intersection ref-touched (conj cll/placement-groups :interactions-group))
     ref-touched))
 
 (defn- generate-advance-nesting-level
@@ -286,7 +289,7 @@
                                 (log/trace :msg (str "       (ref touched: " (:touched ref-shape) ")"))
                                 (assoc % :touched
                                        (set/union (:touched shape)
-                                                  (inherited-touched shape (or (:touched ref-shape) #{}))))))
+                                                  (inherited-touched shape (ctk/authored-groups ref-shape))))))
 
                           ;; If we can't get the ref-shape (e.g. it's in an external library not linked),
                           ;: we can't do a suitable advance. So it's better to detach the shape and all its

@@ -528,7 +528,7 @@
   [container libraries shape]
   (if (ctk/swapped? shape)
     ;; its content comes from its own component's main, which has no overrides
-    shape
+    (assoc shape :touched (ctk/authored-groups shape))
     (let [new-touched (ctf/get-touched-from-ref-chain-until-target-ref container libraries shape nil)]
       (assoc shape :touched (disj new-touched :swap-group)))))
 
@@ -621,6 +621,32 @@
           ;; the children follow the flow of the carried cells
           (pcb/reorder-grid-children [(:id new)]))
       changes)))
+
+(defn- carry-interactions
+  "Carry the interactions the copy `original-shape` overrides over a switch,
+   whatever each variant says, as a swap does. The ones that led to a layer
+   of the copy lead to its `counterpart` in the new variant, or go when there
+   is none. Those a main around the copy gives it stay inherited."
+  [changes page-objects original-shape pairs counterpart]
+  (let [own (filter #(ctk/touched-group? (:old %) :interactions-group) pairs)]
+    (if (empty? own)
+      changes
+      (let [objects (pcb/get-objects changes)
+            old-ids (set (cfh/get-children-ids page-objects (:id original-shape)))
+            gone?   (fn [{:keys [destination]}]
+                      (and (contains? old-ids destination) (not (contains? objects destination))))]
+        (reduce (fn [changes {:keys [old new swapped?]}]
+                  (let [interactions (->> (ctsi/relink-interactions (:interactions old) counterpart)
+                                          (ctsi/remove-interactions gone?))
+                        own?         (or (not= (:id old) (:id original-shape))
+                                         (contains? (ctk/authored-groups original-shape) :interactions-group))]
+                    ;; a kept swap is the old child itself
+                    (pcb/update-shapes changes [(:id (if swapped? old new))]
+                                       #(cond-> (d/patch-object % {:interactions interactions})
+                                          own? (update :touched ctk/set-touched-group :interactions-group))
+                                       {:ignore-touched true})))
+                changes
+                (filter :new own))))))
 
 (defn generate-keep-touched
   "This is used as part of the switch process, when you switch from
@@ -776,6 +802,7 @@
                                                         o-ref-shapes-p-map new-paths counterpart))
                                     changes
                                     grid-pairs)
+        changes             (carry-interactions changes page-objects original-shape pairs counterpart)
         new-main            (ctf/get-component-root new-ldata new-component)
         ;; An authored orientation carries only where both variants share it
         parent              (get page-objects (:parent-id original-shape))
@@ -998,6 +1025,15 @@
                       (ctsl/get-cell-by-shape-id parent (:id shape)))
         index       (shape-index objects (:parent-id shape) (:id shape))
         keep-props  (clsw/get-kept-values shape keep-touched?)
+        ;; a swap also keeps the interactions a main around the copy gives it,
+        ;; but not those that lead to a layer that goes with the old content; a
+        ;; switch carries them with the other overrides
+        old-ids     (set (cfh/get-children-ids objects (:id shape)))
+        keep-props  (cond-> (dissoc keep-props :interactions)
+                      (and (not keep-touched?)
+                           (ctf/overrides-interactions? (ctn/make-container page :page) libraries shape))
+                      (assoc :interactions (ctsi/remove-interactions #(contains? old-ids (:destination %))
+                                                                     (:interactions shape))))
 
         [new-shape all-parents changes]
         (clsw/generate-component-swap changes objects shape ldata page libraries component-id

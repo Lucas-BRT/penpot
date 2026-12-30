@@ -104,6 +104,8 @@
               (assoc :shape-ref origin-shape-id))))
 
         xf-shape (comp (map remap-frame)
+                       (map (fn [shape]
+                              (d/update-when shape :interactions ctsi/relink-interactions @ids-map)))
                        (map convert-nested-main))
 
         new-instance-shapes (into [] xf-shape new-instance-shapes)]
@@ -532,7 +534,7 @@
                    [skipped [target]] (split-with #(not (contains? main-ids (:id %))) chain)]
                (if (some? target)
                  (let [touched (-> (into (or (:touched child) #{})
-                                         (cli/inherited-touched child (into #{} (mapcat :touched) skipped)))
+                                         (cli/inherited-touched child (into #{} (mapcat ctk/authored-groups) skipped)))
                                    (cond-> (= (:id child) (:id shape)) (disj :swap-group)))]
                    (update objects (:id child)
                            #(cond-> (assoc % :shape-ref (:id target))
@@ -569,7 +571,7 @@
                                            (or (:touched shape) #{})
                                            (cli/inherited-touched
                                             shape
-                                            (into #{} (mapcat :touched) skipped)))]
+                                            (into #{} (mapcat ctk/authored-groups) skipped)))]
                               (-> (assoc-in objects [(:id shape) :shape-ref] new-shape-ref)
                                   ;; a shape with no touched group has no touched set
                                   (update (:id shape) #(if (seq touched)
@@ -592,7 +594,8 @@
                               ;; the copy leaves every copy level
                               (ctk/swapped? shape)
                               (if-let [main (ctf/find-content-ref-shape file container libraries shape :include-deleted? true)]
-                                (update objects (:id shape) cli/rehead-swapped main)
+                                (update objects (:id shape) cli/rehead-swapped main
+                                        (ctf/overrides-interactions? container libraries shape))
                                 (detach-copy objects shape))
 
                               :else
