@@ -289,3 +289,84 @@
                             (corners settled :swapped :swapped-b) 0.01))
     (t/is (gsh/close-attrs? :points (corners settled :swapped :swapped-b)
                             (corners resynced :swapped :swapped-b) 0.01))))
+;; ---- A copy that fills its parent keeps doing it when its own main changes
+
+(def ^:private slot-params
+  {:layout :flex
+   :layout-flex-dir :row
+   :layout-item-h-sizing :fix
+   :layout-item-v-sizing :fix})
+
+(defn- change-color
+  [file label]
+  (tho/change-shape file label #(assoc % :fills (ths/sample-fills-color :fill-color "#fabada"))))
+
+(defn- first-color
+  [file label]
+  (-> (ths/get-shape file label) :fills first :fill-color))
+
+(defn- set-h-sizing
+  [file label value]
+  (tho/change-shape file label #(assoc % :layout-item-h-sizing value)))
+
+(defn- h-sizing
+  [file label]
+  (:layout-item-h-sizing (ths/get-shape file label)))
+
+(defn- setup-slot
+  "Component :card with a copy of :slot-a that fills it, and a copy of the card
+   (:card-copy) whose slot is :slot-copy. :slot-b is there to swap it."
+  [& {:keys [slot-b-params]}]
+  (-> (thf/sample-file :file1)
+      (tho/add-simple-component :slot-a :slot-a-main :slot-a-child :root-params slot-params)
+      (tho/add-simple-component :slot-b :slot-b-main :slot-b-child
+                                :root-params (merge slot-params slot-b-params))
+      (tho/add-frame :card-main slot-params)
+      (thc/instantiate-component :slot-a :slot-main :parent-label :card-main)
+      (set-h-sizing :slot-main :fill)
+      (thc/make-component :card :card-main)
+      (thc/instantiate-component :card :card-copy :children-labels [:slot-copy])))
+
+(t/deftest test-swapped-copy-keeps-fill-when-its-main-changes
+  (doseq [main-sizing [:fix :auto]]
+    (t/testing (str "main sizing " main-sizing)
+      (let [file  (-> (setup-slot :slot-b-params {:layout-item-h-sizing main-sizing})
+                      (tho/swap-component-in-shape :slot-copy :slot-b {:new-shape-label :swapped}))
+            file' (-> file
+                      (change-color :slot-b-main)
+                      (tho/propagate-component-changes :slot-b))]
+        (t/is (= :fill (h-sizing file :swapped)))
+        (t/is (= "#fabada" (first-color file' :swapped)))
+        (t/is (= :fill (h-sizing file' :swapped)))))))
+
+(t/deftest test-swapped-copy-still-follows-the-sizing-of-its-slot
+  (let [file' (-> (setup-slot)
+                  (tho/swap-component-in-shape :slot-copy :slot-b {:new-shape-label :swapped})
+                  (set-h-sizing :slot-main :fix)
+                  (tho/propagate-component-changes :card))]
+    (t/is (= :fix (h-sizing file' :swapped)))))
+
+(t/deftest test-reset-overrides-keeps-the-fill-of-the-copy
+  (let [file  (-> (setup-slot)
+                  (tho/add-frame :board slot-params)
+                  (thc/instantiate-component :slot-a :placed :parent-label :board)
+                  (set-h-sizing :placed :fill)
+                  (change-color :placed))
+        file' (tho/reset-overrides file (ths/get-shape file :placed))
+        ;; The reset clears the touched marks: a later sync must keep it too
+        file'' (-> file'
+                   (change-color :slot-a-main)
+                   (tho/propagate-component-changes :slot-a))]
+    (t/is (not= "#fabada" (first-color file' :placed)))
+    (t/is (= :fill (h-sizing file' :placed)))
+    (t/is (= "#fabada" (first-color file'' :placed)))
+    (t/is (= :fill (h-sizing file'' :placed)))))
+
+(t/deftest test-reset-overrides-returns-a-nested-copy-to-the-sizing-of-its-slot
+  (let [file  (-> (setup-slot)
+                  (set-h-sizing :slot-main :fix)
+                  (tho/propagate-component-changes :card)
+                  (set-h-sizing :slot-copy :fill))
+        file' (tho/reset-overrides file (ths/get-shape file :slot-copy))]
+    (t/is (= :fill (h-sizing file :slot-copy)))
+    (t/is (= :fix (h-sizing file' :slot-copy)))))

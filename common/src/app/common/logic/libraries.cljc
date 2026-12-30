@@ -2650,9 +2650,18 @@
   the child of `src` it pairs with (`src-child`); a child with none is left
   as it is. With `omit-touched?`, an attribute whose group is touched is
   left as it is. A grid `dest` assigns its cells again when that takes a
-  child in or out of its flow."
+  child in or out of its flow.
+
+  The sizing of a component root tells how the main is placed in its own
+  parent. A copy that fills its parent is placed by that parent, so it keeps
+  doing it, even when it isn't touched (it may come from a swap) or when its
+  overrides are being reset."
   [changes container dest src src-child omit-touched?]
   (let [objects    (:objects container)
+        sync-sizing? (fn [dest attr]
+                       (and (contains? #{:auto :fix} (get src attr))
+                            (not (and (ctk/main-instance? src)
+                                      (= :fill (get dest attr))))))
         propagated #(if-let [src-child (src-child %)]
                       (propagate-attrs % src-child layout-child-attrs omit-touched?)
                       %)
@@ -2672,10 +2681,10 @@
                   [(:id dest)]
                   (fn [dest]
                     (cond-> dest
-                      (contains? #{:auto :fix} (:layout-item-h-sizing src))
+                      (sync-sizing? dest :layout-item-h-sizing)
                       (propagate-attrs src #{:layout-item-h-sizing} omit-touched?)
 
-                      (contains? #{:auto :fix} (:layout-item-v-sizing src))
+                      (sync-sizing? dest :layout-item-v-sizing)
                       (propagate-attrs src #{:layout-item-v-sizing} omit-touched?)))
                   {:ignore-touched true})
                  (pcb/update-shapes (:shapes dest) propagated {:ignore-touched true}))
