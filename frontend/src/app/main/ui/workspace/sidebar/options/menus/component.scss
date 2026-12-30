@@ -327,6 +327,24 @@
   border-radius: $br-8;
 }
 
+.swap-item-editable {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-xs);
+}
+
+.swap-item-editable-grid {
+  grid-template-columns: minmax(0, 1fr);
+
+  .swap-item-preferred {
+    position: absolute;
+    inset-inline-start: var(--sp-xxs);
+    inset-block-start: var(--sp-xxs);
+  }
+}
+
 .swap-group {
   @include t.use-typography("body-small");
 

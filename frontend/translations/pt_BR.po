@@ -3856,6 +3856,18 @@ msgstr "Mostrar %s"
 msgid "workspace.options.component.properties.remove"
 msgstr "Remover a propriedade %s"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component.cljs
+msgid "workspace.options.component.swap.preferred"
+msgstr "Preferidos"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component.cljs
+msgid "workspace.options.component.swap.preferred.add"
+msgstr "Adicionar %s aos componentes preferidos"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component.cljs
+msgid "workspace.options.component.swap.preferred.remove"
+msgstr "Remover %s dos componentes preferidos"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/constraints.cljs:188
 msgid "workspace.options.constraints"
 msgstr "Ancoragem"

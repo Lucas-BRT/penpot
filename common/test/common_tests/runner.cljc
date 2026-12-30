@@ -117,6 +117,7 @@
    [common-tests.logic.multiple-nesting-levels-test]
    [common-tests.logic.override-scan-test]
    [common-tests.logic.placement-test]
+   [common-tests.logic.preferred-swaps-test]
    [common-tests.logic.relocate-invalid-move-test]
    [common-tests.logic.source-gen-test]
    [common-tests.logic.swap-and-reset-test]
@@ -300,6 +301,7 @@
    'common-tests.logic.multiple-nesting-levels-test
    'common-tests.logic.override-scan-test
    'common-tests.logic.placement-test
+   'common-tests.logic.preferred-swaps-test
    'common-tests.logic.relocate-invalid-move-test
    'common-tests.logic.source-gen-test
    'common-tests.logic.swap-and-reset-test

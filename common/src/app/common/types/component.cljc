@@ -168,7 +168,16 @@
     :layout-item-absolute
     :layout-item-z-index
     :layout-item-align-self
-    :interactions})
+    :interactions
+    :preferred-swaps})
+
+(defn toggle-preferred-swap
+  "The preferred swaps `refs` with the component `ref` added at the end, or
+  without it when it is there."
+  [refs ref]
+  (if (some #(= ref %) refs)
+    (filterv #(not= ref %) refs)
+    (conj (vec refs) ref)))
 
 (defn resolve-sync-group
   "Makes a by type resolution of the sync group. This is necessary

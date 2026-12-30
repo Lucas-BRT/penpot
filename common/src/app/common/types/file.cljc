@@ -448,6 +448,40 @@
             (get-ref-shape file-data component shape :with-context? with-context?)))
         (ctn/get-parent-heads (:objects container) shape)))
 
+(defn get-preferred-swaps
+  "The components preferred to swap the copy head `shape` of `container`, a
+  vector of maps with their `:file-id` and `:component-id`: the ones of the
+  nearest main that holds the head and sets them. A copy has none of its own."
+  [container libraries shape]
+  (loop [shape shape container container visited #{}]
+    (cond
+      (or (nil? shape) (contains? visited (:id shape)))
+      []
+
+      (and (some? (:preferred-swaps shape))
+           (not (ctk/main-instance? shape))
+           (ctn/inside-component-main? (:objects container) shape false))
+      (:preferred-swaps shape)
+
+      :else
+      (let [ref (find-ref-shape nil container libraries shape
+                                :include-deleted? true
+                                :with-context? true)]
+        (recur ref (:container (meta ref)) (conj visited (:id shape)))))))
+
+(defn resolve-preferred-swaps
+  "The components of `refs` (see `get-preferred-swaps`) that exist, as maps
+  with the `:file-id` they are in now and the `:component`. A component of a
+  library that is gone may have been absorbed by the file `file-id`."
+  [file-id libraries refs]
+  (into []
+        (keep (fn [ref]
+                (let [file-id (if (contains? libraries (:file-id ref)) (:file-id ref) file-id)]
+                  (when-let [component (get-component libraries file-id (:component-id ref))]
+                    {:file-id file-id
+                     :component component}))))
+        refs))
+
 (defn find-content-ref-shape
   "Retrieve the shape whose content the instance shape follows: the main root
   of its own component for a swapped head, the referenced shape otherwise."
@@ -1262,6 +1296,9 @@
                          (and (ctk/in-component-copy? shape)
                               (not= file-id (get-shape-ref-file objects shape)))
                          (ctk/detach-shape)
+
+                         (some? (:preferred-swaps shape))
+                         (update :preferred-swaps #(filterv (comp #{file-id} :file-id) %))
 
                          (= :text (:type shape))
                          (update :content detach-text))]

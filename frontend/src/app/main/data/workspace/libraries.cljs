@@ -1236,6 +1236,21 @@
               (dwu/commit-undo-transaction undo-id)))
            (rx/empty)))))))
 
+(defn toggle-preferred-swap
+  "Adds the component `component-id` of the file `file-id` to the ones
+  preferred to swap the copy head `shape-id`, inside a main, or removes it.
+  The head starts from the ones it takes from the main it copies, if any."
+  [shape-id file-id component-id]
+  (ptk/reify ::toggle-preferred-swap
+    ptk/WatchEvent
+    (watch [_ state _]
+      (let [page  (dsh/lookup-page state)
+            shape (dm/get-in page [:objects shape-id])
+            refs  (-> (ctf/get-preferred-swaps page (dsh/lookup-libraries state) shape)
+                      (ctk/toggle-preferred-swap {:file-id file-id :component-id component-id}))]
+        (when (some? shape)
+          (rx/of (dwsh/update-shapes [shape-id] #(assoc % :preferred-swaps refs))))))))
+
 (defn component-multi-swap
   "Swaps several components with another one"
   [shapes file-id id-new-component]

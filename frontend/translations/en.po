@@ -7917,6 +7917,18 @@ msgstr "Swap component"
 msgid "workspace.options.component.swap.empty"
 msgstr "There are no assets in this library yet"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component.cljs
+msgid "workspace.options.component.swap.preferred"
+msgstr "Preferred"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component.cljs
+msgid "workspace.options.component.swap.preferred.add"
+msgstr "Add %s to the preferred components"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component.cljs
+msgid "workspace.options.component.swap.preferred.remove"
+msgstr "Remove %s from the preferred components"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component.cljs:589
 msgid "workspace.options.component.variant.duplicated.copy.locate"
 msgstr "Locate conflicting variants"

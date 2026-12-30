@@ -14,6 +14,7 @@
    [app.common.path-names :as cpn]
    [app.common.types.component :as ctk]
    [app.common.types.components-list :as ctkl]
+   [app.common.types.container :as ctn]
    [app.common.types.file :as ctf]
    [app.common.types.variant :as ctv]
    [app.common.uuid :as uuid]
@@ -610,7 +611,11 @@
                                      :instance-component exposed-instance*}]]))
 
 (mf/defc component-swap-item*
-  [{:keys [item loop shapes file-id root-shape container component-id is-search listing-thumbs num-variants]}]
+  "A component to swap the `shapes` for. With `on-toggle-preferred`, it has a
+  button that adds it to the preferred ones, or removes it when it
+  `is-preferred`."
+  [{:keys [item loop shapes file-id root-shape container component-id is-search listing-thumbs num-variants
+           is-preferred on-toggle-preferred]}]
   (let [on-select
         (mf/use-fn
          (mf/deps shapes file-id item)
@@ -619,29 +624,51 @@
              (dwl/component-multi-swap shapes file-id (:id item))
              (dwsp/clear-specialized-panel))))
 
+        on-toggle
+        (mf/use-fn
+         (mf/deps on-toggle-preferred file-id item)
+         #(on-toggle-preferred file-id (:id item)))
+
         item-ref       (mf/use-ref)
-        visible?       (h/use-visible item-ref :once? true)]
-    [:button {:ref item-ref
-              :key (str "swap-item-" (:id item))
-              :class (stl/css-case :swap-item-list (not listing-thumbs)
-                                   :swap-item-grid listing-thumbs
-                                   :selected (= (:id item) component-id))
-              :on-click on-select
-              :disabled loop}
-     (when visible?
-       [:> cmm/component-item-thumbnail* {:file-id file-id
-                                          :class (stl/css :swap-item-thumbnail)
-                                          :root-shape root-shape
-                                          :component item
-                                          :container container}])
-     [:span {:title (if is-search (:full-name item) (:name item))
-             :class (stl/css :swap-item-name)}
-      (if is-search (:full-name item) (:name item))]
-     (when (ctk/is-variant? item)
-       [:span {:class (stl/css :swap-item-variant-icon)
-               :title (tr "workspace.assets.components.num-variants" num-variants)}
-        [:> icon* {:icon-id i/variant
-                   :size "s"}]])]))
+        visible?       (h/use-visible item-ref :once? true)
+
+        button
+        (mf/html
+         [:button {:ref item-ref
+                   :key (str "swap-item-" (:id item))
+                   :class (stl/css-case :swap-item-list (not listing-thumbs)
+                                        :swap-item-grid listing-thumbs
+                                        :selected (= (:id item) component-id))
+                   :on-click on-select
+                   :disabled loop}
+          (when visible?
+            [:> cmm/component-item-thumbnail* {:file-id file-id
+                                               :class (stl/css :swap-item-thumbnail)
+                                               :root-shape root-shape
+                                               :component item
+                                               :container container}])
+          [:span {:title (if is-search (:full-name item) (:name item))
+                  :class (stl/css :swap-item-name)}
+           (if is-search (:full-name item) (:name item))]
+          (when (ctk/is-variant? item)
+            [:span {:class (stl/css :swap-item-variant-icon)
+                    :title (tr "workspace.assets.components.num-variants" num-variants)}
+             [:> icon* {:icon-id i/variant
+                        :size "s"}]])])]
+
+    (if (some? on-toggle-preferred)
+      [:div {:class (stl/css-case :swap-item-editable true
+                                  :swap-item-editable-grid listing-thumbs)}
+       button
+       [:> icon-button* {:variant "ghost"
+                         :class (stl/css :swap-item-preferred)
+                         :icon (if is-preferred i/remove i/pin)
+                         :aria-label (if is-preferred
+                                       (tr "workspace.options.component.swap.preferred.remove" (:name item))
+                                       (tr "workspace.options.component.swap.preferred.add" (:name item)))
+                         :tooltip-placement "top-left"
+                         :on-click on-toggle}]]
+      button)))
 
 (mf/defc component-swap-group-title*
   [{:keys [item on-enter-group]}]
@@ -819,7 +846,52 @@
 
         filter-path-with-dots (->> (:path filters)
                                    (cpn/split-path)
-                                   (cpn/join-path-with-dot))]
+                                   (cpn/join-path-with-dot))
+
+        ;; The preferred ones, when every selected copy has the same
+        preferred
+        (mf/with-memo [objects libraries shapes current-file-id]
+          (let [page {:objects objects}
+                refs (into #{} (map #(ctf/get-preferred-swaps page libraries %)) shapes)]
+            (when (= 1 (count refs))
+              (ctf/resolve-preferred-swaps current-file-id libraries (first refs)))))
+
+        preferred-ids
+        (into #{} (map (juxt :file-id (comp :id :component))) preferred)
+
+        shape-id            (:id shape)
+
+        on-toggle-preferred
+        (mf/use-fn
+         (mf/deps shape-id)
+         #(st/emit! (dwl/toggle-preferred-swap shape-id %1 %2)))
+
+        ;; They are set in the head inside a main; its copies only show them
+        editable-preferred?
+        (and single? (ctn/inside-component-main? objects shape false))
+
+        render-item
+        (fn [file-id item num-variants]
+          (let [data       (dm/get-in libraries [file-id :data])
+                container  (ctf/get-component-page data item)
+                root-shape (ctf/get-component-root data item)
+                loop?      (some #(clv/swap-nesting-loop?
+                                   objects % data (:id item))
+                                 shapes)]
+            (mf/html
+             [:> component-swap-item* {:key (dm/str (:id item))
+                                       :item item
+                                       :loop loop?
+                                       :shapes shapes
+                                       :file-id file-id
+                                       :root-shape root-shape
+                                       :container container
+                                       :component-id component-id
+                                       :is-search search?
+                                       :listing-thumbs (:listing-thumbs? filters)
+                                       :num-variants num-variants
+                                       :is-preferred (contains? preferred-ids [file-id (:id item)])
+                                       :on-toggle-preferred (when editable-preferred? on-toggle-preferred)}])))]
 
     [:div {:class (stl/css :swap)}
      [:div {:class (stl/css :swap-title)}
@@ -835,6 +907,20 @@
        [:> select* {:default-selected (str current-library-id)
                     :options libraries-options
                     :on-change on-library-change}]]
+
+      (when (and (seq preferred) (not search?))
+        [:section {:class (stl/css :swap-library)
+                   :aria-label (tr "workspace.options.component.swap.preferred")}
+         [:div {:class (stl/css :swap-library-name)}
+          (tr "workspace.options.component.swap.preferred")]
+         [:div {:class (stl/css-case :swap-library-grid (:listing-thumbs? filters)
+                                     :swap-library-list (not (:listing-thumbs? filters)))}
+          (for [{:keys [file-id component]} preferred]
+            (render-item file-id component
+                         (when (ctk/is-variant? component)
+                           (->> (ctkl/components-seq (dm/get-in libraries [file-id :data]))
+                                (filter #(= (:variant-id component) (:variant-id %)))
+                                (count)))))]])
 
       [:div  {:class (stl/css :swap-library)}
        [:div {:class (stl/css :swap-library-title)}
@@ -868,23 +954,7 @@
         ;; FIXME: This could be in the thousands. We need to think about paginate this
         (for [item items]
           (if (:id item)
-            (let [data       (dm/get-in libraries [current-library-id :data])
-                  container  (ctf/get-component-page data item)
-                  root-shape (ctf/get-component-root data item)
-                  loop?      (some #(clv/swap-nesting-loop?
-                                     objects % data (:id item))
-                                   shapes)]
-              [:> component-swap-item* {:key (dm/str (:id item))
-                                        :item item
-                                        :loop loop?
-                                        :shapes shapes
-                                        :file-id current-library-id
-                                        :root-shape root-shape
-                                        :container container
-                                        :component-id component-id
-                                        :is-search search?
-                                        :listing-thumbs (:listing-thumbs? filters)
-                                        :num-variants (count-variants item)}])
+            (render-item current-library-id item (count-variants item))
 
             [:> component-swap-group-title* {:item item
                                              :key (:name item)

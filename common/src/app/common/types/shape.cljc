@@ -285,6 +285,14 @@
    [:component-id {:optional true}  ::sm/uuid]
    [:component-file {:optional true} ::sm/uuid]
    [:component-root {:optional true} :boolean]
+   ;; The components offered first to swap a nested copy head. They belong to
+   ;; the head in a main: its copies read them there (`ctf/get-preferred-swaps`),
+   ;; so they are not synced.
+   [:preferred-swaps {:optional true}
+    [:vector {:gen/max 2}
+     [:map
+      [:file-id ::sm/uuid]
+      [:component-id ::sm/uuid]]]]
    [:main-instance {:optional true} :boolean]
    [:remote-synced {:optional true} :boolean]
    [:shape-ref {:optional true} ::sm/uuid]
