@@ -21,6 +21,7 @@
    [app.common.geom.point :as gpt]
    [app.common.geom.rect :as grc]
    [app.common.geom.shapes :as gsh]
+   [app.common.logic.board-themes :as clbt]
    [app.common.math :as mth]
    [app.common.types.fills :as types.fills]
    [app.common.types.modifiers :as ctm]
@@ -649,7 +650,8 @@
   "Add to `changes` the shape changes that set the shapes of `objects` to the
   resolved values of the tokens applied to them.
 
-  - `resolved-tokens`: map of token name to token, with `:resolved-value`.
+  - `resolved-tokens`: map of token name to token, with `:resolved-value`,
+    and the tokens of the board themes (`app.common.logic.board-themes`).
   - `targets`: map of shape id to the set of token attributes to set.
     Attributes whose token doesn't resolve are left as they are.
 
@@ -674,10 +676,11 @@
   The touched flags of the shapes are kept, so component copies don't
   take the values as overrides."
   [changes objects resolved-tokens targets opts]
-  (let [values  (into {}
+  (let [tokens  (clbt/view-fn objects resolved-tokens)
+        values  (into {}
                       (keep (fn [[id attrs]]
                               (when-let [shape (get objects id)]
-                                (let [values (token-values shape attrs resolved-tokens)]
+                                (let [values (token-values shape attrs (tokens id))]
                                   (when (seq values) [id values])))))
                       targets)
         updates (into {}
@@ -774,13 +777,14 @@
   shapes `ids` with them) that are out of date with `resolved-tokens`;
   unassigned ones only with `unassigned?`."
   [objects resolved-tokens & {:keys [ids unassigned?]}]
-  (into {}
-        (keep (fn [id]
-                (let [shape (get objects id)]
-                  (when (seq (:applied-tokens shape))
-                    (let [attrs (cttv/out-of-date-attrs shape resolved-tokens {:unassigned? unassigned?})]
-                      (when (seq attrs) [id attrs]))))))
-        (or ids (keys objects))))
+  (let [tokens (clbt/view-fn objects resolved-tokens)]
+    (into {}
+          (keep (fn [id]
+                  (let [shape (get objects id)]
+                    (when (seq (:applied-tokens shape))
+                      (let [attrs (cttv/out-of-date-attrs shape (tokens id) {:unassigned? unassigned?})]
+                        (when (seq attrs) [id attrs]))))))
+          (or ids (keys objects)))))
 
 (defn mark-unassigned
   "Changes that make the unassigned shapes `ids` of `objects` keep the
@@ -795,9 +799,10 @@
                              (and (seq (:applied-tokens shape))
                                   (not (cttv/assigned? shape)))))
                          ids)
-        held    (fn [[attr token-name]]
+        tokens  (clbt/view-fn objects resolved-tokens)
+        held    (fn [id [attr token-name]]
                   (when (and (some? names) (not (contains? names token-name)))
-                    (when-let [value (get-in resolved-tokens [token-name :resolved-value])]
+                    (when-let [value (get-in (tokens id) [token-name :resolved-value])]
                       [attr value])))]
     (if (empty? ids)
       changes
@@ -805,7 +810,7 @@
           (pcb/with-objects objects)
           (pcb/update-shapes ids
                              (fn [shape]
-                               (assoc shape :token-values (into {} (keep held) (:applied-tokens shape))))
+                               (assoc shape :token-values (into {} (keep #(held (:id shape) %)) (:applied-tokens shape))))
                              {:ignore-touched true})))))
 
 (defn- top-shape-id

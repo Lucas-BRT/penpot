@@ -207,6 +207,7 @@
    [frontend-tests.svg-fills-test]
    [frontend-tests.svg-filters-test]
    [frontend-tests.text-editor-paste-guard-test]
+   [frontend-tests.tokens.board-themes-test]
    [frontend-tests.tokens.context-menu-test]
    [frontend-tests.tokens.copy-paste-props-test]
    [frontend-tests.tokens.correction-test]
@@ -580,6 +581,7 @@
    'frontend-tests.svg-fills-test
    'frontend-tests.svg-filters-test
    'frontend-tests.tokens.copy-paste-props-test
+   'frontend-tests.tokens.board-themes-test
    'frontend-tests.tokens.context-menu-test
    'frontend-tests.tokens.export-modal-test
    'frontend-tests.tokens.form-input-test

@@ -11,6 +11,7 @@
    [app.common.types.shape.layout :as ctl]
    [app.main.refs :as refs]
    [app.main.ui.workspace.sidebar.options.menus.blur :refer [blur-menu*]]
+   [app.main.ui.workspace.sidebar.options.menus.board-theme :refer [board-theme-menu*]]
    [app.main.ui.workspace.sidebar.options.menus.color-selection :refer [color-selection-menu*]]
    [app.main.ui.workspace.sidebar.options.menus.component :refer [component-menu* component-variant-main*]]
    [app.main.ui.workspace.sidebar.options.menus.constraints :refer [constraint-attrs constraints-menu*]]
@@ -102,6 +103,8 @@
                       :type shape-type
                       :applied-tokens applied-tokens
                       :values layer-values}]
+     [:> board-theme-menu* {:ids ids
+                            :theme-id (get shape :token-theme)}]
      [:> measures-menu* {:ids ids
                          :applied-tokens applied-tokens
                          :values measure-values

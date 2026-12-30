@@ -21,7 +21,9 @@
   date."
   (:require
    [app.common.files.changes-builder :as pcb]
+   [app.common.files.helpers :as cfh]
    [app.common.logging :as l]
+   [app.common.logic.board-themes :as clbt]
    [app.common.logic.tokens-propagation :as cltp]
    [app.main.data.changes :as dch]
    [app.main.data.helpers :as dsh]
@@ -51,15 +53,16 @@
 
 (defn current-resolution
   "The active tokens of `state` resolved by the last check of the page or
-  propagation of the tokens, when the tokens, their status and the base
-  font size haven't changed since; nil otherwise."
+  propagation of the tokens, when the tokens, their status, the base font
+  size and the themes of the boards haven't changed since; nil otherwise."
   [state]
   (let [source   (dwta/resolution-source state)
         snapshot (get state ::snapshot)]
     (when (and (some? snapshot)
                (identical? (:tokens-lib source) (:tokens-lib snapshot))
                (identical? (:tokens-status source) (:tokens-status snapshot))
-               (= (:base-font-size source) (:base-font-size snapshot)))
+               (= (:base-font-size source) (:base-font-size snapshot))
+               (= (:board-themes source) (:board-themes snapshot)))
       (:resolved snapshot))))
 
 (defn- resolved-tokens
@@ -95,23 +98,25 @@
 ;; --- Loop guard
 
 (defn- guard-key
-  [id attr resolved shape]
-  [id attr (get-in resolved [(get-in shape [:applied-tokens attr]) :resolved-value])])
+  "`tokens` gives the resolved tokens of each shape (see `clbt/view-fn`)."
+  [id attr tokens shape]
+  [id attr (get-in (tokens id) [(get-in shape [:applied-tokens attr]) :resolved-value])])
 
 (defn- without-guarded
   "`targets` without the token attributes this session already set to the
   same value: two sessions that resolve a token differently answer each
   other once and stop."
   [targets objects resolved guard]
-  (into {}
-        (keep (fn [[id attrs]]
-                (let [shape (get objects id)
-                      attrs (into #{} (remove #(contains? guard (guard-key id % resolved shape))) attrs)]
-                  (if (seq attrs)
-                    [id attrs]
-                    (do (l/dbg :hint "token value already set in this session" :shape-id (str id))
-                        nil)))))
-        targets))
+  (let [tokens (clbt/view-fn objects resolved)]
+    (into {}
+          (keep (fn [[id attrs]]
+                  (let [shape (get objects id)
+                        attrs (into #{} (remove #(contains? guard (guard-key id % tokens shape))) attrs)]
+                    (if (seq attrs)
+                      [id attrs]
+                      (do (l/dbg :hint "token value already set in this session" :shape-id (str id))
+                          nil)))))
+          targets)))
 
 (defn- background-guard-key
   [page-id color]
@@ -124,12 +129,13 @@
   (ptk/reify ::add-to-guard
     ptk/UpdateEvent
     (update [_ state]
-      (update state ::guard (fnil into #{})
-              (cond-> (for [[id attrs] targets
-                            attr       attrs]
-                        (guard-key id attr resolved (get objects id)))
-                (some? background)
-                (conj (background-guard-key page-id background)))))))
+      (let [tokens (clbt/view-fn objects resolved)]
+        (update state ::guard (fnil into #{})
+                (cond-> (for [[id attrs] targets
+                              attr       attrs]
+                          (guard-key id attr tokens (get objects id)))
+                  (some? background)
+                  (conj (background-guard-key page-id background))))))))
 
 (defn- stale-background
   "Color of the background token of `page` when it is not the background of
@@ -309,7 +315,13 @@
               objects  (:objects page)
               editor   (editor? state)
               guard    (get state ::guard #{})
-              ids      (if (or (nil? ids) (nil? changed))
+              ;; The children of the shapes that change of place or of theme
+              ;; may follow another theme
+              ids      (cond->> ids
+                         (or (seq (dwta/board-themes state))
+                             (seq (get-in state [::snapshot :board-themes])))
+                         (into #{} (mapcat #(cfh/get-children-ids-with-self objects %))))
+              ids      (if (or (nil? (:ids opts)) (nil? changed))
                          (into #{} cat (vals (lookup/token-shape-ids objects)))
                          (into (set ids) (lookup/shapes-using objects (keys changed))))
               targets  (-> (cltp/out-of-date-targets objects resolved
@@ -472,6 +484,11 @@
   changes on any page."
   [{:keys [redo-changes undo-changes source tags save-undo? undo-group session-id]}]
   {:tokens? (pv/tokens-change? redo-changes)
+   ;; The shapes may take the values of another board theme
+   :themes? (boolean (some (fn [{:keys [type operations]}]
+                             (or (= :mov-objects type)
+                                 (some #(= :token-theme (:attr %)) operations)))
+                           redo-changes))
    :author-id (when (= :remote source) session-id)
    ;; An edit of this session with a history entry
    :undo-group (when (and (= :local source) save-undo? (seq undo-changes))
@@ -529,7 +546,7 @@
 
           ;; A change of the tokens goes with the values of the current page
           (->> infos
-               (rx/filter :tokens?)
+               (rx/filter #(or (:tokens? %) (:themes? %)))
                (rx/map (fn [_] (reset-guard))))
 
           ;; A local edit may set again what this session set before

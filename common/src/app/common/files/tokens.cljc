@@ -796,6 +796,15 @@
     (-> (filter #(contains? active-set-ids (ctob/get-id %)) (ctob/get-sets tokens-lib))
         (token-set-entries))))
 
+(defn get-theme-token-sets
+  "The sets that are active with the theme `theme-id` active too, in place of
+  the ones of its group, as `get-active-token-sets`: the tokens of a board
+  with that theme. Nil when the library doesn't have it."
+  [tokens-status tokens-lib theme-id]
+  (when (some? (ctob/get-theme tokens-lib theme-id))
+    (-> (activate-theme tokens-status tokens-lib theme-id)
+        (get-active-token-sets tokens-lib))))
+
 (defn get-token-sets
   "Every set of `tokens-lib` unmerged (see `token-set-entries`), active
   or not, in the library's order."

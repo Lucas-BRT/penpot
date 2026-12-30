@@ -86,6 +86,7 @@
    [common-tests.geom-test]
    [common-tests.helpers-test]
    [common-tests.logging-test]
+   [common-tests.logic.board-themes-test]
    [common-tests.logic.chained-propagation-test]
    [common-tests.logic.collapsed-layout-test]
    [common-tests.logic.comment-threads-test]
@@ -274,6 +275,7 @@
    'common-tests.geom-test
    'common-tests.helpers-test
    'common-tests.logging-test
+   'common-tests.logic.board-themes-test
    'common-tests.logic.chained-propagation-test
    'common-tests.logic.comment-threads-test
    'common-tests.logic.collapsed-layout-test

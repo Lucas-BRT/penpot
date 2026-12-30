@@ -3872,6 +3872,22 @@ msgstr "Mostrar %s"
 msgid "workspace.options.component.properties.remove"
 msgstr "Remover a propriedade %s"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/board_theme.cljs
+msgid "workspace.options.board-theme"
+msgstr "Tema"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/board_theme.cljs
+msgid "workspace.options.board-theme.file"
+msgstr "Igual ao arquivo"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/board_theme.cljs
+msgid "workspace.options.board-theme.gone"
+msgstr "Tema apagado"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs
+msgid "workspace.options.component.overrides.theme"
+msgstr "Tema"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component.cljs
 msgid "workspace.options.component.swap.preferred"
 msgstr "Preferidos"

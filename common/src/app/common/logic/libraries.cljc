@@ -25,6 +25,7 @@
    [app.common.geom.shapes :as gsh]
    [app.common.geom.shapes.text :as gst]
    [app.common.logging :as log]
+   [app.common.logic.board-themes :as clbt]
    [app.common.logic.library-assets :as clla]
    [app.common.math :as mth]
    [app.common.path-names :as cpn]
@@ -2291,8 +2292,9 @@
 
    Only the given token attributes are synced. A radius token names a corner
   as its shape shows it, so the tokens of both shapes take the orientation
-  of `oriented`, the dest shape with the flips the sync leaves on it."
-  [changes container dest-shape orig-shape token-attrs oriented]
+  of `oriented`, the dest shape with the flips the sync leaves on it. The
+  dest shape keeps the values it holds of the attributes `held-attrs`."
+  [changes container dest-shape orig-shape token-attrs oriented held-attrs]
   (let [orig-tokens  (ctsr/tokens-in-orientation (get orig-shape :applied-tokens {}) orig-shape oriented)
         dest-tokens  (get dest-shape :applied-tokens {})
         dest-tokens' (reduce (fn [dest-tokens' token-attr]
@@ -2310,7 +2312,8 @@
         values       (when (or (cttv/assigned? orig-shape) (cttv/assigned? dest-shape))
                        (into {}
                              (keep (fn [token-attr]
-                                     (when (contains? dest-tokens' token-attr)
+                                     (when (and (contains? dest-tokens' token-attr)
+                                                (not (contains? held-attrs token-attr)))
                                        (let [value (get-in orig-shape [:token-values token-attr])]
                                          (when (not= value (get-in dest-shape [:token-values token-attr]))
                                            [token-attr value])))))
@@ -2341,8 +2344,9 @@
   it syncs: with `omit-touched?`, only those whose group is not in `touched`;
   with `valid-attrs`, only those attributes (all when nil). Nothing to copy
   or remove when neither shape applies tokens. `oriented` is the dest shape
-  with the flips the sync leaves on it."
-  [changes container dest-shape origin-shape touched omit-touched? valid-attrs oriented]
+  with the flips the sync leaves on it. The token attributes `held-attrs`
+  keep the values of the dest shape."
+  [changes container dest-shape origin-shape touched omit-touched? valid-attrs oriented & [held-attrs]]
   (if (and (empty? (:applied-tokens origin-shape))
            (empty? (:applied-tokens dest-shape)))
     changes
@@ -2359,7 +2363,7 @@
           applied-tokens (synced-token-attrs synced? own?)]
       (cond-> changes
         (seq applied-tokens)
-        (update-tokens container dest-shape origin-shape applied-tokens oriented)))))
+        (update-tokens container dest-shape origin-shape applied-tokens oriented held-attrs)))))
 
 (def ^:private derived-geometry-attrs
   "The geometry a group or bool takes from its children."
@@ -2677,6 +2681,11 @@
                        omit-touched?
                        (with-own-text-size (assoc dest-shape :grow-type synced-grow)))
 
+        ;; Under a board with a theme, the tokens that both shapes apply give
+        ;; the dest shape its own values
+        held-attrs   (clbt/held-token-attrs (:objects container) dest-shape origin-shape)
+        origin-shape (clbt/hold-token-values origin-shape dest-shape held-attrs)
+
         [roperations uoperations]
         (attr-operations dest-shape
                          #(when-not (and content-only? (contains? placement-attrs %))
@@ -2695,7 +2704,7 @@
       :always
       (check-swapped-main dest-shape origin-shape)
       :always
-      (generate-update-tokens container dest-shape origin-shape touched omit-touched? token-attrs oriented))))
+      (generate-update-tokens container dest-shape origin-shape touched omit-touched? token-attrs oriented held-attrs))))
 
 (defn- propagate-attrs
   "Helper that puts the origin attributes (attrs) into dest but only if

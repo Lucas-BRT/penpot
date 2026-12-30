@@ -7933,6 +7933,22 @@ msgstr "Swap component"
 msgid "workspace.options.component.swap.empty"
 msgstr "There are no assets in this library yet"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/board_theme.cljs
+msgid "workspace.options.board-theme"
+msgstr "Theme"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/board_theme.cljs
+msgid "workspace.options.board-theme.file"
+msgstr "Same as the file"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/board_theme.cljs
+msgid "workspace.options.board-theme.gone"
+msgstr "Deleted theme"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs
+msgid "workspace.options.component.overrides.theme"
+msgstr "Theme"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component.cljs
 msgid "workspace.options.component.swap.preferred"
 msgstr "Preferred"

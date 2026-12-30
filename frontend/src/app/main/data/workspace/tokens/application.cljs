@@ -11,6 +11,7 @@
    [app.common.files.changes-builder :as pcb]
    [app.common.files.helpers :as cfh]
    [app.common.files.tokens :as cfo]
+   [app.common.logic.board-themes :as clbt]
    [app.common.logic.shapes :as cls]
    [app.common.logic.tokens-propagation :as cltp]
    [app.common.logic.tokenscript :as cts]
@@ -34,6 +35,7 @@
    [app.main.data.workspace.reflow.signals :as wrfs]
    [app.main.data.workspace.shapes :as dwsh]
    [app.main.data.workspace.thumbnails :as dwt]
+   [app.main.data.workspace.tokens.lookup :as lookup]
    [app.main.data.workspace.tokens.page-values :as pv]
    [app.main.data.workspace.transforms :as dwtr]
    [app.main.data.workspace.undo :as dwu]
@@ -55,31 +57,60 @@
   [state]
   (d/parse-double (ctf/get-base-font-size (dsh/lookup-file-data state)) 16))
 
+(defn board-themes
+  "Ids of the themes that the boards of the file of `state` use."
+  [state]
+  (into #{}
+        (mapcat #(lookup/used-themes (:objects %)))
+        (vals (:pages-index (dsh/lookup-file-data state)))))
+
 (defn active-tokens
   "The active token sets of `state`, `[[set-id tokens] ..]` (see
-  `cfo/get-active-token-sets`)."
+  `cfo/get-active-token-sets`). Their metadata has the ones of each theme
+  that a board of the file uses, in `::board-themes`."
   [state]
   (let [tokens-lib    (dsh/lookup-tokens-lib state)
         tokens-status (dsh/lookup-tokens-status state)]
     (when (and tokens-lib tokens-status)
-      (cfo/get-active-token-sets tokens-status tokens-lib))))
+      (let [sets (cfo/get-active-token-sets tokens-status tokens-lib)]
+        (vary-meta sets assoc ::board-themes
+                   (into {}
+                         (map (fn [theme-id]
+                                [theme-id (or (cfo/get-theme-token-sets tokens-status tokens-lib theme-id) sets)]))
+                         (board-themes state)))))))
 
-(defn resolve-sets
-  "Observable of the tokens of `sets`, `[[set-id tokens] ..]` with later
-  sets taking precedence (see `cfo/get-active-token-sets`), with their
-  resolved values. Rem values take `base-font-size` pixels each."
+(defn- resolve-sets*
   [sets base-font-size]
   (if (contains? cf/flags :tokenscript)
     (rx/of (binding [cts/*base-font-size* base-font-size]
              (ts/resolve-sets sets)))
     (sd/resolve-tokens (transduce (map second) merge (d/ordered-map) sets))))
 
+(defn resolve-sets
+  "Observable of the tokens of `sets`, `[[set-id tokens] ..]` with later
+  sets taking precedence (see `cfo/get-active-token-sets`), with their
+  resolved values, and the ones of the board themes of `active-tokens`.
+  Rem values take `base-font-size` pixels each."
+  [sets base-font-size]
+  (->> (resolve-sets* sets base-font-size)
+       (rx/mapcat
+        (fn [file-tokens]
+          (reduce-kv (fn [result theme-id theme-sets]
+                       (->> result
+                            (rx/mapcat
+                             (fn [resolved-tokens]
+                               (->> (resolve-sets* theme-sets base-font-size)
+                                    (rx/map #(clbt/add-theme-tokens resolved-tokens theme-id file-tokens %)))))))
+                     (rx/of file-tokens)
+                     (::board-themes (meta sets)))))))
+
 (defn resolution-source
   "What the resolution of the active tokens of `state` depends on."
   [state]
   {:tokens-lib     (dsh/lookup-tokens-lib state)
    :tokens-status  (dsh/lookup-tokens-status state)
-   :base-font-size (base-font-size state)})
+   :base-font-size (base-font-size state)
+   :board-themes   (board-themes state)})
 
 (defn lazy?
   "True when the shapes keep the values of their tokens (the

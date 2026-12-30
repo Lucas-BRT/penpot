@@ -17,6 +17,7 @@
    [app.common.files.helpers :as cfh]
    [app.common.files.tokens :as cfo]
    [app.common.logging :as l]
+   [app.common.logic.board-themes :as clbt]
    [app.common.logic.tokens-propagation :as cltp]
    [app.common.thumbnails :as thc]
    [app.common.time :as ct]
@@ -321,13 +322,14 @@
        (rx/defer #(run-scopes stream resolved-tokens changed (rest scopes) tags))))))
 
 (defn changed-tokens
-  "Entries of `resolved-tokens` whose resolved value differs from the one
-  in `previous-tokens`."
+  "Entries of `resolved-tokens` whose resolved value, or the one that a
+  board theme gives them, differs from the one in `previous-tokens`."
   [resolved-tokens previous-tokens]
   (into {}
-        (remove (fn [[token-name token]]
-                  (= (:resolved-value token)
-                     (dm/get-in previous-tokens [token-name :resolved-value]))))
+        (comp (remove (fn [[entry-name token]]
+                        (= (:resolved-value token)
+                           (dm/get-in previous-tokens [entry-name :resolved-value]))))
+              (map (fn [[entry-name token]] [(clbt/token-name entry-name) token])))
         resolved-tokens))
 
 (defn running-propagations
@@ -491,7 +493,7 @@
   the drain. With `:action?` the step is the undo action `:undo-group`
   (see `app.main.data.workspace.undo`), ended once the current page has
   settled; otherwise an undo transaction."
-  [state stream resolved-tokens changed {:keys [root-ids action? undo-group thumbnails-only? context guard] :as opts}]
+  [state stream resolved-tokens changed {:keys [root-ids action? undo-group thumbnails-only? context guard tags] :as opts}]
   (let [{:keys [scopes units background? drain-pages?]} (plan-scopes state changed opts)
         recovery?  (some? context)
         scopes     (mapv #(assoc % :guard guard :recovery? recovery?) scopes)
@@ -514,7 +516,7 @@
                                 (rx/of (dwu/commit-undo-transaction undo-id))))
         tpoint     (ct/tpoint-ms)
         ;; Covering every shape it updates the copies itself
-        tags       (when (nil? root-ids) #{:token-propagation})
+        tags       (if (nil? root-ids) #{:token-propagation} tags)
         ;; The other pages are set later, so the change and the current page are saved alone
         later?     (or background? drain-pages?)]
     (l/inf :status "START" :hint "propagate-tokens"
@@ -694,6 +696,7 @@
   - `:previous-base-font-size`: the base font size `:previous-tokens`
     resolve with, the current one by default.
   - `:token-names` limits it to the shapes that apply those tokens.
+  - `:tags` are added to the commits, with `:root-ids`.
   - `:undo-group`: the commits are undone with the other ones of that
     group.
   - `:action?`: `:undo-group` is a pending undo action, ended when the

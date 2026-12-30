@@ -21,6 +21,7 @@
             :points
             :show-content
             :hide-in-viewer
+            :token-theme
 
             :applied-tokens
 

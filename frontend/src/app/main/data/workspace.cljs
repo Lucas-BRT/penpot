@@ -69,6 +69,7 @@
    [app.main.data.workspace.texts :as dwtxt]
    [app.main.data.workspace.thumbnails :as dwth]
    [app.main.data.workspace.thumbnails-wasm :as dwth.wasm]
+   [app.main.data.workspace.tokens.board-themes :as dwtbt]
    [app.main.data.workspace.tokens.correction :as dwtc]
    [app.main.data.workspace.tokens.progress :as dwtpr]
    [app.main.data.workspace.tokens.propagation :as dwtp]
@@ -972,6 +973,7 @@
                        (rx/of (dpj/initialize-project (:project-id file))
                               (dwn/initialize team-id file-id)
                               (initialize-edit-watchers)
+                              (dwtbt/initialize file-id)
                               (dwtc/initialize file-id)
                               (dwtpr/initialize)
                               (fetch-libraries file-id features)
@@ -1060,6 +1062,7 @@
         (rx/of (dwn/finalize file-id)
                (dpj/finalize-project project-id)
                (finalize-edit-watchers)
+               (dwtbt/finalize)
                (dwtc/finalize)
                (dwtpr/finalize)
                (dwcl/stop-picker)

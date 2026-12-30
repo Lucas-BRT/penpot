@@ -128,6 +128,7 @@
    :interactions            :interactions-group
 
    :show-content            :show-content
+   :token-theme             :token-theme
 
    :layout                  :layout-container
 

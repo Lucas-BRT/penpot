@@ -41,6 +41,7 @@
     :grids-group (tr "workspace.options.component.overrides.guides")
     :interactions-group (tr "workspace.options.component.overrides.interactions")
     :show-content (tr "workspace.options.component.overrides.clip")
+    :token-theme (tr "workspace.options.component.overrides.theme")
     :layout-container (tr "workspace.options.component.overrides.layout")
     (:layout-align-content :layout-align-items :layout-justify-content :layout-justify-items) (tr "workspace.options.component.overrides.layout-align")
     (:layout-flex-dir :layout-grid-dir) (tr "workspace.options.component.overrides.layout-direction")

@@ -406,6 +406,9 @@
    [:shapes [:vector {:gen/max 10 :gen/min 1} ::sm/uuid]]
    [:hide-fill-on-export {:optional true} :boolean]
    [:show-content {:optional true} :boolean]
+   ;; Theme that the tokens of the board and its children resolve with, over
+   ;; the active themes of the file (`app.common.logic.board-themes`)
+   [:token-theme {:optional true} ::sm/uuid]
    ;; `hide-in-viewer` moved to `schema:shape-generic-attrs`: stored files carry
    ;; it on circles, rects and texts too, not only on frames.
    ;; `use-for-thumbnail` is a frame attribute the model has long had, since
@@ -668,7 +671,7 @@
                                           :transform-inverse :parent-id :frame-id})
 (def ^:private allowed-bool-attrs #{:shapes :bool-type :content})
 (def ^:private allowed-group-attrs #{:shapes})
-(def ^:private allowed-frame-attrs #{:shapes :hide-fill-on-export :show-content :hide-in-viewer
+(def ^:private allowed-frame-attrs #{:shapes :hide-fill-on-export :show-content :hide-in-viewer :token-theme
                                      :layout :layout-flex-dir :layout-gap-type :layout-gap
                                      :layout-align-items :layout-justify-content :layout-align-content
                                      :layout-wrap-type :layout-padding-type :layout-padding

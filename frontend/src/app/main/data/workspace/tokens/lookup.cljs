@@ -5,8 +5,9 @@
 ;; Copyright (c) KALEIDOS SUBSIDIARY SL
 
 (ns app.main.data.workspace.tokens.lookup
-  "The shapes of a page that apply each token, found without decoding the
-  shapes that are still encoded, and kept while the page doesn't change."
+  "The shapes of a page that apply each token, and the themes of its boards,
+  found without decoding the shapes that are still encoded, and kept while
+  the page doesn't change."
   (:require
    [app.common.types.objects-map :as omap]
    [app.common.uuid :as uuid]))
@@ -75,9 +76,25 @@
         (some-> (omap/get-encoded objects id) read-parent-id))
       (:parent-id (get objects id))))
 
+;; Start of the theme of a board in its encoded form
+(def ^:private encoded-token-theme "\"~:token-theme\",\"~u")
+
+(defn- board-theme
+  "Id of the theme that the board `id` of `objects` gives its tokens, read
+  without decoding the shape when it is still encoded."
+  [objects id]
+  (if-let [encoded (when (omap/objects-map? objects)
+                     (omap/get-encoded objects id))]
+    (let [start (.indexOf encoded encoded-token-theme)]
+      (when-not (neg? start)
+        (let [from (+ start (count encoded-token-theme))]
+          (uuid/parse* (subs encoded from (+ from 36))))))
+    (:token-theme (get objects id))))
+
 ;; Index ----------------------------------------------------------------------
 
-;; Index of each objects map: `{:by-token {name #{id}} :by-shape {id [name]}}`
+;; Index of each objects map:
+;; `{:by-token {name #{id}} :by-shape {id [name]} :themes {id theme-id}}`
 (defonce ^:private cache (js/WeakMap.))
 
 (defn- shape-token-names
@@ -87,20 +104,23 @@
       (some-> (get objects id) :applied-tokens vals)))
 
 (defn- add-shape
-  [index id token-names]
-  (if (seq token-names)
-    (-> index
-        (assoc-in [:by-shape id] token-names)
+  [index id token-names theme-id]
+  (cond-> index
+    (some? theme-id)
+    (assoc-in [:themes id] theme-id)
+
+    (seq token-names)
+    (-> (assoc-in [:by-shape id] token-names)
         (update :by-token
                 (fn [by-token]
-                  (reduce #(update %1 %2 (fnil conj #{}) id) by-token token-names))))
-    index))
+                  (reduce #(update %1 %2 (fnil conj #{}) id) by-token token-names))))))
 
 (defn- remove-shape
   [index id]
   (let [token-names (get-in index [:by-shape id])]
     (-> index
         (update :by-shape dissoc id)
+        (update :themes dissoc id)
         (update :by-token
                 (fn [by-token]
                   (reduce #(update %1 %2 disj id) by-token token-names))))))
@@ -108,8 +128,8 @@
 (defn- build-index
   [objects]
   (reduce (fn [index id]
-            (add-shape index id (shape-token-names objects id)))
-          {:by-token {} :by-shape {}}
+            (add-shape index id (shape-token-names objects id) (board-theme objects id)))
+          {:by-token {} :by-shape {} :themes {}}
           (keys objects)))
 
 (defn- get-index
@@ -132,9 +152,14 @@
   (let [index (token-shape-ids objects)]
     (into #{} (mapcat #(get index %)) token-names)))
 
+(defn used-themes
+  "Ids of the themes that the boards of `objects` use."
+  [objects]
+  (into #{} (vals (:themes (get-index objects)))))
+
 (defn- changed-ids
-  "Ids of the shapes of `page-id` whose applied tokens `changes` may
-  change, or nil when they change none."
+  "Ids of the shapes of `page-id` whose applied tokens or theme `changes`
+  may change, or nil when they change none."
   [page-id changes]
   (not-empty
    (into #{}
@@ -143,7 +168,7 @@
                          (case type
                            (:add-obj :del-obj) [id]
                            :mod-obj (when (some #(or (= :assign (:type %))
-                                                     (= :applied-tokens (:attr %)))
+                                                     (contains? #{:applied-tokens :token-theme} (:attr %)))
                                                 operations)
                                       [id])
                            nil))))
@@ -161,7 +186,9 @@
             (reduce (fn [index id]
                       (-> index
                           (remove-shape id)
-                          (add-shape id (when (contains? new-objects id)
-                                          (shape-token-names new-objects id)))))
+                          (cond-> (contains? new-objects id)
+                            (add-shape id
+                                       (shape-token-names new-objects id)
+                                       (board-theme new-objects id)))))
                     index
                     (changed-ids page-id changes))))))
