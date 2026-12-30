@@ -27,6 +27,7 @@
    [app.common.logging :as log]
    [app.common.logic.board-themes :as clbt]
    [app.common.logic.library-assets :as clla]
+   [app.common.logic.slots :as slots]
    [app.common.math :as mth]
    [app.common.path-names :as cpn]
    [app.common.types.component :as ctk]
@@ -650,7 +651,7 @@
       ;; container of the walk's main shapes
       (ctsl/any-layout? shape-main)
       (update-layout-children container shape-inst shape-main
-                              #(ctn/get-shape main-container (:shape-ref %)) omit-touched?)
+                              #(some->> (:shape-ref %) (ctn/get-shape main-container)) omit-touched?)
 
       reset?
       (-> (set-touched shape-inst container nil)
@@ -1024,7 +1025,10 @@
                                      (update-swapped-placement changes ctx child-inst child-main)
                                      (sync-copy-recursive changes ctx child-inst child-main)))
                       :only-inst (fn [changes child-inst]
-                                   (remove-shape changes child-inst container))
+                                   ;; a reset leaves the slot as in the main
+                                   (if (and (not reset?) (ctk/slot-content? child-inst))
+                                     (slots/generate-follow-slot changes (:id child-inst))
+                                     (remove-shape changes child-inst container)))
                       :only-main (fn [changes child-main]
                                    (add-shape-to-instance changes ctx shape-inst child-main
                                                           (d/index-of children-main child-main)))})
@@ -1078,10 +1082,10 @@
 
 (defn- own-tree
   "The copy `root` and the shapes in it, without the content of the swapped
-  heads, which belongs to other components."
+  heads, which belongs to other components, nor that of its slots."
   [objects root]
   (tree-seq #(or (= (:id %) (:id root)) (not (ctk/swapped? %)))
-            #(ctn/get-direct-children {:objects objects} %)
+            #(remove ctk/slot-content? (ctn/get-direct-children {:objects objects} %))
             root))
 
 (defn- inherited-interactions?
@@ -1546,8 +1550,10 @@
   (if (nil? shape-main)
     ;; This should not occur, but protect against it in any case
     changes
-    (let [children-inst (vec (ctn/get-direct-children container shape-inst))
-          children-main (vec (ctn/get-direct-children main-container shape-main))
+    (let [;; what a copy has in a slot, in place of what the main has, stays there
+          filled-slot?  (some? (ctn/get-slot-content (:objects container) shape-inst))
+          children-inst (if filled-slot? [] (vec (ctn/get-direct-children container shape-inst)))
+          children-main (if filled-slot? [] (vec (ctn/get-direct-children main-container shape-main)))
           ;; the main shapes added for copy children, by copy child id
           added         (volatile! {})
           kept?         (kept-geometry? container shape-inst shape-main (:kept? ctx))
@@ -1572,7 +1578,7 @@
                     :inverse?  true})
                   (reorder-main-children shape-main shape-inst children-inst @added main-container))
 
-        (ctsl/grid-layout? shape-main)
+        (and (ctsl/grid-layout? shape-main) (not filled-slot?))
         (update-grid-main-attrs shape-main shape-inst children-inst @added main-container)))))
 
 (defn- reorder-main-children

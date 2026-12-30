@@ -273,7 +273,8 @@
   "Returns true when moving `child` into `parent` would either alter a copy
   container or move an existing child out of/within a component copy."
   [objects parent child]
-  (or (component-copy-container? parent)
+  (or (and (component-copy-container? parent)
+           (not (ctn/component-slot? parent)))
       (inside-component-copy? objects child)))
 
 (defn proxy->library-color
@@ -745,8 +746,12 @@
   or the interface would choose another parent, because the move would nest
   a component inside itself or a main inside another component."
   [objects parent child]
-  (let [parent-id (:id parent)]
-    (or (not (cfc/valid-move? objects parent-id (:id child)))
+  (let [;; the move puts in the content of a slot what goes to the slot
+        parent-id (or (when (ctn/component-slot? parent)
+                        (:id (ctn/get-slot-content objects parent)))
+                      (:id parent))]
+    (or (not (cfc/valid-move? objects parent-id (:id child)
+                              :allow-altering-copies (ctn/component-slot? parent)))
         (not= parent-id
               (first (ctn/find-valid-parent-and-frame-ids parent-id objects [child] false
                                                           (dsh/lookup-libraries @st/state)))))))

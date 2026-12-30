@@ -272,8 +272,16 @@
                     (if (contains? @detached-ids (:id shape))
                       (do (log/trace :msg "       (detached)")
                           changes)
-                      (let [ref-shape (ctf/find-ref-shape file container libraries shape {:include-deleted? true})]
+                      (let [ref-shape (ctf/find-ref-shape file container libraries shape {:include-deleted? true})
+                            released  (ctf/released-from-slot file container libraries shape 1)]
                         (cond-> changes
+                          ;; what the main has in a slot becomes what this copy has in it
+                          (= :content released)
+                          (pcb/update-shapes [(:id shape)] ctk/unlink-slot-content)
+
+                          (= :copy released)
+                          (pcb/update-shapes [(:id shape)] #(assoc % :component-root true))
+
                           (some? (:shape-ref ref-shape))
                           (pcb/update-shapes [(:id shape)] #(do (log/trace :msg (str "       (advanced to " (:shape-ref ref-shape) ")"))
                                                                 (assoc % :shape-ref (:shape-ref ref-shape))))
@@ -281,7 +289,7 @@
                           ;; When advancing level, the touched groups of the ref-shape must be
                           ;; merged into the current shape, because they refer to the new
                           ;; referenced shape.
-                          (some? ref-shape)
+                          (and (some? ref-shape) (not= :content released))
                           (pcb/update-shapes
                            [(:id shape)]
                            #(do (log/trace :msg "       (merge touched)")

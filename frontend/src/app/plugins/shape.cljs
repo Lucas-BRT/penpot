@@ -50,6 +50,7 @@
    [app.main.data.workspace.selection :as dws]
    [app.main.data.workspace.shape-layout :as dwsl]
    [app.main.data.workspace.shapes :as dwsh]
+   [app.main.data.workspace.slots :as dwslots]
    [app.main.data.workspace.texts :as dwt]
    [app.main.data.workspace.tokens.application :as dwta]
    [app.main.data.workspace.variants :as dwv]
@@ -2052,6 +2053,28 @@
 
                      :else
                      (st/emit! (dwsh/update-shapes [id] #(assoc % :show-content (not value))))))}
+
+                {:name "componentSlot"
+                 :get
+                 (fn [self]
+                   (-> self u/proxy->shape :component-slot true?))
+                 :set
+                 (fn [self value]
+                   (cond
+                     (not (boolean? value))
+                     (u/not-valid plugin-id :componentSlot value)
+
+                     (not (r/check-permission plugin-id "content:write"))
+                     (u/not-valid plugin-id :componentSlot "Plugin doesn't have 'content:write' permission")
+
+                     (not (u/page-active? page-id))
+                     (u/not-valid plugin-id :componentSlot "Cannot modify a page that is not currently active")
+
+                     (ctk/in-component-copy? (u/proxy->shape self))
+                     (u/not-valid plugin-id :componentSlot "Only the main component can set its slots")
+
+                     :else
+                     (st/emit! (dwslots/set-component-slot [id] value))))}
 
                 {:name "showInViewMode"
                  :get

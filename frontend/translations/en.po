@@ -7925,6 +7925,22 @@ msgstr "Show %s"
 msgid "workspace.options.component.properties.remove"
 msgstr "Remove property %s"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_slot.cljs
+msgid "workspace.options.component.slot"
+msgstr "Slot"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_slot.cljs
+msgid "workspace.options.component.slot.hint"
+msgstr "Each copy can hold other content here"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_slot.cljs
+msgid "workspace.options.component.slot.clear"
+msgstr "Clear"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_slot.cljs
+msgid "workspace.options.component.slot.fill"
+msgstr "Add content"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component.cljs:805
 msgid "workspace.options.component.swap"
 msgstr "Swap component"

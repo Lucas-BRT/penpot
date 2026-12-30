@@ -19,6 +19,7 @@
    [app.common.logic.instances :as cli]
    [app.common.logic.libraries :as cll]
    [app.common.logic.shapes :as cls]
+   [app.common.logic.slots :as slots]
    [app.common.math :as mth]
    [app.common.types.component :as ctk]
    [app.common.types.container :as ctn]
@@ -27,6 +28,7 @@
    [app.common.types.shape :as cts]
    [app.common.types.text :as txt]
    [app.common.types.token :as cto]
+   [app.common.uuid :as uuid]
    [clojure.set :as set]))
 
 (defn- set-path-new-values
@@ -630,6 +632,33 @@
                 (map :id))
           (rest (cfh/get-children-with-self (:objects container) (:id shape))))))
 
+(defn- carry-slot-contents
+  "Put the `contents` of the slots of a swapped copy (see
+   `slots/contents-to-carry`) in the slots of the new copy `shape-id` with
+   the same path, or in its only slot. The ones left with no slot go."
+  [changes file page contents shape-id]
+  (if (empty? contents)
+    changes
+    (let [slots-by-path (slots/find-slots (pcb/get-objects changes) shape-id)
+          only-slot     (when (and (= 1 (count contents)) (= 1 (count slots-by-path)))
+                          (val (first slots-by-path)))]
+      (reduce
+       (fn [changes {:keys [content slot path]}]
+         (let [objects (pcb/get-objects changes)]
+           (if-let [new-slot (or (get slots-by-path path) only-slot)]
+             (-> changes
+                 (slots/generate-hide-default (:id new-slot))
+                 (pcb/change-parent (:id new-slot) [content] nil
+                                    {:allow-altering-copies true :ignore-touched true})
+                 (cll/generate-follow-parent (assoc page :objects objects :type :page)
+                                             content slot new-slot nil)
+                 (slots/generate-follow-slot (:id content)))
+             (second (cls/generate-delete-shapes changes file page objects
+                                                 (d/ordered-set (:id content))
+                                                 {:allow-altering-copies true})))))
+       changes
+       contents))))
+
 (defn generate-component-swap
   "Replace the copy head `shape` with a copy of `id-new-component`. With
    `ignore-swapped?`, a set of the swapped shapes of its subtree that the
@@ -646,6 +675,18 @@
           ignore-swapped?        #(ctk/swapped? (get objects %))
           :else                  (constantly false))
 
+        ;; what the copy has in its slots goes to the ones of the new copy
+        contents (slots/contents-to-carry objects shape ignore-swapped-fn)
+        changes  (cond-> changes
+                   ;; out of the old copy, that would delete it with its slot
+                   (seq contents)
+                   (-> (pcb/with-page page)
+                       (pcb/with-objects objects)
+                       (pcb/change-parent uuid/zero (mapv :content contents) nil
+                                          {:allow-altering-copies true :ignore-touched true})))
+        objects  (if (seq contents) (pcb/get-objects changes) objects)
+        page     (assoc page :objects objects)
+
         ;; In the cases where the swapped shape was the first element of the masked group it would make the group to loose the
         ;; mask property as part of the sanitization check on generate-delete-shapes, passing "ignore-mask" to prevent this
         [all-parents changes]
@@ -656,6 +697,7 @@
         [new-shape changes]
         (-> changes
             (generate-new-shape-for-swap shape file page libraries id-new-component index target-cell keep-props-values child-ids))
+        changes (carry-slot-contents changes file page contents (:id new-shape))
         ;; A switch carries overrides before taking untouched constraints.
         changes (cond-> changes
                   (not ignore-swapped?)

@@ -409,6 +409,10 @@
    ;; Theme that the tokens of the board and its children resolve with, over
    ;; the active themes of the file (`app.common.logic.board-themes`)
    [:token-theme {:optional true} ::sm/uuid]
+   ;; A board of a main whose copies can hold other content, and the board
+   ;; that holds it in a copy (`app.common.logic.slots`)
+   [:component-slot {:optional true} :boolean]
+   [:slot-content {:optional true} :boolean]
    ;; `hide-in-viewer` moved to `schema:shape-generic-attrs`: stored files carry
    ;; it on circles, rects and texts too, not only on frames.
    ;; `use-for-thumbnail` is a frame attribute the model has long had, since
@@ -672,6 +676,7 @@
 (def ^:private allowed-bool-attrs #{:shapes :bool-type :content})
 (def ^:private allowed-group-attrs #{:shapes})
 (def ^:private allowed-frame-attrs #{:shapes :hide-fill-on-export :show-content :hide-in-viewer :token-theme
+                                     :component-slot :slot-content
                                      :layout :layout-flex-dir :layout-gap-type :layout-gap
                                      :layout-align-items :layout-justify-content :layout-align-content
                                      :layout-wrap-type :layout-padding-type :layout-padding

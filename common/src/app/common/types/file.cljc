@@ -601,6 +601,26 @@
       (:id ref-shape)
       (advance-shape-ref file (:container (meta ref-shape)) libraries ref-shape (dec levels) :include-deleted? include-deleted?))))
 
+(defn released-from-slot
+  "What the copy shape `shape` is once it goes up `levels` nesting levels, if
+  that takes it out of the main that has it in the content of a slot:
+  `:content` for a shape with no main of its own, `:copy` for the root of a
+  copy, nil for any other shape."
+  [file container libraries shape levels]
+  (loop [container container shape shape levels levels]
+    (when (pos? levels)
+      (when-let [ref-shape (find-ref-shape file container libraries shape
+                                           :include-deleted? true
+                                           :with-context? true)]
+        (let [container (:container (meta ref-shape))]
+          (cond
+            (not (ctn/inside-slot-content? (:objects container) ref-shape))
+            (recur container ref-shape (dec levels))
+
+            (nil? (:shape-ref ref-shape)) :content
+            (ctk/instance-root? ref-shape) :copy
+            :else (recur container ref-shape (dec levels))))))))
+
 (defn find-ref-component
   "Locate the nearest component in the local file or libraries that is referenced by the
    instance shape."

@@ -14,6 +14,7 @@
    [app.main.ui.workspace.sidebar.options.menus.board-theme :refer [board-theme-menu*]]
    [app.main.ui.workspace.sidebar.options.menus.color-selection :refer [color-selection-menu*]]
    [app.main.ui.workspace.sidebar.options.menus.component :refer [component-menu* component-variant-main*]]
+   [app.main.ui.workspace.sidebar.options.menus.component-slot :refer [component-slot-menu*]]
    [app.main.ui.workspace.sidebar.options.menus.constraints :refer [constraint-attrs constraints-menu*]]
    [app.main.ui.workspace.sidebar.options.menus.exports :refer [exports-menu* exports-attrs]]
    [app.main.ui.workspace.sidebar.options.menus.fill :as fill]
@@ -103,6 +104,7 @@
                       :type shape-type
                       :applied-tokens applied-tokens
                       :values layer-values}]
+     [:> component-slot-menu* {:shape shape}]
      [:> board-theme-menu* {:ids ids
                             :theme-id (get shape :token-theme)}]
      [:> measures-menu* {:ids ids

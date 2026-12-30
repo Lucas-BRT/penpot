@@ -16,6 +16,7 @@
    [app.common.geom.shapes :as gsh]
    [app.common.geom.shapes.flex-layout :as flex]
    [app.common.geom.shapes.grid-layout :as grid]
+   [app.common.logic.slots :as slots]
    [app.common.logic.variant-properties :as clvp]
    [app.common.math :as mth]
    [app.common.types.component :as ctk]
@@ -395,6 +396,8 @@
            ;; to delete the old shape
            (let [shape (get objects shape-id)]
              (and (ctn/has-any-copy-parent? objects shape)
+                  ;; it is not part of the copy, only inside it
+                  (not (ctk/slot-content? shape))
                   (not allow-altering-copies))))
 
          [ids-to-delete ids-to-hide]
@@ -570,6 +573,18 @@
                                                                  interactions))))
                                         ;; a copy loses them as its main does
                                         {:ignore-touched true}))
+
+         ;; a slot whose content goes shows the one of the main
+         changes (if allow-altering-copies
+                   changes
+                   (reduce slots/generate-show-default
+                           changes
+                           (into []
+                                 (comp (map lookup)
+                                       (filter ctk/slot-content?)
+                                       (map :parent-id)
+                                       (remove id-to-delete?))
+                                 ids-to-delete)))
 
          modified-components (ctn/get-all-instance-roots objects all-deleted-ids)
 
@@ -788,7 +803,13 @@
    `cfc/valid-move?` refuses are left out; with none left, `changes` is
    returned as is."
   [changes parent-id to-index ids & {:as options}]
-  (let [objects (pcb/get-objects changes)
+  (let [;; a slot takes the shapes in its content
+        [changes parent-id to-index]
+        (if (ctn/component-slot? (get (pcb/get-objects changes) parent-id))
+          (let [[changes content-id] (slots/generate-fill changes parent-id)]
+            [changes content-id nil])
+          [changes parent-id to-index])
+        objects (pcb/get-objects changes)
         ids     (filterv #(cfc/valid-move? objects parent-id %) ids)]
     (if (empty? ids)
       changes

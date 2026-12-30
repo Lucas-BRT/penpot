@@ -375,6 +375,7 @@
                                            (->> (ctn/get-parent-copy-heads objects obj)
                                                 (remove #(= (:id %) (:id obj)))
                                                 (count))))
+           released               (ctf/released-from-slot nil page libraries obj level-delta)
            new-shape-ref          (if rehead?
                                     (cll/swap-content-root-id libraries obj)
                                     (ctf/advance-shape-ref nil page libraries obj level-delta {:include-deleted? true}))
@@ -400,7 +401,7 @@
                  (dissoc :component-root))
 
                (cond-> (and (ctk/instance-head? obj)
-                            (not into-component?))
+                            (or (not into-component?) (= :copy released)))
                  (assoc :component-root true))
 
                (cond-> (or frame? group? bool?)
@@ -409,6 +410,9 @@
                (cond-> (and (some? new-shape-ref)
                             (not= new-shape-ref (:shape-ref obj)))
                  (assoc :shape-ref new-shape-ref))
+
+               (cond-> (= :content released)
+                 (ctk/unlink-slot-content))
 
                (cond-> rehead?
                  (ctk/remove-swap-group))

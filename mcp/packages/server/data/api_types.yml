@@ -1249,6 +1249,7 @@ Board:
         type: "board";
         clipContent: boolean;
         showInViewMode: boolean;
+        componentSlot: boolean;
         grid?: GridLayout;
         flex?: FlexLayout;
         guides: Guide[];
@@ -1434,6 +1435,14 @@ Board:
         ```
 
         When true the board will be displayed in the view mode
+      componentSlot: |-
+        ```
+        componentSlot: boolean
+        ```
+
+        Whether the board of a main component is a slot. In the copies of the
+        component, `appendChild` on a slot puts the shape there in place of what
+        the main has. Only the main can set it.
       grid: |-
         ```
         readonly grid?: GridLayout
@@ -2474,6 +2483,7 @@ VariantContainer:
         type: "board";
         clipContent: boolean;
         showInViewMode: boolean;
+        componentSlot: boolean;
         grid?: GridLayout;
         flex?: FlexLayout;
         guides: Guide[];
@@ -2659,6 +2669,14 @@ VariantContainer:
         ```
 
         When true the board will be displayed in the view mode
+      componentSlot: |-
+        ```
+        componentSlot: boolean
+        ```
+
+        Whether the board of a main component is a slot. In the copies of the
+        component, `appendChild` on a slot puts the shape there in place of what
+        the main has. Only the main can set it.
       grid: |-
         ```
         readonly grid?: GridLayout

@@ -134,6 +134,7 @@
    [frontend-tests.logic.resize-booleans-test]
    [frontend-tests.logic.scale-selected-test]
    [frontend-tests.logic.sidebar-transform-coalescing-test]
+   [frontend-tests.logic.slots-test]
    [frontend-tests.logic.swap-in-main-test]
    [frontend-tests.logic.transform-in-variant-test]
    [frontend-tests.logic.update-position-test]
@@ -512,6 +513,7 @@
    'frontend-tests.main-errors-test
    'frontend-tests.logic.reset-component-layout-test
    'frontend-tests.logic.sidebar-transform-coalescing-test
+   'frontend-tests.logic.slots-test
    'frontend-tests.logic.swap-in-main-test
    'frontend-tests.logic.update-position-test
    'frontend-tests.logic.wasm-modifiers-bool-test

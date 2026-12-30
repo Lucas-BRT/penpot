@@ -129,6 +129,7 @@
 
    :show-content            :show-content
    :token-theme             :token-theme
+   :component-slot          :component-slot
 
    :layout                  :layout-container
 
@@ -341,6 +342,21 @@
   (and (some? (:component-id shape))
        (= (:component-file shape) library-id)))
 
+(defn slot-content?
+  "Whether the shape is the board that holds what a copy has in a slot (see
+  `app.common.logic.slots`). It has no main, so the shapes under it are as
+  if they were outside the copy. In a copy of the component that holds it, it
+  is a shape as the others."
+  [shape]
+  (and (true? (:slot-content shape))
+       (nil? (:shape-ref shape))))
+
+(defn unlink-slot-content
+  "Make a copy of a shape of the content of a slot a shape of its own, when
+  the copy that has the slot leaves the component that filled it."
+  [shape]
+  (dissoc shape :shape-ref :touched :remote-synced))
+
 (defn detach-shape
   "Remove the links and leave it as a plain shape, detached from any component."
   [shape]
@@ -351,6 +367,7 @@
           :main-instance
           :remote-synced
           :shape-ref
+          :slot-content
           :touched))
 
 (defn unhead-shape

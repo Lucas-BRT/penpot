@@ -3888,6 +3888,22 @@ msgstr "Tema apagado"
 msgid "workspace.options.component.overrides.theme"
 msgstr "Tema"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_slot.cljs
+msgid "workspace.options.component.slot"
+msgstr "Slot"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_slot.cljs
+msgid "workspace.options.component.slot.hint"
+msgstr "Cada cópia pode ter outro conteúdo aqui"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_slot.cljs
+msgid "workspace.options.component.slot.clear"
+msgstr "Limpar"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_slot.cljs
+msgid "workspace.options.component.slot.fill"
+msgstr "Adicionar conteúdo"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component.cljs
 msgid "workspace.options.component.swap.preferred"
 msgstr "Preferidos"

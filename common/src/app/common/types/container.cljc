@@ -133,7 +133,8 @@
        (ctk/instance-root? shape)
        shape
 
-       (and (not (ctk/in-component-copy? shape)) (not allow-main?))
+       (or (ctk/slot-content? shape)
+           (and (not (ctk/in-component-copy? shape)) (not allow-main?)))
        nil
 
        (and (ctk/instance-head? shape) (not (ctk/in-component-copy? parent)))
@@ -156,7 +157,8 @@
      (ctk/instance-head? shape)
      shape
 
-     (and (not (ctk/in-component-copy? shape)) (not allow-main?))
+     (or (ctk/slot-content? shape)
+         (and (not (ctk/in-component-copy? shape)) (not allow-main?)))
      nil
 
      :else
@@ -173,11 +175,24 @@
         [shape]
         (mapcat #(get-child-heads objects %) (:shapes shape))))))
 
+(defn- parents-in-component
+  "The ancestors of the shape, itself first, up to the content of a slot
+  that holds it."
+  [objects shape]
+  (let [[below above] (split-with (complement ctk/slot-content?)
+                                  (cfh/get-parents-with-self objects (:id shape)))]
+    (concat below (take 1 above))))
+
+(defn inside-slot-content?
+  "Whether the shape is the content of a slot of a copy, or is inside it."
+  [objects shape]
+  (boolean (some ctk/slot-content? (cfh/get-parents-with-self objects (:id shape)))))
+
 (defn get-parent-heads
   "Get all component heads that are ancestors of the shape, in top-down order
    (include self if it's also a head)."
   [objects shape]
-  (->> (cfh/get-parents-with-self objects (:id shape))
+  (->> (parents-in-component objects shape)
        (filter ctk/instance-head?)
        (reverse)))
 
@@ -185,7 +200,7 @@
   "Get all component heads that are ancestors of the shape, in top-down order,
    excluding mains (include self if it's also a head)."
   [objects shape]
-  (->> (cfh/get-parents-with-self objects (:id shape))
+  (->> (parents-in-component objects shape)
        (filter #(and (ctk/instance-head? %) (ctk/in-component-copy? %)))
        (reverse)))
 
@@ -215,6 +230,9 @@
 
     (ctk/instance-root? shape)
     shape
+
+    (ctk/slot-content? shape)
+    nil
 
     :else
     (get-instance-root objects (get objects (:parent-id shape)))))
@@ -339,7 +357,10 @@
                             (not inside-component?)
                             (assoc :component-root true))
         new-children       (->> (cfh/get-children objects (:id root))
-                                (map #(dissoc % :component-root)))]
+                                ;; the copies in a slot are not part of the copy that has it
+                                (map #(cond-> %
+                                        (not (inside-slot-content? objects %))
+                                        (dissoc :component-root))))]
     [(assoc new-root :id new-id)
      (into [new-root] new-children)]))
 
@@ -477,11 +498,13 @@
       shape)))
 
 (defn has-any-copy-parent?
-  "Check if the shape has any parent that is a copy of a component."
+  "Check if the shape has any parent that is a copy of a component. The
+  shapes in the content of a slot are not part of the copy that has it."
   [objects shape]
   (let [parent (get objects (:parent-id shape))]
     (cond
       (or (nil? parent) (cfh/root? shape)) false
+      (ctk/slot-content? parent)           false
       (ctk/in-component-copy? parent)      true
       :else                                (has-any-copy-parent? objects parent))))
 
@@ -550,10 +573,11 @@
 (defn valid-shape-for-component?
   "Check if a main component can be generated from this shape in terms of nested components:
   - A main can't be the ancestor of another main
-  - A main can't be nested in copies"
+  - A main can't be nested in copies, nor in what they have in a slot"
   [objects shape]
   (and
    (not (has-any-main? objects shape))
+   (not (inside-slot-content? objects shape))
    (not (has-any-copy-parent? objects shape))))
 
 (defn collect-main-shapes [shape objects]
@@ -628,7 +652,8 @@
                               (remove #(remove? %)))
 
         selected-main-instance? (seq selected-components)
-        parent-in-component?    (in-any-component? objects parent)
+        parent-in-component?    (or (in-any-component? objects parent)
+                                    (inside-slot-content? objects parent))
         comps-nesting-loop?     (nesting-loop? objects parent children libraries)]
     (or
      ;;We don't want to change the structure of component copies
@@ -641,6 +666,28 @@
      ;; shape moved into its own subtree passes;
      ;; the move itself (`relocate-shapes`) refuses it.
      comps-nesting-loop?)))
+
+(defn component-slot?
+  "Whether the shape is a slot of a copy: a board of its main marked to hold
+  other content in each copy."
+  [shape]
+  (and (true? (:component-slot shape))
+       (ctk/in-component-copy? shape)
+       (= :frame (:type shape))))
+
+(defn get-slot-content
+  "The board that holds what the copy has in its slot `slot`, if any."
+  [objects slot]
+  (->> (:shapes slot)
+       (map (d/getf objects))
+       (d/seek ctk/slot-content?)))
+
+(defn- valid-for-slot?
+  "Whether `children` can go into the slot `slot`, or into its content."
+  [objects slot children any-main? any-variant-container? libraries]
+  (and (not any-main?)
+       (not any-variant-container?)
+       (not (nesting-loop? objects slot children libraries))))
 
 (defn parent-validation-cache
   "Pre-computes the `children`-derived data for `find-valid-parent-and-frame-ids`.
@@ -689,6 +736,14 @@
 
        (loop [parent-id parent-id]
          (let [parent (get objects parent-id)
+               ;; What is dropped on a slot goes into its content; the move
+               ;; creates it when there is none (`cls/generate-relocate`).
+               slot-target
+               (when (and (component-slot? parent)
+                          (valid-for-slot? objects parent children @any-main-descendant
+                                           @any-variant-container-descendant libraries))
+                 (or (:id (get-slot-content objects parent))
+                     (when-not pasting? parent-id)))
 
                ;; We can always move the children to the parent they already have.
                ;; But if we are pasting, those are new items, so it is considered a change
@@ -700,21 +755,27 @@
                any-main-ascendant (some ctk/main-instance? ascendants)
                any-variant-container-ascendant (some ctk/is-variant-container? ascendants)]
 
-           (if (or no-changes?
-                   (and (not (invalid-structure-for-component? objects parent children pasting? libraries))
-                        ;; If we are moving (not pasting) into a main component, no descendant can be main
-                        (or pasting? (not (ctk/main-instance? parent)) (nil? @any-main-descendant))
-                        ;; Don't allow variant-container inside variant container nor main
-                        (or (and (not any-variant-container-ascendant) (not any-main-ascendant))
-                            (not @any-variant-container-descendant))
-                        ;; If the parent is a variant-container, all the items should be main
-                        (or (not (ctk/is-variant-container? parent)) all-main?)
-                        ;; If we are pasting, the parent can't be a "brother" of any of the pasted items,
-                        ;; so not have the same variant-id of any descendant
-                        (or (not pasting?)
-                            (not (ctk/is-variant? parent))
-                            (not (contains? @descendants-variant-ids-set (:variant-id parent))))))
+           (cond
+             (some? slot-target)
+             [slot-target slot-target]
+
+             (or no-changes?
+                 (and (not (invalid-structure-for-component? objects parent children pasting? libraries))
+                      ;; If we are moving (not pasting) into a main component, no descendant can be main
+                      (or pasting? (not (ctk/main-instance? parent)) (nil? @any-main-descendant))
+                      ;; Don't allow variant-container inside variant container nor main
+                      (or (and (not any-variant-container-ascendant) (not any-main-ascendant))
+                          (not @any-variant-container-descendant))
+                      ;; If the parent is a variant-container, all the items should be main
+                      (or (not (ctk/is-variant-container? parent)) all-main?)
+                      ;; If we are pasting, the parent can't be a "brother" of any of the pasted items,
+                      ;; so not have the same variant-id of any descendant
+                      (or (not pasting?)
+                          (not (ctk/is-variant? parent))
+                          (not (contains? @descendants-variant-ids-set (:variant-id parent))))))
              [parent-id (get-frame parent-id)]
+
+             :else
              (recur (:parent-id parent)))))))))
 
 ;; --- COPY OVERRIDES

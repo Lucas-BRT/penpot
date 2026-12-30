@@ -227,6 +227,13 @@ export interface Board extends ShapeBase {
   showInViewMode: boolean;
 
   /**
+   * Whether the board of a main component is a slot. In the copies of the
+   * component, `appendChild` on a slot puts the shape there in place of what
+   * the main has. Only the main can set it.
+   */
+  componentSlot: boolean;
+
+  /**
    * The grid layout configuration of the board, if applicable.
    */
   readonly grid?: GridLayout;

@@ -22,6 +22,7 @@
             :show-content
             :hide-in-viewer
             :token-theme
+            :component-slot
 
             :applied-tokens
 

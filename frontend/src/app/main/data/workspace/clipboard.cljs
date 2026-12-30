@@ -47,6 +47,7 @@
    [app.main.data.workspace.path.clipboard :as path-cp]
    [app.main.data.workspace.selection :as dws]
    [app.main.data.workspace.shapes :as dwsh]
+   [app.main.data.workspace.slots :as dwslots]
    [app.main.data.workspace.texts :as dwtxt]
    [app.main.data.workspace.undo :as dwu]
    [app.main.data.workspace.wasm-text :as dwwt]
@@ -1165,7 +1166,21 @@
 (defn paste-shapes
   [pdata]
   (if-let [prepared (prepare-pasted-shapes pdata)]
-    (paste-prepared-shapes prepared)
+    (ptk/reify ::paste-into-selection
+      ptk/WatchEvent
+      (watch [_ state _]
+        (let [objects  (dsh/lookup-page-objects state)
+              selected (dsh/lookup-selected state)
+              slot     (when (and (= 1 (count selected)) (not (:replace prepared)))
+                         (get objects (first selected)))
+              undo-id  (js/Symbol)]
+          (if (ctn/component-slot? slot)
+            ;; a slot takes it in its content, that is the selection then
+            (rx/of (dwu/start-undo-transaction undo-id)
+                   (dwslots/fill-slot (:id slot))
+                   (paste-prepared-shapes prepared)
+                   (dwu/commit-undo-transaction undo-id))
+            (rx/of (paste-prepared-shapes prepared))))))
     (invalid-paste-data-notice)))
 
 (defn- as-content
