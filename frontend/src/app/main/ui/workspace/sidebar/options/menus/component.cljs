@@ -453,7 +453,7 @@
            (str duplicated-msg)]]))]))
 
 (mf/defc component-variant-copy*
-  [{:keys [components shapes component-file-data current-file-id]}]
+  [{:keys [components shapes component-file-data current-file-id keep-selection]}]
   (let [component    (first components)
         shape        (first shapes)
         properties   (map :variant-properties components)
@@ -513,7 +513,7 @@
 
         switch-component
         (mf/use-fn
-         (mf/deps shapes)
+         (mf/deps shapes keep-selection)
          (fn [pos val]
            (if (= val mixed-label)
              (reset! key* (uuid/next))
@@ -524,12 +524,12 @@
                    mdata     {:on-error #(do
                                            (reset! key* (uuid/next))
                                            (st/emit! (ntf/warn error-msg)))}
-                   params    {:shapes shapes :pos pos :val val}]
+                   params    {:shapes shapes :pos pos :val val :keep-selection? keep-selection}]
                (st/emit! (dwv/variants-switch (with-meta params mdata)))))))
 
         switch-component-toggle
         (mf/use-fn
-         (mf/deps shapes)
+         (mf/deps switch-component)
          (fn [pos boolean-pair val]
            (let [inverted-boolean-pair (d/invert-map boolean-pair)
                  val                   (get inverted-boolean-pair val)]
@@ -589,6 +589,25 @@
           [:button {:class (stl/css :variant-warning-button)
                     :on-click select-duplicated-comps}
            (tr "workspace.options.component.variant.duplicated.copy.locate")]]))]))
+
+(mf/defc exposed-instance*
+  "The variants and the layer properties of a nested copy, shown in the outer
+  copy whose component exposes it."
+  [{:keys [shape libraries]}]
+  (let [current-file-id (mf/use-ctx ctx/current-file-id)
+        shapes          (mf/with-memo [shape] [shape])
+        component       (ctf/resolve-component shape (get libraries current-file-id) libraries
+                                               {:include-deleted? true})]
+    [:*
+     (when (and (ctk/is-variant? component) (not (:deleted component)))
+       [:> component-variant-copy* {:current-file-id current-file-id
+                                    :components [component]
+                                    :shapes shapes
+                                    :component-file-data (dm/get-in libraries [(:component-file shape) :data])
+                                    :keep-selection true}])
+     [:> component-copy-properties* {:shape-id (:id shape)
+                                     :libraries libraries
+                                     :instance-component exposed-instance*}]]))
 
 (mf/defc component-swap-item*
   [{:keys [item loop shapes file-id root-shape container component-id is-search listing-thumbs num-variants]}]
@@ -1148,7 +1167,8 @@
           (when (and can-swap? (not is-swap-opened) (not multi) (not all-broken?))
             [:*
              [:> component-copy-properties* {:shape-id id
-                                             :libraries libraries}]
+                                             :libraries libraries
+                                             :instance-component exposed-instance*}]
              [:> component-overrides* {:shape-id id}]])
 
           (when (and (not is-swap-opened) (not multi))

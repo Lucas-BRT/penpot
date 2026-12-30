@@ -68,6 +68,24 @@
   padding-inline-start: var(--sp-s);
 }
 
+.exposed-instance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+  padding-inline-start: var(--sp-s);
+  border-inline-start: $b-1 solid var(--color-background-quaternary);
+}
+
+.exposed-instance-name {
+  @include t.use-typography("body-small");
+
+  margin-inline-start: var(--sp-s);
+  color: var(--color-foreground-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .text-field {
   @include t.use-typography("body-small");
 

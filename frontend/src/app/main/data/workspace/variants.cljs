@@ -538,8 +538,9 @@
           (rx/empty))))))
 
 (defn variants-switch
-  "Switch each shape (that must be a variant copy head) for the closest one with the property value passed as parameter"
-  [{:keys [shapes] :as params}]
+  "Switch each shape (that must be a variant copy head) for the closest one with the property value passed as parameter.
+  They end selected, unless `keep-selection?`: the switch of a nested copy from an outer one."
+  [{:keys [shapes keep-selection?] :as params}]
   (ptk/reify ::variants-switch
     ptk/WatchEvent
     (watch [it _ stream]
@@ -555,4 +556,5 @@
                          (-> (variant-switch shape (assoc params :swap-opts swap-opts))
                              (with-meta (meta it)))))))
          (rx/of (dwu/commit-undo-transaction undo-id)
-                (dws/select-shapes ids)))))))
+                (when-not keep-selection?
+                  (dws/select-shapes ids))))))))

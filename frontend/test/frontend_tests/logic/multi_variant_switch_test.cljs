@@ -146,6 +146,24 @@
            (t/is (= fill-value2 (fill-color copy3')))
            (t/is (= (set copy-ids) selected))))))))
 
+(t/deftest a-switch-keeps-the-selection-when-asked
+  (t/async
+    done
+    (let [file   (setup-flex-multi-copies)
+          store  (ths/setup-store file)
+          board  (cthi/id :flex-board)
+          events [(dws/select-shape board)
+                  (dwv/variants-switch {:shapes [(cths/get-shape file :copy1)]
+                                        :pos 0
+                                        :val "Value2"
+                                        :keep-selection? true})]]
+      (ths/run-store
+       store done events
+       (fn [new-state]
+         (let [file' (ths/get-file-from-state new-state)]
+           (t/is (= (cthi/id :c02) (:component-id (cths/get-shape file' :copy1))))
+           (t/is (= #{board} (set (get-in new-state [:workspace-local :selected]))))))))))
+
 ;; Done-marker collection must not hang when some selected copies already
 ;; have the target value (no companion from those no-ops).
 (t/deftest multi-variants-switch-coalesces-layout-when-some-noop

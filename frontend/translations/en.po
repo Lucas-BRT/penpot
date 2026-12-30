@@ -7893,6 +7893,10 @@ msgstr "Component properties"
 msgid "workspace.options.component.properties.add-boolean"
 msgstr "Create property to show the layer"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:141
+msgid "workspace.options.component.properties.add-instance"
+msgstr "Expose the properties of this copy"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:130
 msgid "workspace.options.component.properties.add-text"
 msgstr "Create property to edit the text"

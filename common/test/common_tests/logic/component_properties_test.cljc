@@ -21,6 +21,7 @@
    [app.common.test-helpers.files :as thf]
    [app.common.test-helpers.ids-map :as thi]
    [app.common.test-helpers.shapes :as ths]
+   [app.common.test-helpers.variants :as thv]
    [app.common.types.component :as ctk]
    [app.common.types.components-list :as ctkl]
    [app.common.types.container :as ctn]
@@ -306,3 +307,61 @@
     (t/is (= "Save" (text-of text)))
     (t/is (= #{:content-group :text-content-text} (:touched text)))
     (t/is (= "Save" (text-of (copy-layer (switch file :copy :button-a) :copy "Label"))))))
+
+;; ---- Exposed instances
+
+(defn- setup-card
+  "The Button of `setup-variants`, with a property to show the glyph of each
+   variant, exposed by a Card; and a copy of the Card."
+  []
+  (-> (setup-variants)
+      (add-property :Star :boolean "Show icon")
+      (add-property :Moon :boolean "Show icon")
+      (tho/add-frame :card-main :name "Card")
+      (thc/instantiate-component :button-a :nested :parent-label :card-main)
+      (thc/make-component :card :card-main)
+      (thc/instantiate-component :card :card-copy :children-labels [:nested-copy])
+      (add-property :nested :instance "Action")))
+
+(t/deftest only-a-nested-copy-gets-an-instance-property
+  (let [file (setup-card)]
+    (t/is (= {"Action" "Button"} (copy-props file :card-copy)))
+    (t/is (empty? (:redo-changes (clcp/generate-add-property (changes-of file) (shape-of file :Star)
+                                                             :instance "Star"))))))
+
+(t/deftest the-layers-of-an-exposed-instance-change-from-its-properties
+  (let [file (-> (setup-card)
+                 (change-from-property :nested-copy "Show icon" hide)
+                 (tho/propagate-component-changes :card))]
+    (t/is (= (thi/id :nested-copy) (:id (copy-layer file :card-copy "Action"))))
+    (t/is (true? (:hidden (copy-layer file :nested-copy "Show icon"))))
+    (t/is (not (:hidden (copy-layer file :nested "Show icon"))))))
+
+(t/deftest a-switched-exposed-instance-stays-exposed
+  (let [file (-> (setup-card)
+                 (change-from-property :nested-copy "Show icon" hide)
+                 (switch :nested-copy :button-b))]
+    (t/is (= {"Action" "Button"} (copy-props file :card-copy)))
+    (t/is (= (thi/id :nested-copy) (:id (copy-layer file :card-copy "Action"))))
+    (t/is (= {"Show icon" "Moon"} (copy-props file :nested-copy)))
+    (t/is (true? (:hidden (copy-layer file :nested-copy "Show icon"))))))
+
+(t/deftest a-switch-relates-the-exposed-instances-by-name
+  (let [nested-in (fn [file label root-label name]
+                    (-> file
+                        (thc/instantiate-component :button-a label :parent-label root-label)
+                        (tho/change-shape label #(assoc % :name name))))
+        file     (-> (setup-variants)
+                     (add-property :Star :boolean "Show icon")
+                     (thv/add-variant :cards :card-a :card-root-a :card-b :card-root-b)
+                     (nested-in :nested-a :card-root-a "Accept")
+                     (nested-in :nested-b :card-root-b "Confirm")
+                     (thc/instantiate-component :card-a :card-copy :children-labels [:nested-copy])
+                     (add-property :nested-a :instance "Action")
+                     (add-property :nested-b :instance "Action")
+                     (change-from-property :nested-copy "Show icon" hide)
+                     (switch :card-copy :card-b))
+        nested   (copy-layer file :card-copy "Action")]
+    (t/is (= (thi/id :nested-b) (:shape-ref nested)))
+    (thi/set-id! :nested-after (:id nested))
+    (t/is (true? (:hidden (copy-layer file :nested-after "Show icon"))))))

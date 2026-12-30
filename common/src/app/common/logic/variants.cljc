@@ -24,7 +24,8 @@
    [app.common.types.shape.layout :as ctsl]
    [app.common.types.text :as txt]
    [app.common.types.variant :as ctv]
-   [app.common.uuid :as uuid]))
+   [app.common.uuid :as uuid]
+   [clojure.set :as set]))
 
 (defn generate-rename-variant
   "Rename a variant set in one change vector.
@@ -312,37 +313,48 @@
     (keep #(when-let [new-id (get by-name ((juxt :type :name) %))] [% new-id])
           (:layer-properties old-component))))
 
+(defn- shape-paths
+  "The path of the shape `root` and of each one under it, by id."
+  [objects root]
+  (into {} (map (juxt :id :shape-path))
+        (add-unique-path (reverse (cfh/get-children-with-self objects (:id root)))
+                         objects (:id root))))
+
 (defn- link-properties
   "`old-paths`, the path of each shape of the main of `old-component` by id,
-   with the layers of its properties at the path, in `new-paths`, of the
-   layer the same property has in `new-component`: a switch relates them
-   whatever their names."
-  [old-paths new-paths old-component new-component]
-  (let [linked (into {}
-                     (keep (fn [[{:keys [shape-id]} new-id]]
-                             (let [path (get new-paths new-id)]
-                               (when (and (some? path) (contains? old-paths shape-id))
-                                 [shape-id path]))))
-                     (linked-properties old-component new-component))
-        taken  (set (vals linked))]
-    (into (d/removem #(contains? taken (val %)) old-paths) linked)))
+   with the layers of its properties, and those under them, at the path, in
+   `new-paths`, of their counterparts under the layer the same property has in
+   `new-component`: a switch relates them whatever their names."
+  [old-paths new-paths old-objects new-objects old-component new-component]
+  (->> (linked-properties old-component new-component)
+       (map (fn [[{:keys [shape-id]} new-id]] [shape-id new-id]))
+       (filter (fn [[old-id new-id]] (and (contains? old-paths old-id) (contains? new-paths new-id))))
+       ;; the property of a layer goes over that of a layer around it
+       (sort-by #(count (cfh/get-parent-ids old-objects (first %))))
+       (reduce (fn [paths [old-id new-id]]
+                 (let [new-ids (set/map-invert (shape-paths new-objects (get new-objects new-id)))
+                       linked  (into {}
+                                     (keep (fn [[id path]]
+                                             (when-let [new-id (get new-ids path)]
+                                               [id (get new-paths new-id)])))
+                                     (shape-paths old-objects (get old-objects old-id)))
+                       taken   (set (vals linked))]
+                   (into (d/removem #(contains? taken (val %)) paths) linked)))
+               old-paths)))
 
 (defn- switch-paths
   "The paths that relate the shapes of `old-main`, a main found with its
    context, with those of the main of `new-component` of `new-ldata` (see
    `add-unique-path`): `[old-paths new-paths]`, by shape id."
   [libraries old-main new-ldata new-component]
-  (let [paths         (fn [objects root]
-                        (into {} (map (juxt :id :shape-path))
-                              (add-unique-path (reverse (cfh/get-children-with-self objects (:id root)))
-                                               objects (:id root))))
+  (let [old-objects   (:objects (:container (meta old-main)))
+        new-objects   (:objects (ctf/get-component-container new-ldata new-component))
         old-component (ctf/get-component libraries (:component-file old-main) (:component-id old-main)
                                          :include-deleted? true)
-        new-paths     (paths (:objects (ctf/get-component-container new-ldata new-component))
-                             (ctf/get-component-root new-ldata new-component))]
+        new-paths     (shape-paths new-objects (ctf/get-component-root new-ldata new-component))]
     [(when old-main
-       (link-properties (paths (:objects (:container (meta old-main))) old-main)
-                        new-paths old-component new-component))
+       (link-properties (shape-paths old-objects old-main) new-paths old-objects new-objects
+                        old-component new-component))
      new-paths]))
 
 (defn- move-to-root-first

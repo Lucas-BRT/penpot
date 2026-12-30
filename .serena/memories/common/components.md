@@ -33,9 +33,9 @@ Start at `app.common.types.component`, `app.common.types.container` and the comp
 
 ## Layer properties
 
-- A component row can carry `:layer-properties` (optional): named controls linked by `:shape-id` to a layer of its main (`:boolean`: whether it shows; `:text`: its letters, written with `txt/change-letters`, which keeps the styles). They hold no value: a copy changes its layer as any other override, so sync, reset and switch need nothing of their own. Code: `app.common.logic.component-properties` (`clcp`).
+- A component row can carry `:layer-properties` (optional): named controls linked by `:shape-id` to a layer of its main (`:boolean`: whether it shows; `:text`: its letters, written with `txt/change-letters`, which keeps the styles; `:instance`: a nested copy, whose own variants and properties the outer copy shows). They hold no value: a copy changes its layer as any other override, so sync, reset and switch need nothing of their own. Code: `app.common.logic.component-properties` (`clcp`).
 - A property whose layer left the main stays stored and `clcp/get-properties` skips it, so undoing the deletion brings it back. Read through that function, not the raw key.
-- A variant switch pairs the layers of the properties with the same name and type, whatever the names of the layers (`clv/switch-paths`). The letters written in a text property are kept even when the two variants say something different; other overrides carry only where both mains agree. Duplicating a main remaps `:shape-id` (`ctk/remap-layer-properties`).
+- A variant switch pairs the layers of the properties with the same name and type, whatever the names of the layers, and the layers under them by their path from there (`clv/switch-paths`). The letters written in a text property are kept even when the two variants say something different; other overrides carry only where both mains agree. Duplicating a main remaps `:shape-id` (`ctk/remap-layer-properties`).
 
 ## Referential integrity and repair
 

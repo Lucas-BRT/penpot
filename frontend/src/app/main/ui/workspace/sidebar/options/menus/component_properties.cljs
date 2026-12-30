@@ -99,7 +99,12 @@
         on-add-text
         (mf/use-fn
          (mf/deps shape-id shape-name)
-         #(st/emit! (dwcp/add-property shape-id :text shape-name)))]
+         #(st/emit! (dwcp/add-property shape-id :text shape-name)))
+
+        on-add-instance
+        (mf/use-fn
+         (mf/deps shape-id shape-name)
+         #(st/emit! (dwcp/add-property shape-id :instance shape-name)))]
 
     (when (some? component)
       [:div {:class (stl/css :layer-properties)}
@@ -127,7 +132,13 @@
                          :type "button"
                          :class (stl/css :add-property)
                          :on-click on-add-text}
-             (tr "workspace.options.component.properties.add-text")])])])))
+             (tr "workspace.options.component.properties.add-text")])
+          (when (and (clcp/can-link? :instance shape) (not (contains? types :instance)))
+            [:> button* {:variant "secondary"
+                         :type "button"
+                         :class (stl/css :add-property)
+                         :on-click on-add-instance}
+             (tr "workspace.options.component.properties.add-instance")])])])))
 
 (mf/defc text-field*
   "The letters of a text layer: Enter or leaving the field writes them, and
@@ -213,8 +224,9 @@
                                :label name}])]]))
 
 (mf/defc component-copy-properties*
-  "The layer properties of the selected copy."
-  [{:keys [shape-id libraries]}]
+  "The layer properties of the copy `shape-id`. `instance-component` renders
+   the nested copy of an `:instance` property."
+  [{:keys [shape-id libraries instance-component]}]
   (let [objects    (mf/deref refs/workspace-page-objects)
         page-id    (mf/deref refs/current-page-id)
         properties (mf/with-memo [objects libraries page-id shape-id]
@@ -225,6 +237,15 @@
       [:ul {:class (stl/css :properties)
             :aria-label (tr "workspace.options.component.properties")}
        (for [{:keys [property shape]} properties]
-         [:> copy-property* {:key (str (:id property) "-" (:id shape))
-                             :property property
-                             :shape shape}])])))
+         (if (= :instance (:type property))
+           [:li {:key (str (:id property) "-" (:id shape))}
+            [:div {:class (stl/css :exposed-instance)
+                   :role "group"
+                   :aria-label (:name property)}
+             [:span {:class (stl/css :exposed-instance-name) :title (:name property)}
+              (:name property)]
+             [:> instance-component {:shape shape
+                                     :libraries libraries}]]]
+           [:> copy-property* {:key (str (:id property) "-" (:id shape))
+                               :property property
+                               :shape shape}]))])))

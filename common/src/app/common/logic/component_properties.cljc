@@ -24,8 +24,9 @@
   "Whether a property of type `type` can be linked to the layer `shape`."
   [type shape]
   (case type
-    :boolean (some? shape)
-    :text    (cfh/text-shape? shape)
+    :boolean  (some? shape)
+    :text     (cfh/text-shape? shape)
+    :instance (and (ctk/instance-head? shape) (ctk/in-component-copy? shape))
     false))
 
 (defn get-layer-main
