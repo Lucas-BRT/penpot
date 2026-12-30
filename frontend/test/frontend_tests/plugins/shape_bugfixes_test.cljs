@@ -7,7 +7,9 @@
 (ns frontend-tests.plugins.shape-bugfixes-test
   (:require
    [app.common.data :as d]
+   [app.common.files.validate :as cfv]
    [app.common.test-helpers.components :as cthc]
+   [app.common.test-helpers.compositions :as ctho]
    [app.common.test-helpers.files :as cthf]
    [app.common.test-helpers.ids-map :as cthi]
    [app.common.test-helpers.shapes :as cths]
@@ -432,8 +434,15 @@
         child-id     (uuid/next)]
     {:container-id container-id
      :child-id     child-id
-     :objects      {container-id {:id container-id
+     :objects      {uuid/zero    {:id uuid/zero
                                   :type :frame
+                                  :parent-id uuid/zero
+                                  :frame-id uuid/zero
+                                  :shapes [container-id child-id]}
+                    container-id {:id container-id
+                                  :type :frame
+                                  :parent-id uuid/zero
+                                  :frame-id uuid/zero
                                   :is-variant-container true
                                   :shapes []}
                     child-id (merge {:id child-id
@@ -540,6 +549,84 @@
             (t/is (= 1 (count @errors)))
             (t/is (= variant-append-msg (last (first @errors))))
             (t/is (empty? @emitted))))))))
+
+;; ---------------------------------------------------------------------------
+;; Append / insert into a parent the interface would not choose
+;; ---------------------------------------------------------------------------
+
+(defn- append-result
+  "Runs `call` with the proxies of the shapes `parent` and `child` of `file`.
+  Returns the thrown message, whether the file changed, and its errors."
+  [file parent child call]
+  (let [store   (ths/setup-store file)
+        page-id (cthf/current-page-id file)
+        before  (get-in @store [:files (:id file) :data])]
+    (ptk/emit! store #(assoc-in % [:plugins :flags plugin-id :throw-validation-errors] true))
+    (mock/with-mocks*
+      {st/state store
+       st/emit! (mock/stub (fn [& events] (apply ptk/emit! store events)))}
+      (let [proxy #(shape/shape-proxy plugin-id (:id file) page-id (cthi/id %))
+            error (try (call (proxy parent) (proxy child)) nil
+                    (catch js/Error cause (ex-message cause)))
+            file' (get-in @store [:files (:id file)])]
+        {:error    error
+         :changed? (not= before (:data file'))
+         :codes    (into #{} (map :code) (cfv/validate-file file' {}))}))))
+
+(def ^:private append-calls
+  {"appendChild"      #(.appendChild ^js %1 %2)
+   "insertChild"      #(.insertChild ^js %1 0 %2)
+   "flex.appendChild" #(.appendChild ^js (.addFlexLayout ^js %1) %2)
+   "grid.appendChild" #(.appendChild ^js (.addGridLayout ^js %1) %2 1 1)})
+
+(t/deftest ^:async append-rejects-a-copy-inside-its-own-main
+  (let [file (-> (cthf/sample-file :file1)
+                 (ctho/add-simple-component-with-copy :c01 :main1 :main-child1 :copy1)
+                 (ctho/add-frame :board1)
+                 (cthc/instantiate-component :c01 :copy2 :parent-label :board1))]
+    (doseq [method ["appendChild" "insertChild"]
+            child  [:copy1 :board1]]
+      (let [result (await (append-result file :main1 child (get append-calls method)))]
+        (t/is (re-find #"cannot be inside itself" (str (:error result))) (str method " " child))
+        (t/is (false? (:changed? result)))
+        (t/is (empty? (:codes result)))))
+    (doseq [method ["flex.appendChild" "grid.appendChild"]]
+      (let [result (await (append-result file :main1 :copy1 (get append-calls method)))]
+        (t/is (re-find #"cannot be inside itself" (str (:error result))) method)
+        (t/is (empty? (:codes result)))))))
+
+(t/deftest ^:async append-rejects-a-copy-that-holds-the-main
+  (let [file   (ctho/add-nested-component-with-copy (cthf/sample-file :file1)
+                                                    :c01 :main1 :main-child1 :c02 :main2 :nested1 :copy2)
+        result (await (append-result file :main1 :copy2 (get append-calls "appendChild")))]
+    (t/is (re-find #"cannot be inside itself" (str (:error result))))
+    (t/is (false? (:changed? result)))
+    (t/is (empty? (:codes result)))))
+
+(t/deftest ^:async append-rejects-a-main-inside-another-main
+  (let [file   (-> (cthf/sample-file :file1)
+                   (ctho/add-simple-component :c01 :main1 :main-child1)
+                   (ctho/add-simple-component :c02 :main2 :main-child2))
+        result (await (append-result file :main1 :main2 (get append-calls "appendChild")))]
+    (t/is (re-find #"nor a main component inside another component" (str (:error result))))
+    (t/is (false? (:changed? result)))))
+
+(t/deftest ^:async append-rejects-a-shape-inside-its-own-child
+  (let [file   (-> (cthf/sample-file :file1)
+                   (ctho/add-frame :board1)
+                   (ctho/add-frame :board2 :parent-label :board1))
+        result (await (append-result file :board2 :board1 (get append-calls "appendChild")))]
+    (t/is (re-find #"cannot be inside itself" (str (:error result))))
+    (t/is (false? (:changed? result)))))
+
+(t/deftest ^:async append-accepts-a-copy-inside-another-main
+  (let [file   (-> (cthf/sample-file :file1)
+                   (ctho/add-simple-component :c01 :main1 :main-child1)
+                   (ctho/add-simple-component-with-copy :c02 :main2 :main-child2 :copy2))
+        result (await (append-result file :main1 :copy2 (get append-calls "appendChild")))]
+    (t/is (nil? (:error result)))
+    (t/is (true? (:changed? result)))
+    (t/is (empty? (:codes result)))))
 
 (t/deftest remove-rejects-the-page-root
   ;; `page.findShapes()` returns the page root, so a plugin that removes

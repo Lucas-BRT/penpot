@@ -361,6 +361,9 @@
           (u/non-main-into-variant-container? shape child)
           (u/not-valid plugin-id :appendChild "Only main instances can be added to a variant container")
 
+          (u/invalid-parent? objects shape child-shape)
+          (u/not-valid plugin-id :appendChild u/invalid-parent-message)
+
           :else
           (st/emit!
            (dwsh/relocate-shapes #{child-id} id index)

@@ -23,6 +23,7 @@
 - **plugin-types, plugin-runtime:** Setting `Token.name` also updates the shapes and the tokens that use the token, in one undo step. They used to keep the old name and lose the token.
 - **plugin-types, plugin-runtime:** Setting `Token.name` also renames the tokens with the same name in the other sets, which give the token its value when they are active. A set where the new name is taken keeps its token.
 - **plugin-types, plugin-runtime:** `LibraryComponent.instance()` rejects a component that is deleted or no longer exists. It used to fail with an internal error, or to return a shape that pointed at nothing.
+- **plugin-runtime:** `appendChild()` and `insertChild()` reject a move that would put a shape inside itself, a component inside itself (a copy inside its own main) or a main component inside another one. They used to do nothing without an error, and a main moved inside another one left an invalid file.
 
 ## 1.7.0 (2026-12-03)
 

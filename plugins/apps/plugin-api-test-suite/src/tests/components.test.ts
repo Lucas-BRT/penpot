@@ -149,6 +149,20 @@ describe('Component instances', () => {
     expect(errors.map((e) => e.code)).toEqual([]);
   });
 
+  test('appendChild and insertChild reject a copy inside its own main', (ctx) => {
+    const main = boardComponentMainWithChildren(ctx);
+    const copy = main.component()?.instance();
+    expect(copy).toBeDefined();
+    if (!copy) return;
+
+    ctx.board.appendChild(copy);
+    expect(() => main.appendChild(copy)).toThrow('cannot be inside itself');
+    expect(() => main.insertChild(0, copy)).toThrow('cannot be inside itself');
+    expect(main.children).toHaveLength(2);
+    const errors = ctx.penpot.currentFile?.validate() ?? [];
+    expect(errors.map((e) => e.code)).toEqual([]);
+  });
+
   test('setParentIndex rejects reordering children inside a component copy', (ctx) => {
     const main = boardComponentMainWithChildren(ctx);
     const copy = main.component()?.instance() as Board | undefined;

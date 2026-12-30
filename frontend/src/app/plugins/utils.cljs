@@ -9,6 +9,7 @@
   (:require
    [app.common.data :as d]
    [app.common.data.macros :as dm]
+   [app.common.files.changes :as cfc]
    [app.common.files.tokens :as cfo]
    [app.common.i18n :as i18n :refer [tr]]
    [app.common.schema :as sm]
@@ -735,3 +736,17 @@
   [parent child]
   (and (ctk/is-variant-container? parent)
        (not (is-main-component-proxy? child))))
+
+(def invalid-parent-message
+  "Cannot move the shape here: a shape or a component cannot be inside itself, nor a main component inside another component")
+
+(defn invalid-parent?
+  "True when `child` can not move into `parent`: the move itself refuses it,
+  or the interface would choose another parent, because the move would nest
+  a component inside itself or a main inside another component."
+  [objects parent child]
+  (let [parent-id (:id parent)]
+    (or (not (cfc/valid-move? objects parent-id (:id child)))
+        (not= parent-id
+              (first (ctn/find-valid-parent-and-frame-ids parent-id objects [child] false
+                                                          (dsh/lookup-libraries @st/state)))))))

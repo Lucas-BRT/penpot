@@ -10,6 +10,7 @@
    [app.common.files.changes-builder :as pcb]
    [app.common.files.validate :as cfv]
    [app.common.logic.shapes :as cls]
+   [app.common.test-helpers.components :as thc]
    [app.common.test-helpers.compositions :as tho]
    [app.common.test-helpers.files :as thf]
    [app.common.test-helpers.ids-map :as thi]
@@ -107,6 +108,23 @@
                     (tho/add-simple-component-with-copy :c03 :main3 :main-child3 :copy3))
         changes (relocate file (thi/id :copy3) #{(thi/id :m01)})]
     (t/is (empty? (:redo-changes changes)))))
+
+(t/deftest relocate-copy-into-its-own-main-builds-no-changes
+  (let [file (-> (thf/sample-file :file1)
+                 (tho/add-simple-component-with-copy :c01 :main1 :main-child1 :copy1)
+                 (tho/add-frame :board1)
+                 (thc/instantiate-component :c01 :copy2 :parent-label :board1))]
+    (doseq [[parent child] [[:main1 :copy1] [:main1 :board1]]]
+      (let [changes (relocate file (thi/id parent) #{(thi/id child)})]
+        (t/is (empty? (:redo-changes changes)))
+        (t/is (empty? (:undo-changes changes)))))))
+
+(t/deftest relocate-copy-into-a-main-that-it-holds-builds-no-changes
+  (let [file    (-> (thf/sample-file :file1)
+                    (tho/add-nested-component-with-copy :c01 :main1 :main-child1 :c02 :main2 :nested1 :copy2))
+        changes (relocate file (thi/id :main1) #{(thi/id :copy2)})]
+    (t/is (empty? (:redo-changes changes)))
+    (t/is (empty? (:undo-changes changes)))))
 
 (t/deftest relocate-keeps-only-the-valid-moves
   (let [file       (-> (thf/sample-file :file1)
