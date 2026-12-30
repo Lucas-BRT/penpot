@@ -661,7 +661,7 @@
 
 (mf/defc viewer*
   [{:keys [file-id share-id page-id] :as props}]
-  (mf/use-layout-effect (mf/deps) (fn [] rwv/release-viewer-renderer))
+  (mf/use-layout-effect (mf/deps) (fn [] rwv/close-viewer-renderer))
 
   (let [data     (mf/deref refs/viewer-data)
         pending? (and (some? data) (page-pending? data page-id))]

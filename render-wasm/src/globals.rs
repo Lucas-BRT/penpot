@@ -259,19 +259,61 @@ unsafe fn drop_global<T>(slot: *mut *mut T) {
     }
 }
 
+/// Drops the state of the page: all the globals but the GPU state.
+unsafe fn drop_page_globals() {
+    drop_global(std::ptr::addr_of_mut!(DESIGN_STATE));
+    drop_global(std::ptr::addr_of_mut!(TEXT_EDITOR_STATE));
+    drop_global(std::ptr::addr_of_mut!(UI_STATE));
+    drop_global(std::ptr::addr_of_mut!(RENDER_STATE));
+    drop_global(std::ptr::addr_of_mut!(RENDER_RESOURCES));
+}
+
+/// Leaves the renderer without a page, like `clean_up`, but keeps the GPU
+/// context with the shaders compiled for it, which take most of the time of
+/// `init`, for `resume_renderer`. Returns false, with nothing dropped, when
+/// there is no usable GPU context to keep.
+#[no_mangle]
+#[wasm_error]
+pub extern "C" fn park_renderer() -> Result<bool> {
+    if !has_render_state() || get_gpu_state().context.abandoned() {
+        return Ok(false);
+    }
+    unsafe { drop_page_globals() };
+    release_font_caches();
+    get_gpu_state().context.free_gpu_resources();
+    mem::free_bytes()?;
+    Ok(true)
+}
+
+/// Starts a page on the GPU context `park_renderer` kept. Everything else is
+/// as new as after `init`. Returns false when no renderer is parked.
+#[no_mangle]
+#[wasm_error]
+pub extern "C" fn resume_renderer(width: i32, height: i32) -> Result<bool> {
+    if has_render_state() || unsafe { GPU_STATE.is_null() } {
+        return Ok(false);
+    }
+    // The browser side may have used the context meanwhile.
+    get_gpu_state().context.reset(None);
+    resources_init();
+    render_init(width, height);
+    text_editor_init();
+    design_init();
+    ui_init();
+    Ok(true)
+}
+
 #[no_mangle]
 #[wasm_error]
 pub extern "C" fn clean_up() -> Result<()> {
     if has_render_state() {
         // Abandons the GL context, so the drops below issue no GL calls.
         get_render_state().prepare_context_loss_cleanup();
+    } else if unsafe { !GPU_STATE.is_null() } {
+        get_gpu_state().context.abandon();
     }
     unsafe {
-        drop_global(std::ptr::addr_of_mut!(DESIGN_STATE));
-        drop_global(std::ptr::addr_of_mut!(TEXT_EDITOR_STATE));
-        drop_global(std::ptr::addr_of_mut!(UI_STATE));
-        drop_global(std::ptr::addr_of_mut!(RENDER_STATE));
-        drop_global(std::ptr::addr_of_mut!(RENDER_RESOURCES));
+        drop_page_globals();
         drop_global(std::ptr::addr_of_mut!(GPU_STATE));
     }
     release_font_caches();

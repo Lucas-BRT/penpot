@@ -63,6 +63,7 @@
    [app.render-wasm.api.webgl :as webgl]
    [app.render-wasm.rulers-state :as rs]
    [app.util.debug :as dbg]
+   [app.util.dom :as dom]
    [app.util.i18n :refer [tr]]
    [app.util.text-editor :as ted]
    [app.util.theme :as theme]
@@ -164,6 +165,23 @@
                      :pointer-events "none"
                      :clip-path clip-path}}])))
 
+;; How long the renderer keeps its GPU context without a page, in ms: enough for
+;; the next page to load.
+(def ^:private parked-canvas-ttl 30000)
+
+(defn- mount-canvas!
+  "Puts in `host` the canvas for the renderer: the one the previous page left,
+  that keeps its GPU context, or a new one."
+  [^js host canvas-ref]
+  (let [canvas (or (wasm.api/parked-canvas js/HTMLCanvasElement)
+                   (doto (dom/create-element "canvas")
+                     (dom/set-attribute! "id" "render")
+                     (dom/set-attribute! "data-testid" "canvas-wasm-shapes")
+                     (dom/set-attribute! "style" "display:block;width:100%;height:100%")))]
+    (.replaceChildren host canvas)
+    (mf/set-ref-val! canvas-ref canvas)
+    canvas))
+
 (mf/defc viewport*
   [{:keys [selected wglobal layout file page palete-size]}]
   (let [;; When adding data from workspace-local revisit `app.main.ui.workspace` to check
@@ -256,6 +274,7 @@
          on-viewport-ref] (create-viewport-ref)
 
         canvas-ref        (mf/use-ref nil)
+        canvas-host-ref   (mf/use-ref nil)
         text-editor-ref   (mf/use-ref nil)
         last-vern-ref     (mf/use-ref nil)
 
@@ -468,7 +487,7 @@
     ;;       We think moving this out to a handler will make the render code
     ;;       harder to follow through.
     (with-wasm-effect [page-id]
-      (when-let [canvas (mf/ref-val canvas-ref)]
+      (when-let [host (mf/ref-val canvas-host-ref)]
         (let [timeout-id-ref   (volatile! nil)
               unmounted?       (volatile! false)
               failure-shown?   (volatile! false)
@@ -509,7 +528,7 @@
                 (when-not @unmounted?
                   (vreset! init-error nil)
                   (let [init? (try
-                                (wasm.api/init-canvas-context canvas)
+                                (wasm.api/init-canvas-context (mount-canvas! host canvas-ref))
                                 (catch :default e
                                   (js/console.error "Error initializing canvas context:" e)
                                   (vreset! init-error (ex-message e))
@@ -534,7 +553,7 @@
             (vreset! unmounted? true)
             (when-let [timeout-id @timeout-id-ref]
               (js/clearTimeout timeout-id))
-            (wasm.api/clear-canvas)))))
+            (wasm.api/park-canvas parked-canvas-ttl)))))
 
     (with-wasm-effect [show-text-editor? workspace-editor-state edition @canvas-init? @initialized? text-overflow max-lines]
       (let [active-editor-state (get workspace-editor-state edition)]
@@ -772,13 +791,12 @@
         [:> pixel-overlay/pixel-overlay-wasm* {:viewport-ref viewport-ref
                                                :canvas-ref canvas-ref}])]
 
-     [:canvas {:id "render"
-               :data-testid "canvas-wasm-shapes"
-               :ref canvas-ref
-               :class (stl/css :render-shapes)
-               :key (dm/str "render" page-id)
-               :style {:background-color background
-                       :pointer-events "none"}}]
+     ;; Holds the canvas of the renderer (see `mount-canvas!`), that outlives
+     ;; this element.
+     [:div {:ref canvas-host-ref
+            :class (stl/css :render-shapes)
+            :style {:background-color background
+                    :pointer-events "none"}}]
 
      ;; Show the transition image when switching pages or recovering from WebGL context loss.
      (when (and (or page-transition? context-loss-overlay?)

@@ -31,7 +31,7 @@
                        (when (nil? wasm/canvas)
                          (set! wasm/canvas canvas)
                          true)))
-          wasm.api/clear-canvas
+          wasm.api/park-canvas
           (mock/stub (fn []
                        (set! wasm/canvas nil)
                        true))}

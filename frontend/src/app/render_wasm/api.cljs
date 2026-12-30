@@ -898,6 +898,10 @@
   nil)
 
 
+;; Ids of the image textures created here. The renderer only borrows them, so
+;; they are deleted here when it leaves the page but keeps its GPU context.
+(defonce ^:private image-texture-ids #js [])
+
 (defn- get-texture-id-for-gl-object
   "Registers a WebGL texture with Emscripten's GL object system and returns its ID"
   [texture]
@@ -905,7 +909,16 @@
         textures (.-textures ^js gl-obj)
         new-id (.getNewId ^js gl-obj textures)]
     (aset textures new-id texture)
+    (.push ^js image-texture-ids new-id)
     new-id))
+
+(defn- delete-image-textures!
+  [^js context]
+  (let [textures (some-> wasm/internal-module (unchecked-get "GL") (unchecked-get "textures"))]
+    (doseq [id image-texture-ids]
+      (when-let [texture (some-> textures (aget id))]
+        (.deleteTexture context texture)
+        (aset textures id nil)))))
 
 (defn- svg-blob?
   [^js blob]
@@ -2531,11 +2544,43 @@
 (defonce ^:private webgl-context-restored-listener
   (fn [event] (on-webgl-context-restored event)))
 
+;; Renderer without a page: `{:canvas :context :handle}` of a canvas whose GPU
+;; context, with the shaders compiled for it, is kept for the next page or
+;; viewer job that takes the canvas (see `park-canvas`).
+(defonce ^:private parked (atom nil))
+(defonce ^:private parked-timeout (atom nil))
+
+(defn- take-parked
+  "The parked renderer, that is no longer parked."
+  []
+  (some-> @parked-timeout js/clearTimeout)
+  (reset! parked-timeout nil)
+  (first (reset-vals! parked nil)))
+
+(defn release-parked-canvas
+  "Releases the parked renderer, if there is one, with its context."
+  []
+  (when-let [{:keys [context handle]} (take-parked)]
+    (webgl/release-context! wasm/internal-module context handle)))
+
+(defn parked-canvas
+  "The canvas of the parked renderer when it is of the given class and its
+  context can still be used. `init-canvas-context` on it resumes the renderer."
+  [canvas-class]
+  (when-let [{:keys [canvas ^js context]} @parked]
+    (when (and (instance? canvas-class canvas)
+               (not (.isContextLost context)))
+      canvas)))
+
 (defn init-canvas-context
   [canvas]
   (if-not (wasm/module-ready?)
     false
-    (let [flags      (debug-flags)
+    (let [resumed    (if (identical? canvas (:canvas @parked))
+                       (take-parked)
+                       ;; The module has one renderer.
+                       (release-parked-canvas))
+          flags      (debug-flags)
           context-id (if (dbg/enabled? :wasm-gl-context-init-error) "fail" "webgl2")
           browser    (sr/translate-browser cf/browser)
           dpr        (get-dpr)
@@ -2555,7 +2600,8 @@
                                                  :dpr        dpr
                                                  :flags      flags
                                                  :browser    browser
-                                                 :params     params})
+                                                 :params     params
+                                                 :parked     resumed})
           context-init? (some? result)
           can-listen? (fn? (.-addEventListener ^js canvas))]
       (when result
@@ -2588,12 +2634,14 @@
 
 (defn clear-canvas
   "Releases the renderer and attempts to dispose of its browser context.
+  With `park?`, the context is kept when it can be (see `park-canvas`).
   Returns false when renderer cleanup fails."
   ([]
    (clear-canvas {}))
-  ([{:keys [lose-browser-context?]
+  ([{:keys [lose-browser-context? park?]
      :or {lose-browser-context? true}}]
    (let [cleared? (volatile! true)
+         parked?  (volatile! false)
          attempt  #(try
                      (%)
                      (catch :default cause
@@ -2620,13 +2668,25 @@
 
      (attempt text-editor/clear-cached-contents)
 
-     (attempt
-      (fn []
-        (when (wasm/module-ready?)
-          (h/call wasm/internal-module "_clean_up"))))
+     (when (and park? @cleared? (not @wasm/context-lost?) (some? wasm/gl-context-handle))
+       (attempt
+        (fn []
+          (when (= 1 (h/call wasm/internal-module "_park_renderer"))
+            (delete-image-textures! wasm/gl-context)
+            (vreset! parked? true)
+            (reset! parked {:canvas  wasm/canvas
+                            :context wasm/gl-context
+                            :handle  wasm/gl-context-handle})))))
+     (set! (.-length ^js image-texture-ids) 0)
+
+     (when-not @parked?
+       (attempt
+        (fn []
+          (when (wasm/module-ready?)
+            (h/call wasm/internal-module "_clean_up")))))
 
      ;; Browsers limit the number of active WebGL contexts.
-     (when-let [handle wasm/gl-context-handle]
+     (when-let [handle (when-not @parked? wasm/gl-context-handle)]
        (try
          ;; For hard teardown we can explicitly lose browser context.
          ;; For reload->reinit flows we skip this because immediate context
@@ -2644,6 +2704,18 @@
      (attempt wasm-gesture/reset-after-wasm-reload!)
      (wasm/reset-context-state!)
      @cleared?)))
+
+(defn park-canvas
+  "Releases the page the renderer has, like `clear-canvas`, but keeps its GPU
+  context for the next one: compiling the shaders again takes most of the time
+  of a page switch. It is released after `ttl` ms, if given, when nothing takes
+  it, or when another canvas needs the renderer."
+  ([] (park-canvas nil))
+  ([ttl]
+   (let [cleared? (clear-canvas {:park? true})]
+     (when (and (some? ttl) (some? @parked))
+       (reset! parked-timeout (js/setTimeout release-parked-canvas ttl)))
+     cleared?)))
 
 (defn reload-renderer!
   [{:keys [canvas

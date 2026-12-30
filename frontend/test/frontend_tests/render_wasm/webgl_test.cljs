@@ -25,7 +25,13 @@
         lose    (fn [] (swap! calls conj [:lose]) nil)
         context #js {:getExtension (fn [name]
                                      (when (= name "WEBGL_lose_context")
-                                       #js {:loseContext lose}))}
+                                       #js {:loseContext lose}))
+                     :isContextLost (constantly false)
+                     :bindFramebuffer (fn [_ _] nil)
+                     :disable (fn [_] nil)
+                     :colorMask (fn [_ _ _ _] nil)
+                     :clearColor (fn [_ _ _ _] nil)
+                     :clear (fn [_] (swap! calls conj [:blank]) nil)}
         gl      #js {:registerContext (fn [_ _]
                                         (swap! calls conj [:register])
                                         (when register-throws?
@@ -34,7 +40,8 @@
                      :makeContextCurrent (fn [_] nil)
                      :deleteContext (fn [handle]
                                       (swap! calls conj [:delete handle])
-                                      nil)}
+                                      nil)
+                     :textures #js []}
         thrower (fn [name]
                   (fn [& _]
                     (when (= name throw-in)
@@ -45,8 +52,15 @@
                      :_init (fn [_ _]
                               ((thrower :_init))
                               init-result)
+                     :_resume_renderer (fn [_ _]
+                                         (swap! calls conj [:resume])
+                                         init-result)
+                     :_park_renderer (fn []
+                                       (swap! calls conj [:park])
+                                       (if (= :_park_renderer throw-in) 0 1))
                      :_set_render_options (thrower :_set_render_options)
                      :_set_browser (thrower :_set_browser)
+                     :_free_gpu_resources (fn [] nil)
                      :_clean_up (fn [& _] (swap! calls conj [:clean]) nil)}
         canvas  #js {:getContext (fn [_ _] (when-not nil-context? context))}]
     {:calls calls :canvas canvas :context context :module module}))
@@ -130,3 +144,50 @@
           "no handle exists to delete")
     (t/is (= 1 (effect-count @calls :lose))
           "the browser context is still released")))
+
+(t/deftest parked-renderer-resumes-on-its-context
+  (let [{:keys [canvas context module calls]} (fake-env {:busy? true})
+        parked {:canvas canvas :context context :handle 7}
+        result (webgl/init-context canvas (assoc (init-opts module) :parked parked))]
+    (t/is (= {:context context :handle 7} result))
+    (t/is (= [[:blank] [:resume]] @calls)
+          "the context is blanked and used again, and no other is registered")))
+
+(t/deftest parked-renderer-that-declines-is-released
+  (let [{:keys [canvas context module calls]} (fake-env {:busy? true :init-result 0})
+        parked {:canvas canvas :context context :handle 7}]
+    (t/is (nil? (webgl/init-context canvas (assoc (init-opts module) :parked parked))))
+    (t/is (= #{[:blank] [:resume] [:clean] [:lose] [:delete 7]} (set @calls)))))
+
+(defn- with-renderer
+  "Runs `f` with the renderer of `env` in use."
+  [{:keys [canvas context module]} f]
+  (aset canvas "removeEventListener" (fn [_ _] nil))
+  (with-redefs [wasm/internal-module      module
+                wasm/context-initialized? true
+                wasm/canvas               canvas
+                wasm/gl-context           context
+                wasm/gl-context-handle    7]
+    (f)))
+
+(t/deftest parked-canvas-keeps-its-context-until-released
+  (let [{:keys [canvas calls] :as env} (fake-env {})]
+    (with-renderer env
+      (fn []
+        (t/is (true? (wasm.api/park-canvas)))
+        (t/is (nil? wasm/canvas) "no page uses the renderer")
+        (t/is (= [[:park]] @calls) "the context is neither lost nor deleted")
+        (t/is (identical? canvas (wasm.api/parked-canvas js/Object)))
+        (wasm.api/release-parked-canvas)
+        (t/is (= [[:park] [:clean] [:lose] [:delete 7]] @calls))
+        (t/is (nil? (wasm.api/parked-canvas js/Object)))
+        (wasm.api/release-parked-canvas)
+        (t/is (= 4 (count @calls)) "it is released once")))))
+
+(t/deftest renderer-that-can-not-park-is-released
+  (let [{:keys [calls] :as env} (fake-env {:throw-in :_park_renderer})]
+    (with-renderer env
+      (fn []
+        (t/is (true? (wasm.api/park-canvas)))
+        (t/is (= #{[:park] [:clean] [:lose] [:delete 7]} (set @calls)))
+        (t/is (nil? (wasm.api/parked-canvas js/Object)))))))

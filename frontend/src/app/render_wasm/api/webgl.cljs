@@ -95,6 +95,15 @@
        (fn? (unchecked-get module "_has_renderer_state"))
        (= 1 (h/call module "_has_renderer_state"))))
 
+(defn- clear-drawing-buffer!
+  "Blanks what the context of a parked renderer last presented."
+  [^js context]
+  (.bindFramebuffer context (.-FRAMEBUFFER context) nil)
+  (.disable context (.-SCISSOR_TEST context))
+  (.colorMask context true true true true)
+  (.clearColor context 0 0 0 0)
+  (.clear context (.-COLOR_BUFFER_BIT context)))
+
 (defn init-context
   "Create a WebGL2 context on `canvas` and run the WASM renderer init sequence.
 
@@ -108,6 +117,9 @@
     (or `\"fail\"` to force the debug failure path).
   - `css-width` and `css-height` are CSS pixel sizes already probed and clamped
     to at least 1.
+  - `parked` is the result of an earlier `init-context` on the same `canvas`
+    whose renderer was parked (`_park_renderer`): it is resumed on the same
+    context, with the shaders it had compiled, instead of creating one.
   - `params` maps tunable keywords to values (which pass to `_set_*` unchecked):
       - `:antialias_threshold`
       - `:viewport_interest_area_threshold`
@@ -119,22 +131,31 @@
   when the module owns a renderer or WebGL is unavailable.
   On failure, releases acquired resources before rethrowing. On success,
   ownership transfers to the caller."
-  [canvas {:keys [module context-id css-width css-height dpr flags browser params]}]
+  [canvas {:keys [module context-id css-width css-height dpr flags browser params parked]}]
   (let [gl      (unchecked-get module "GL")
-        context (when-not (renderer-busy? module)
-                  (.getContext ^js canvas context-id default-context-options))]
+        context (cond
+                  (some? parked)               (:context parked)
+                  (not (renderer-busy? module)) (.getContext ^js canvas context-id default-context-options))]
     (when-not (nil? context)
-      (let [handle (volatile! nil)]
+      (let [handle (volatile! (:handle parked))]
         (try
-          (vreset! handle (.registerContext ^js gl context #js {"majorVersion" 2}))
+          (if (some? parked)
+            (clear-drawing-buffer! context)
+            (vreset! handle (.registerContext ^js gl context #js {"majorVersion" 2})))
           (.makeContextCurrent ^js gl @handle)
 
           ;; Force the WEBGL_debug_renderer_info extension as emscripten does not enable it
           (.getExtension context "WEBGL_debug_renderer_info")
 
-          (if (= 0 (h/call module "_init" css-width css-height))
+          (if (= 0 (if (some? parked)
+                     (h/call module "_resume_renderer" css-width css-height)
+                     (h/call module "_init" css-width css-height)))
             (do
-              (release-browser-context module context @handle)
+              ;; A renderer that declines `_init` belongs to another canvas; a
+              ;; parked one is of this canvas and goes with it.
+              (if (some? parked)
+                (release-context! module context @handle)
+                (release-browser-context module context @handle))
               nil)
             (do
               (h/call module "_set_render_options" flags dpr)

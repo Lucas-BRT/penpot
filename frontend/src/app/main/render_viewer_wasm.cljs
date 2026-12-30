@@ -39,9 +39,15 @@
     (try
       (when (and (some? os-canvas) (identical? os-canvas wasm/canvas))
         (reset! wasm/disable-request-render? false)
-        (wasm.api/clear-canvas))
+        (wasm.api/park-canvas))
       (finally
         (when cancel (cancel))))))
+
+(defn close-viewer-renderer
+  "Releases the renderer of the viewer with its GPU context."
+  []
+  (release-viewer-renderer)
+  (wasm.api/release-parked-canvas))
 
 (defn release-viewer-viewport
   "Releases the renderer for the onscreen viewer."
@@ -53,7 +59,11 @@
   [width height]
   (release-viewer-renderer)
   (when (nil? wasm/canvas)
-    (let [canvas (js/OffscreenCanvas. width height)]
+    (let [canvas (or (when-let [canvas (wasm.api/parked-canvas js/OffscreenCanvas)]
+                       (set! (.-width ^js canvas) width)
+                       (set! (.-height ^js canvas) height)
+                       canvas)
+                     (js/OffscreenCanvas. width height))]
       (try
         (when (wasm.api/init-canvas-context canvas)
           (reset! viewer-snapshot {:os-canvas canvas})
