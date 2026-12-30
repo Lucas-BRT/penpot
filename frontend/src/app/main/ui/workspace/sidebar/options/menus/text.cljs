@@ -160,11 +160,12 @@
     (st/emit! (dwu/start-undo-transaction uid))
     (st/emit! (dwsh/update-shapes ids update-fn))
 
-    (when (features/active-feature? @st/state "render-wasm/v1")
-      (st/emit! (dwwt/resize-wasm-text-all ids)
-                (ptk/data-event :layout/update {:ids ids})))
-    ;; We asynchronously commit so every sychronous event is resolved first and inside the transaction
-    (ts/schedule #(st/emit! (dwu/commit-undo-transaction uid)))))
+    (if (features/active-feature? @st/state "render-wasm/v1")
+      ;; The renderer measures the texts later, and closes the transaction then
+      (st/emit! (dwwt/resize-wasm-text-all ids {:undo-id uid})
+                (ptk/data-event :layout/update {:ids ids}))
+      ;; We asynchronously commit so every sychronous event is resolved first and inside the transaction
+      (ts/schedule #(st/emit! (dwu/commit-undo-transaction uid))))))
 
 (mf/defc grow-options*
   [{:keys [ids values on-blur]}]
