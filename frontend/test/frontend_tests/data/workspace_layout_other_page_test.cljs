@@ -137,6 +137,27 @@
         (rx/dispose! sub)
         (rx/dispose! store)))))
 
+(t/deftest ^:async layout-update-runs-on-the-page-it-was-raised-in-after-another-opens
+  (let [file    (cthf/switch-to-page (setup-file) :page-b)
+        store   (ths/setup-store file {:renderer :svg})
+        width   #(thp/shape-attr store (:id file) (cthi/id :page-b) (cthi/id :child) :width)]
+    (try
+      (await
+       (mock/with-mocks*
+         {st/state store
+          mw/ask! (mock/stub (fn [_] (rx/empty)))}
+         (ptk/emit! store
+                    (dwsl/initialize-shape-layout)
+                    (ptk/data-event :layout/update {:ids [(cthi/id :board)]})
+                    #(assoc % :current-page-id (cthi/id :page-a)))
+         (t/is (= 100 (width)))
+         (await (async/wait-for-store store #(= 400 (width)) "the board is laid out in its page"))
+         (await (async/wait-for #(not (wrf/layout-worker-pending?)) "the layout task finishes"))
+         (t/is (= 400 (width)))))
+      (finally
+        (ptk/emit! store (dwsl/finalize-shape-layout))
+        (rx/dispose! store)))))
+
 (t/deftest layout-update-on-another-page-svg-resizes-fill-children
   (t/async
     done

@@ -164,6 +164,23 @@
             nil
             redo)))
 
+(defn- stray-updates
+  "The `:layout/update` payloads for the boards of `updates` that are not in
+  the page `page-id`, each with its own page. An update without a page is of
+  the page open when it was raised, and another one may open before it runs."
+  [state file-id page-id updates]
+  (let [pages (-> (dsh/lookup-file-data state file-id) :pages-index (dissoc page-id))
+        here  (dsh/lookup-page-objects state file-id page-id)]
+    (for [update            updates
+          :let              [ids (into [] (remove #(or (uuid/zero? %) (contains? here %))) (:ids update))]
+          :when             (seq ids)
+          [page-id page]    pages
+          :let              [ids (filterv #(contains? (:objects page) %) ids)]
+          :when             (seq ids)]
+      (-> update
+          (dissoc ::reflow-task)
+          (assoc :page-id page-id :ids ids)))))
+
 ;; Never call this directly but through the data-event `:layout/update`
 ;; Otherwise a lot of cycle dependencies could be generated
 (defn- update-layout-positions
@@ -177,6 +194,8 @@
             updates      (when (some? updates)
                            (filter #(dch/restore-allows-commit? state file-id (::dch/derived-from %))
                                    updates))
+            strays       (when (nil? (:page-id params))
+                           (stray-updates state file-id page-id updates))
             derived-from (::dch/derived-from (first updates))
             undo-origin  (::dch/undo-origin (first updates))
             ids          (cond
@@ -268,7 +287,9 @@
               (dwsh/wait-buffer-commit stream)
               (rx/empty))]
 
-        (cond->> (rx/concat update-positions-stream drain-stream)
+        (cond->> (rx/concat (rx/from (map #(ptk/data-event :layout/update %) strays))
+                            update-positions-stream
+                            drain-stream)
           (d/not-empty? reflow-tasks)
           (rx/finalize #(wrf/finish-tasks! reflow-tasks)))))))
 
