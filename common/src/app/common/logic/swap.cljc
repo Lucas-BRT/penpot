@@ -546,7 +546,7 @@
     (merge (select-keys shape [:constraints-h :constraints-v :fixed-scroll]))))
 
 (defn generate-new-shape-for-swap
-  [changes shape file page libraries id-new-component index target-cell keep-props-values]
+  [changes shape file page libraries id-new-component index target-cell keep-props-values child-ids]
   (let [objects      (:objects page)
         position     (gpt/point (:x shape) (:y shape))
         changes      (-> changes
@@ -571,7 +571,7 @@
                                             {(:id shape) (:id shape)} ;; keep the id of the original shape
                                             ;; in its place, so the grid reorder keeps the
                                             ;; index of the children without a cell
-                                            {:force-frame? true :index index :skip-validation? true})
+                                            {:force-frame? true :index index :child-ids child-ids :skip-validation? true})
 
         changes
         (cond-> changes
@@ -629,9 +629,11 @@
 (defn generate-component-swap
   "Replace the copy head `shape` with a copy of `id-new-component`. With
    `ignore-swapped?`, a set of the swapped shapes of its subtree that the
-   caller keeps (or true for all of them), those are not deleted with it."
+   caller keeps (or true for all of them), those are not deleted with it.
+   `child-ids` gives the id of the children of the new copy that keep the one
+   of an old child, by the id of their shape in the new component."
   [changes objects shape file page libraries id-new-component
-   index target-cell keep-props-values ignore-swapped?]
+   index target-cell keep-props-values ignore-swapped? & {:keys [child-ids]}]
   (let [;; When we keep the touched properties, we can't delete the
         ;; swapped children we keep
         ignore-swapped-fn
@@ -649,7 +651,7 @@
              {:allow-altering-copies true :ignore-children-fn ignore-swapped-fn :ignore-mask true :ignore-flows-for #{(:id shape)}}))
         [new-shape changes]
         (-> changes
-            (generate-new-shape-for-swap shape file page libraries id-new-component index target-cell keep-props-values))
+            (generate-new-shape-for-swap shape file page libraries id-new-component index target-cell keep-props-values child-ids))
         ;; A switch carries overrides before taking untouched constraints.
         changes (cond-> changes
                   (not ignore-swapped?)

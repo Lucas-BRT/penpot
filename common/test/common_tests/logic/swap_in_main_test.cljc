@@ -7,15 +7,18 @@
 (ns common-tests.logic.swap-in-main-test
   (:require
    [app.common.files.changes-builder :as pcb]
+   [app.common.files.helpers :as cfh]
    [app.common.files.validate :as cfv]
    [app.common.logic.libraries :as cll]
    [app.common.logic.swap :as clsw]
+   [app.common.logic.variants :as clv]
    [app.common.test-helpers.components :as thc]
    [app.common.test-helpers.compositions :as tho]
    [app.common.test-helpers.files :as thf]
    [app.common.test-helpers.ids-map :as thi]
    [app.common.test-helpers.shapes :as ths]
    [app.common.types.component :as ctk]
+   [app.common.types.text :as txt]
    [clojure.test :as t]))
 
 (t/use-fixtures :each thi/test-fixture)
@@ -199,3 +202,146 @@
     (t/is (= original (nested-component file'' :nested-a)))
     (t/is (= original (nested-component file'' :copy-x-nested-a)))
     (t/is (= original (nested-component file'' :copy-x-2-nested-a :page-label :page-2)))))
+
+;; Switching the variant of a nested copy inside a main: the copies of that
+;; main keep what they changed in the layers both variants have.
+
+(defn- add-variant
+  "A variant `component-label` with a label, a box, a copy of the icon A and
+   an own layer, named `own-name`."
+  [file component-label root-label value label-color own-name]
+  (-> file
+      (ths/add-sample-shape root-label {:type :frame :name "Badge" :parent-label :variants
+                                        :variant-id (thi/id :variants) :variant-name value
+                                        :x 1000 :y (if (= value "A") 1000 1200) :width 100 :height 100})
+      (ths/add-sample-shape (thi/new-id! :any) {:type :text :name "Label" :parent-label root-label
+                                                :content (txt/change-text nil "Ok")
+                                                :fills (ths/sample-fills-color :fill-color label-color)})
+      (ths/add-sample-shape (thi/new-id! :any) {:type :rect :name "Box" :parent-label root-label
+                                                :width (if (= value "A") 10 30) :height 10
+                                                :fills (ths/sample-fills-color :fill-color label-color)})
+      (ths/add-sample-shape (thi/new-id! :any) {:type :rect :name own-name :parent-label root-label})
+      (thc/instantiate-component :icon-a (thi/new-id! :any) :parent-label root-label)
+      (thc/make-component component-label root-label)
+      (thc/update-component component-label {:variant-id (thi/id :variants)
+                                             :variant-properties [{:name "Kind" :value value}]})))
+
+(defn- layer
+  "The layer called `layer-name` under the shape `label`."
+  [file label layer-name]
+  (->> (cfh/get-children (:objects (thf/current-page file)) (thi/id label))
+       (filter #(= layer-name (:name %)))
+       (first)))
+
+(defn- change-layer
+  [file label layer-name f]
+  (thi/set-id! :changed-layer (:id (layer file label layer-name)))
+  (tho/change-shape file :changed-layer f))
+
+(defn- setup-variants
+  "Component Card holds a Badge in its variant A; :copy is a copy of Card."
+  []
+  (-> (thf/sample-file :file1)
+      (tho/add-simple-component :icon-a :icon-a-root :icon-a-child :root-params {:name "Icon"})
+      (tho/add-simple-component :icon-b :icon-b-root :icon-b-child :root-params {:name "Other icon"})
+      (ths/add-sample-shape :variants {:type :frame :name "Badge" :is-variant-container true :x 1000 :y 1000 :width 100 :height 300})
+      (add-variant :badge-a :badge-a-root "A" "#111111" "Only A")
+      (add-variant :badge-b :badge-b-root "B" "#222222" "Only B")
+      (tho/add-frame :card-root :name "Card")
+      (thc/instantiate-component :badge-a :badge :parent-label :card-root)
+      (thc/make-component :card :card-root)
+      (thc/instantiate-component :card :copy)))
+
+(defn- switch-changes
+  [file shape-label component-label]
+  (let [page            (thf/current-page file)
+        [_ changes _] (clv/generate-component-swap-in-place (pcb/empty-changes nil (:id page)) page
+                                                            {(:id file) file} (:data file)
+                                                            (ths/get-shape file shape-label)
+                                                            (thi/id component-label) true)]
+    (propagate file changes)))
+
+(defn- switch
+  "Switches `shape-label` and syncs its copies. Checks that the file is
+   valid, that syncing again changes nothing and that the undo restores it."
+  [file shape-label component-label]
+  (let [changes (switch-changes file shape-label component-label)
+        file'   (thf/apply-changes file changes)
+        again   (cll/generate-sync-file-changes (pcb/empty-changes) nil :components (:id file) (thi/id :card)
+                                                (:id file) {(:id file) file'} (:id file))]
+    (t/is (nil? (cfv/validate-file file' {(:id file') file'})))
+    (t/is (= (get-in file' [:data :pages-index])
+             (get-in (thf/apply-changes file' again) [:data :pages-index])))
+    (t/is (= (get-in file [:data :pages-index])
+             (get-in (thf/apply-undo-changes file' changes) [:data :pages-index])))
+    file'))
+
+(defn- fill-color [shape] (-> shape :fills first :fill-color))
+(defn- red [shape] (assoc shape :fills (ths/sample-fills-color :fill-color "#ff0000")))
+
+(t/deftest switch-in-main-keeps-the-overrides-of-the-copies
+  (let [file  (-> (setup-variants)
+                  (change-layer :copy "Label" #(update % :content txt/change-text "Save"))
+                  (change-layer :copy "Box" red))
+        file' (switch file :badge :badge-b)]
+    (t/is (= "Save" (txt/content->text (:content (layer file' :copy "Label")))))
+    (t/is (= (:id (layer file :copy "Label")) (:id (layer file' :copy "Label"))))
+    (t/is (= "#ff0000" (fill-color (layer file' :copy "Box"))))
+    ;; what the copy did not change comes from the new variant
+    (t/is (= 30 (:width (layer file' :copy "Box"))))
+    (t/is (nil? (layer file' :copy "Only A")))
+    (t/is (some? (layer file' :copy "Only B")))))
+
+(t/deftest switch-in-main-changes-the-copies-without-overrides
+  (let [file' (switch (setup-variants) :badge :badge-b)]
+    (t/is (= "#222222" (fill-color (layer file' :badge "Box"))))
+    (t/is (= "#222222" (fill-color (layer file' :copy "Box"))))
+    (t/is (= 30 (:width (layer file' :copy "Box"))))))
+
+(t/deftest switch-in-main-keeps-the-swaps-of-the-copies
+  (let [file  (setup-variants)
+        _     (thi/set-id! :copy-icon (:id (layer file :copy "Icon")))
+        file  (tho/swap-component-in-shape file :copy-icon :icon-b :new-shape-label :copy-icon-b)
+        file' (switch file :badge :badge-b)]
+    (t/is (= (thi/id :icon-b) (:component-id (ths/get-shape file' :copy-icon-b))))
+    (t/is (= (:id (layer file' :badge "Icon")) (:shape-ref (ths/get-shape file' :copy-icon-b))))))
+
+(t/deftest switch-in-main-with-a-swap-of-the-main
+  (let [file  (-> (setup-variants)
+                  (change-layer :copy "Box" red))
+        _     (thi/set-id! :main-icon (:id (layer file :badge "Icon")))
+        file  (tho/swap-component-in-shape file :main-icon :icon-b :new-shape-label :main-icon-b)
+        file' (switch file :badge :badge-b)]
+    (t/is (= (thi/id :icon-b) (:component-id (ths/get-shape file' :main-icon-b))))
+    (t/is (= (thi/id :icon-b) (:component-id (layer file' :copy "Other icon"))))
+    (t/is (= "#ff0000" (fill-color (layer file' :copy "Box"))))))
+
+(t/deftest switch-in-main-and-back-keeps-the-overrides-of-the-copies
+  (let [file' (-> (setup-variants)
+                  (change-layer :copy "Label" #(update % :content txt/change-text "Save"))
+                  (switch :badge :badge-b)
+                  (switch :badge :badge-a))]
+    (t/is (= "Save" (txt/content->text (:content (layer file' :copy "Label")))))
+    (t/is (some? (layer file' :copy "Only A")))))
+
+(defn- setup-nested
+  "Component Page holds a copy of Card (:page-card); :page-copy is a copy of
+   Page, with its own letters."
+  []
+  (-> (setup-variants)
+      (tho/add-frame :page-root :name "Page")
+      (thc/instantiate-component :card :page-card :parent-label :page-root :children-labels [:page-badge])
+      (thc/make-component :page :page-root)
+      (thc/instantiate-component :page :page-copy)
+      (change-layer :page-copy "Label" #(update % :content txt/change-text "Save"))))
+
+(t/deftest switch-in-main-keeps-the-overrides-of-the-copies-that-nest-it
+  (let [file' (switch (setup-nested) :badge :badge-b)]
+    (t/is (= "Save" (txt/content->text (:content (layer file' :page-copy "Label")))))
+    (t/is (= "#222222" (fill-color (layer file' :page-copy "Box"))))))
+
+(t/deftest switch-in-a-copy-inside-a-main-keeps-the-overrides-of-its-copies
+  (let [file' (switch (setup-nested) :page-badge :badge-b)]
+    (t/is (= "Save" (txt/content->text (:content (layer file' :page-copy "Label")))))
+    (t/is (= "#222222" (fill-color (layer file' :page-copy "Box"))))
+    (t/is (= "#111111" (fill-color (layer file' :copy "Box"))))))

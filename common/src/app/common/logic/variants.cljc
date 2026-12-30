@@ -865,6 +865,40 @@
                 (map :id))
           (rest (cfh/get-children-with-self objects (:id shape))))))
 
+(defn- kept-child-ids
+  "The ids that the children of the copy head `shape` pass on to those of the
+   copy of the component `component-id` of `ldata` a switch puts in its place,
+   by the id of their shape in that component: the ones with the same type,
+   name and ancestor kinds. The copies of a main refer to the shapes of the
+   copies it holds, so a new id would take their overrides away. The children
+   of a swapped head belong to another component."
+  [page libraries ldata shape component-id]
+  (let [objects       (:objects page)
+        container     (ctn/make-container page :page)
+        base-ref      (ctf/find-remote-shape container libraries shape {:with-context? true})
+        with-paths    (fn [objects root]
+                        (add-unique-path (reverse (cfh/get-children-with-self objects (:id root)))
+                                         objects (:id root)))
+        ref-paths     (when base-ref
+                        (into {} (map (juxt :id :shape-path))
+                              (with-paths (:objects (:container (meta base-ref))) base-ref)))
+        component     (ctkl/get-component ldata component-id)
+        main          (ctf/get-component-root ldata component)
+        main-objects  (:objects (ctf/get-component-container ldata component))
+        new-children  (into {} (map (juxt :shape-path identity)) (with-paths main-objects main))
+        outer-swapped (clsw/outer-swapped-ids container libraries shape (:id base-ref))]
+    (into {}
+          (comp (remove #(or (ctk/swapped? %) (contains? outer-swapped (:id %))
+                             (child-of-swapped? % objects (:id shape) outer-swapped)))
+                (keep (fn [old]
+                        (let [old-ref (find-shape-ref-child-of container libraries old (:id base-ref))
+                              new     (when old-ref (get new-children (get ref-paths (:id old-ref))))]
+                          (when (and (some? new)
+                                     (= (:type old) (:type new))
+                                     (= (ctk/instance-head? old) (ctk/instance-head? new)))
+                            [(:id new) (:id old)])))))
+          (rest (cfh/get-children-with-self objects (:id shape))))))
+
 (defn generate-component-swap-in-place
   "Swap the copy head `shape` of `page` for a copy of the component
    `component-id` of library data `ldata`. The new head takes the old one's
@@ -887,7 +921,10 @@
         (clsw/generate-component-swap changes objects shape ldata page libraries component-id
                                       index target-cell keep-props
                                       (when keep-touched?
-                                        (kept-swapped-ids page libraries ldata shape component-id)))
+                                        (kept-swapped-ids page libraries ldata shape component-id))
+                                      {:child-ids
+                                       (when (and keep-touched? (ctn/inside-component-main? objects shape false))
+                                         (kept-child-ids page libraries ldata shape component-id))})
 
         [changes parents-of-swapped]
         (if keep-touched?

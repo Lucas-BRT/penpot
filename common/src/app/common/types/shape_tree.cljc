@@ -399,9 +399,11 @@
   Returns the cloned shape, the list of all new shapes (including
   the cloned one), and possibly a list of original shapes modified.
 
+  `ids-map` gives the id of the clone of some shapes, by the id of the shape.
+
   The list of shapes are returned in tree traversal order, respecting
   the order of the children of each parent."
-  [shape parent-id objects & {:keys [update-new-shape update-original-shape force-id keep-ids? frame-id dest-objects]
+  [shape parent-id objects & {:keys [update-new-shape update-original-shape force-id ids-map keep-ids? frame-id dest-objects]
                               :or {update-new-shape (fn [shape _] shape)
                                    update-original-shape (fn [shape _] shape)
                                    force-id nil
@@ -410,6 +412,7 @@
                                    dest-objects objects}}]
   (let [new-id (cond
                  (some? force-id) force-id
+                 (contains? ids-map (:id shape)) (get ids-map (:id shape))
                  keep-ids? (:id shape)
                  :else (uuid/next))
 
@@ -477,6 +480,7 @@
                            :update-new-shape update-new-shape
                            :update-original-shape update-original-shape
                            :force-id nil
+                           :ids-map ids-map
                            :keep-ids? keep-ids?
                            :frame-id frame-id-child
                            :dest-objects dest-objects)]

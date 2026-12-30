@@ -895,13 +895,16 @@
                     ;; and authored overrides belong to its own component.
                     (when (= root-id (:id original))
                       [(get objects main-id) (get model root-id)]))))
-        ;; the shapes below an authored swap, which belong to the swapped component
+        ;; the authored swaps, and the shapes below them, which belong to the
+        ;; swapped component
+        swapped (into []
+                      (filter #(and (not= root-id (:id %))
+                                    (contains? (get model (:id %)) :swap-group)))
+                      (subtree-shapes before root-id))
         swapped-below (into #{}
-                            (comp (filter #(and (not= root-id (:id %))
-                                                (contains? (get model (:id %)) :swap-group)))
-                                  (mapcat #(rest (subtree-shapes before (:id %))))
-                                  (map :id))
-                            (subtree-shapes before root-id))
+                            (comp (mapcat #(rest (subtree-shapes before (:id %)))) (map :id))
+                            swapped)
+        kept-ids (into swapped-below (map :id) swapped)
         old-copies (into {} (keep (fn [shape]
                                     (when-not (contains? swapped-below (:id shape))
                                       (when-let [[main groups] (source before old-paths old-main-id shape)]
@@ -942,10 +945,11 @@
           cleared
           (reduce
            (fn [result shape]
-             (if (and (not= root-id (:id shape)) (contains? before (:id shape)))
-               ;; A switch keeps an authored swapped subtree with its ids; a
-               ;; swap an outer main made goes with the old copy. The swap
-               ;; ends where the new position holds the same component.
+             (if (contains? kept-ids (:id shape))
+               ;; A switch keeps an authored swapped subtree as it is; a swap
+               ;; an outer main made goes with the old copy. Inside a main the
+               ;; other shapes may keep their ids too, but not their overrides.
+               ;; The swap ends where the new position holds the same component.
                (let [position (get after (:shape-ref shape))
                      same?    (and position
                                    (= (:component-id position) (:component-id shape))

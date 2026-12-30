@@ -361,7 +361,8 @@
   Clone the shapes of the component, generating new ids, and
   linking each new shape to the corresponding one of the
   component. Place the new instance coordinates in the given
-  position.
+  position. `ids-map` gives the id of the shapes that must not take a new one,
+  by the id of their shape in the component.
 
   WARNING: This process does not remap media references (on fills, strokes, ...); that is
   delegated to an async process on the backend side that checks unreferenced shapes and
@@ -369,7 +370,7 @@
   ([page component library-data position]
    (make-component-instance page component library-data position {}))
   ([page component library-data position
-    {:keys [main-instance? force-id force-frame-id keep-ids? force-parent-id]
+    {:keys [main-instance? force-id ids-map force-frame-id keep-ids? force-parent-id]
      :or {main-instance? false force-id nil force-frame-id nil keep-ids? false force-parent-id nil}}]
    (let [component-page  (ctpl/get-page library-data (:main-instance-page component))
 
@@ -438,6 +439,7 @@
                            (:objects component-page)
                            :update-new-shape update-new-shape
                            :force-id force-id
+                           :ids-map ids-map
                            :keep-ids? keep-ids?
                            :frame-id frame-id
                            :dest-objects (:objects page))

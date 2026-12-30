@@ -30,14 +30,16 @@
 (defn generate-instantiate-component
   "Generate changes to create a new instance from a component. With `:index`,
   the instance takes that place among the children of its parent; else it
-  goes on top of them. With `:skip-validation?`, the new instance is not
-  validated, for callers that change it further and validate it after."
+  goes on top of them. `:child-ids` gives the id of some of its children, by
+  the id of their shape in the component. With `:skip-validation?`, the new
+  instance is not validated, for callers that change it further and validate
+  it after."
   ([changes objects file-id component-id position page libraries]
    (generate-instantiate-component changes objects file-id component-id position page libraries nil nil nil {}))
   ([changes objects file-id component-id position page libraries old-id parent-id frame-id params]
    (generate-instantiate-component changes objects file-id component-id position page libraries old-id parent-id frame-id {} params))
   ([changes objects file-id component-id position page libraries old-id parent-id frame-id ids-map
-    {:keys [force-frame? index skip-validation?]
+    {:keys [force-frame? index child-ids skip-validation?]
      :or {force-frame? false}}]
 
    (let [component     (ctf/get-component libraries file-id component-id)
@@ -60,7 +62,7 @@
                                       component
                                       (:data library)
                                       position
-                                      (cond-> {}
+                                      (cond-> {:ids-map child-ids}
                                         (contains? ids-map old-id)
                                         (assoc :force-id (get ids-map old-id))
 
