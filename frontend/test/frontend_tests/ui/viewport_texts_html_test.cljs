@@ -363,3 +363,19 @@
          (t/is (= 1 (:measures (counts)))
                "once checked, the copy is not measured again")
          (t/is (empty? (errors))))))))
+
+(t/deftest peer-measure-merged-with-a-local-move-is-measured-again
+  (let [old   {:id (uuid/next) :type :text :grow-type :auto-width
+               :x 0 :y 0 :width 1 :height 1
+               :selrect {:x 0 :y 0 :width 1 :height 1}
+               :position-data [{}]}
+        peer  #(with-meta (merge old %) {:session-id (uuid/next)})]
+    (t/is (not (vth/text-changed? old
+                                  (peer {:width 72 :height 17
+                                         :selrect {:x 0 :y 0 :width 72 :height 17}})
+                                  nil))
+          "a complete measure of a peer is not repeated")
+    (t/is (vth/text-changed? old
+                             (peer {:width 72 :height 17})
+                             nil)
+          "a size that did not reach the selrect is measured here")))

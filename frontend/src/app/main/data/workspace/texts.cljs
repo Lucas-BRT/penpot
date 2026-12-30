@@ -792,11 +792,14 @@
             undo-id (js/Symbol)
             groups  (::resize-text-revision-groups state)]
 
+        ;; Compare with the selrect, which is the box `update-fn` resizes. It can
+        ;; differ from `:width` and `:height`: when a peer measures a text that has
+        ;; an unsaved move here, its size is merged with the older selrect.
         (letfn [(changed-text? [id]
-                  (let [shape (get objects id)
+                  (let [{:keys [selrect] :as shape} (get objects id)
                         [new-width new-height] (get props id)]
-                    (or (and (not-changed? (:width shape) new-width) (= (:grow-type shape) :auto-width))
-                        (and (not-changed? (:height shape) new-height)
+                    (or (and (not-changed? (:width selrect) new-width) (= (:grow-type shape) :auto-width))
+                        (and (not-changed? (:height selrect) new-height)
                              (or (= (:grow-type shape) :auto-height) (= (:grow-type shape) :auto-width))))))
 
                 (resize-width? [{:keys [selrect grow-type] :as shape} new-width]

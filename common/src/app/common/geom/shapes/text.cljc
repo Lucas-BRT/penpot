@@ -30,13 +30,15 @@
 (defn text-size-drifted?
   "True when a measured auto-grow size is off the stored one by more than
   `tolerance` on an axis that grows (see `grows-width?` and
-  `grows-height?`). Other axes never drift."
-  [{:keys [width height] :as shape} new-width new-height tolerance]
-  (boolean
-   (or (and (grows-width? shape)
-            (not (mth/close? width new-width tolerance)))
-       (and (grows-height? shape)
-            (not (mth/close? height new-height tolerance))))))
+  `grows-height?`). Other axes never drift. The stored size is the one of
+  the selrect, the box that is drawn."
+  [{:keys [selrect] :as shape} new-width new-height tolerance]
+  (let [{:keys [width height]} (or selrect shape)]
+    (boolean
+     (or (and (grows-width? shape)
+              (not (mth/close? width new-width tolerance)))
+         (and (grows-height? shape)
+              (not (mth/close? height new-height tolerance)))))))
 
 (defn position-data->rect
   [{:keys [x y width height]}]
