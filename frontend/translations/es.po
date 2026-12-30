@@ -9670,6 +9670,10 @@ msgstr "Restaurar componente principal"
 msgid "workspace.shape.menu.restore-variant"
 msgstr "Restaurar variante"
 
+#: src/app/main/ui/workspace/context_menu.cljs
+msgid "workspace.shape.menu.select-in-all-variants"
+msgstr "Seleccionar en todas las variantes"
+
 #: src/app/main/ui/workspace/context_menu.cljs:368
 msgid "workspace.shape.menu.select-layer"
 msgstr "Seleccionar capa"

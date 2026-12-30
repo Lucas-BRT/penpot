@@ -4765,6 +4765,10 @@ msgstr "Redefinir substituições"
 msgid "workspace.shape.menu.restore-main"
 msgstr "Restaurar componente principal"
 
+#: src/app/main/ui/workspace/context_menu.cljs
+msgid "workspace.shape.menu.select-in-all-variants"
+msgstr "Selecionar em todas as variantes"
+
 #: src/app/main/ui/workspace/context_menu.cljs:368
 msgid "workspace.shape.menu.select-layer"
 msgstr "Selecionar camada"

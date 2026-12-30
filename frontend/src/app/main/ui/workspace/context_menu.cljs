@@ -11,6 +11,7 @@
    [app.common.data :as d]
    [app.common.data.macros :as dm]
    [app.common.files.helpers :as cfh]
+   [app.common.logic.variants :as clv]
    [app.common.transit :as t]
    [app.common.types.component :as ctk]
    [app.common.types.container :as ctn]
@@ -751,6 +752,11 @@
         variant-container?         (and single? (ctk/is-variant-container? (first shapes)))
         all-main?                  (every? ctk/main-instance? shapes)
         any-variant?               (some ctk/is-variant? shapes)
+        in-more-variants?          (> (count (clv/find-equivalent-shapes objects (map :id shapes)))
+                                      (count shapes))
+        do-select-in-all-variants  (mf/use-fn #(st/emit!
+                                                (ev/event {::ev/name "select-in-all-variants" ::ev/origin "workspace:context-menu-component"})
+                                                (dwv/select-in-all-variants)))
         do-add-component           (mf/use-fn #(st/emit! (dwl/add-component)))
         do-add-multiple-components (mf/use-fn #(st/emit! (dwl/add-multiple-components)))
         do-combine-as-variants     (mf/use-fn #(st/emit!
@@ -784,6 +790,12 @@
                              :shortcut-key sc-key
                              :disabled (:disabled entry)
                              :on-click (:action entry)}]))])
+
+     (when in-more-variants?
+       [:*
+        [:> menu-separator*]
+        [:> menu-entry* {:title (tr "workspace.shape.menu.select-in-all-variants")
+                         :on-click do-select-in-all-variants}]])
 
      (when variant-container?
        [:*

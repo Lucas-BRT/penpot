@@ -500,6 +500,18 @@
       (let [selected (dsh/lookup-selected state)]
         (rx/of (combine-as-variants selected options))))))
 
+(defn select-in-all-variants
+  "Adds to the selection the equivalent shapes of the other variants of the
+  set (see `clv/find-equivalent-shapes`), to edit them all at once."
+  []
+  (ptk/reify ::select-in-all-variants
+    ptk/WatchEvent
+    (watch [_ state _]
+      (let [ids (clv/find-equivalent-shapes (dsh/lookup-page-objects state)
+                                            (dsh/lookup-selected state))]
+        (when (seq ids)
+          (rx/of (dws/select-shapes ids)))))))
+
 (defn- variant-switch
   "Switch the shape (that must be a variant copy head) for the closest one
    with the property value passed as parameter. A switch that would nest a

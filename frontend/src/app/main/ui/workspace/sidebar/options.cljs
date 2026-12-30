@@ -11,16 +11,21 @@
    [app.common.data.macros :as dm]
    [app.common.files.helpers :as cfh]
    [app.common.geom.shapes :as gsh]
+   [app.common.logic.variants :as clv]
    [app.common.types.shape.layout :as ctl]
+   [app.main.data.event :as ev]
    [app.main.data.helpers :as dsh]
    [app.main.data.workspace :as udw]
    [app.main.data.workspace.common :as dwc]
    [app.main.data.workspace.path.helpers :as path.helpers]
    [app.main.data.workspace.path.state :as path.state]
+   [app.main.data.workspace.variants :as dwv]
    [app.main.features :as features]
    [app.main.refs :as refs]
    [app.main.store :as st]
    [app.main.ui.context :as ctx]
+   [app.main.ui.ds.buttons.button :refer [button*]]
+   [app.main.ui.ds.foundations.assets.icon :as i]
    [app.main.ui.ds.layout.tab-switcher :refer [tab-switcher*]]
    [app.main.ui.inspect.right-sidebar :as hrs]
    [app.main.ui.workspace.sidebar.debug-shape-info :refer [debug-shape-info*]]
@@ -102,6 +107,28 @@
   [{:keys [panel]}]
   (when (= (:type panel) :component-swap)
     [:> component-menu* {:shapes (:shapes panel) :is-swap-opened true}]))
+
+(mf/defc select-in-all-variants*
+  "A button to select also the same layers of the other variants, when there
+  are."
+  [{:keys [objects selected]}]
+  (let [in-more-variants?
+        (mf/with-memo [objects selected]
+          (> (count (clv/find-equivalent-shapes objects selected))
+             (count selected)))
+
+        on-click
+        (mf/use-fn
+         #(st/emit!
+           (ev/event {::ev/name "select-in-all-variants" ::ev/origin "workspace:design-tab"})
+           (dwv/select-in-all-variants)))]
+
+    (when in-more-variants?
+      [:> button* {:variant "secondary"
+                   :type "button"
+                   :icon i/variant
+                   :on-click on-click}
+       (tr "workspace.shape.menu.select-in-all-variants")])))
 
 (defn- get-shapes-with-children
   "Returns the shapes of `selected` together with all their descendants."
@@ -194,6 +221,10 @@
        [:> bool-options* {:total-selected total-selected
                           :shapes shapes
                           :shapes-with-children shapes-with-children}])
+
+     (when-not (or path-editing? edit-grid? (some? sp-panel))
+       [:> select-in-all-variants* {:objects deferred-objects
+                                    :selected deferred-selected}])
 
      (cond
        ;; Show path-specific options during node editing.

@@ -357,6 +357,35 @@
                         old-component new-component))
      new-paths]))
 
+(defn- variant-main
+  "The main of a variant that holds the shape, or is it."
+  [objects shape]
+  (let [main (ctn/find-component-main objects shape false)]
+    (when (and (ctk/main-instance? main) (ctk/is-variant? main))
+      main)))
+
+(defn find-equivalent-shapes
+  "The shapes `ids`, all of them inside mains of variants, and the shape
+  equivalent to each one in the other variants of its set: the one with the
+  same path from the main, by name and kind of shape (see
+  `add-unique-path`). The mains are equivalent to each other. Variants
+  without an equivalent shape are left out. Empty when some shape is not in
+  a variant. Gives an ordered set, with `ids` first."
+  [objects ids]
+  (let [main-ids (map #(:id (variant-main objects (get objects %))) ids)]
+    (if (some nil? main-ids)
+      (d/ordered-set)
+      (let [with-paths  (memoize
+                         (fn [main-id]
+                           (add-unique-path (reverse (cfh/get-children-with-self objects main-id))
+                                            objects main-id)))
+            equivalents (fn [id main-id]
+                          (let [path (:shape-path (d/seek #(= id (:id %)) (with-paths main-id)))]
+                            (->> (get-in objects [(get-in objects [main-id :parent-id]) :shapes])
+                                 (keep (fn [other-id]
+                                         (:id (d/seek #(= path (:shape-path %)) (with-paths other-id))))))))]
+        (into (d/ordered-set) (concat ids (mapcat equivalents ids main-ids)))))))
+
 (defn- move-to-root-first
   "Adds, before all the `changes` of a switch, a move of `shape` to the root,
    so it is not deleted with the original copy (its undo, run last, puts it
