@@ -1,0 +1,80 @@
+F-05 FALHA 3s lacuna: pôr uma peça nova dentro de uma cópia (slot livre) [{"n": "aceitou", "ok": false, "got": false, "want": true}, {"n": "filhos", "ok": false, "got": ["Fixo"], "want": ["Fixo", "Novo"]}]
+F-07 FALHA 3s lacuna: propriedade da variante interna aparece ao selecionar a cópia de fora [{"n": "propriedade \"Estado\" visível no painel", "ok": false, "got": "0", "want": true}]
+F-12 FALHA 0s lacuna: token booleano para ligar e desligar camadas [{"n": "aceitou", "ok": false, "got": false, "want": true}, {"n": "camada escondida pelo token", "ok": false, "got": false, "want": true}]
+F-15 FALHA 1s interação posta no principal vale na cópia criada depois [{"n": "cópia", "ok": false, "got": [], "want": [["click", "navigate-to"]]}]
+F-16 FALHA 1s interação posta no principal vale na cópia que já existia [{"n": "cópia", "ok": false, "got": [], "want": [["click", "navigate-to"]]}]
+F-17 FALHA 1s lacuna: interação "trocar para" outra variante (hover vira estado Hover) [{"n": "ação gravada", "ok": false, "got": ["navigate-to"], "want": ["change-to"]}]
+F-19 FALHA 1s contorno redefinir uma só propriedade: repor a cor do principal na cópia volta a segui-lo e mantém o texto [{"n": "cor volta a seguir o principal", "ok": false, "got": "#3366ff", "want": "#00aa00"}, {"n": "sem override de cor", "ok": false, "got": ["fill-group"], "want": []}]
+F-26 FALHA 1s lacuna: o CSS gerado cita o token aplicado [{"n": "nome do token no CSS", "ok": false, "got": "/* Button */\n.button-2d00fe4ac639 {\n  position: relative;\n  width: 100%;\n  background: #cc0000FF;\n  border-start-start-radius: 6px;\n  border-start-end-radius: 6px;\n  border-end-start-radius: 6px;\n  border-end-end-radius: 6px;\n  display: flex;\n  align-items: center;\n  align-content: stretch;\n  justify-content: start;\n  gap: 4px;\n  padding-inline-start: 
+S0-02 OK 1s conhecido: nome do token de gap nao chega na copia 
+S0-03 OK 0s conhecido: applyToken repetido remove o token 
+S1-095 FALHA 1s interação no principal: nível 2, cópia na mesma página [{"n": "cópia", "ok": false, "got": 0, "want": 1}]
+S1-101 FALHA 1s largura mínima na raiz do componente chega na cópia [{"n": "cópia", "ok": false, "got": null, "want": 140}]
+S1-111 FALHA 1s trocar de página logo após editar o principal [{"n": "largura = principal", "ok": false, "got": 107.00000000000006, "want": 89}, {"n": "filhos no mesmo lugar e tamanho", "ok": false, "got": [["Label", [12, 8, 41, 17], [30, 8, 41, 17]], ["Ico", [57, 6, 20, 20], [75, 6, 20, 20]]], "want": []}]
+S10-500a FALHA 13s 500 copias na mesma pagina: tempo de propagacao [{"n": "interface nao trava mais de 1 s", "ok": false, "got": 1517, "want": true}]
+S12-07 FALHA 5s trocar a variavel de gap dos botoes por outra [{"n": "titulo editado preservado", "ok": false, "want": "Second"}]
+S2-029 OK 2s token de padding nos 4 lados aplicado quando já há cópias 
+S2-030 OK 2s token de gap entre colunas aplicado quando já há cópias 
+S2-034 OK 3s token de caixa do texto aplicado quando já há cópias 
+S2-035 OK 3s token de decoração do texto aplicado quando já há cópias 
+S2-047 OK 3s renomear token pela API: peças acompanham 
+S2-048 OK 3s renomear token pela API: alias acompanha 
+S2-050 OK 9s renomear pela interface: o conjunto escuro com o mesmo nome continua valendo 
+S2-068 OK 3s token de gap trocado por outro 
+S2-071 OK 3s gap digitado por cima do token 
+S2-075 OK 1s margem com token na raiz de uma cópia sobrevive a mudança no principal 
+  lote de 25: montar 76s, conferir 20s, recarregar e conferir 32s
+S2-076 ERRO 4s aplicar token a peça de página fechada: aplica ou avisa [{"n": "ERRO no check", "ok": false, "got": "TypeError: can't access property \"tokens\", q.s(...) is undefined tk@http://localhost:9003/js/2.21.0-rc1-l1-1798633462/libs.js line 792 > Function line 12 > eval:44:24\nresto/<@http://localhost:9003/js/2.21.0-rc1-l1-1798633462/libs.js line 792 > Function line 12 > eval:224:442\nr<@http://localhost:9003/js/2.21.0-rc1-l1-1798633462/libs.js line 792 > Function line 12 "}]
+S2-079 OK 2s cor do texto alterada na cópia sobrevive à troca de variante 
+S2-080 OK 3s tamanho de fonte alterado na cópia sobrevive à troca de variante 
+S3-002 FALHA 2s ajuste de cor do contorno; a espessura muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": 1, "want": 4}]
+S3-003 FALHA 2s ajuste de raio de um canto; outro canto muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": 6, "want": 15}]
+S3-004 FALHA 1s ajuste de opacidade; a mesclagem muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": "normal", "want": "multiply"}]
+S3-005 FALHA 1s ajuste de desfoque; o desfoque de fundo muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": null, "want": 6}]
+S3-007 FALHA 2s ajuste de padding esquerdo; o de cima muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": 6, "want": 18}]
+S3-009 FALHA 2s ajuste de gap de colunas; o de linhas muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": 4, "want": 18}]
+S3-010 FALHA 2s ajuste de margem esquerda; a de cima muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": 0, "want": 7}]
+S3-012 FALHA 2s ajuste de tamanho do filho; a rotação muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": 0, "want": 30}]
+S3-013 FALHA 1s ajuste de posição do filho sem layout; o tamanho muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": [20, 20], "want": [36, 36]}]
+S3-015 FALHA 1s ajuste de restrição horizontal; a vertical muda no principal [{"n": "cópia herda a outra propriedade", "ok": false, "got": "top", "want": "bottom"}]
+S3-030 FALHA 3s ajuste de padding esquerdo; o de cima muda no principal: nível 3, cópia em outra página [{"n": "cópia herda a outra propriedade", "ok": false, "got": 6, "want": 18}]
+S3-033 OK 2s token de padding aplicado só na cópia sobrevive a mudança no principal 
+S3-034 OK 2s token de padding aplicado só na cópia sobrevive a mudança no principal (nível 2) 
+S3-035 OK 1s token de margem aplicado só na cópia sobrevive a mudança no principal 
+S3-036 OK 1s token de gap aplicado só na cópia sobrevive a mudança no principal 
+S3-060 OK 2s restaurar não tira o fill da cópia na tela 
+S3-067 OK 2s enviar token de gap ao principal 
+S4-03 OK 2s cor do texto (token) fica ao mudar de variante 
+S4-04 OK 2s cor crua na copia, texto do principal com token 
+S4-05 OK 2s cor por outro token na copia, texto do principal com token 
+S4-06 OK 3s depois da troca, mudar o token do principal nao apaga a cor da copia 
+S4-08 FALHA 2s tamanho da fonte fica, variantes com tamanhos diferentes (receita da 13909) [{"n": "override mantido", "ok": false, "got": "14", "want": "28"}]
+  lote de 25: montar 58s, conferir 18s, recarregar e conferir 28s
+S4-10 OK 9s tamanho da fonte (token) fica ao mudar de variante 
+S4-11 OK 4s tamanho cru na copia, principal com token de fonte 
+S4-13 OK 3s token de tipografia aplicado na copia fica 
+S4-14 OK 2s sublinhado por token na copia fica 
+S4-31 OK 2s padding (token) da raiz fica 
+S4-33 OK 2s gap (token) da raiz fica 
+S4-51 OK 3s principal troca a variante da peca interna: copia acompanha e mantem o texto dela 
+S4-71 OK 2s nova variante com o conjunto em outra pagina: cria ou avisa 
+S4-75 FALHA 2s library.components lista todas as variantes [{"n": "A e B na lista", "ok": false, "got": [true, false], "want": [true, true]}]
+S5-11 FALHA 4s nome de camada dado na copia fica depois do swap (aninhada) [{"n": "override mantido", "ok": false, "got": "PecaC", "want": "Meu icone"}]
+S5-12 FALHA 3s tamanho dado na copia fica depois do swap (aninhada) [{"n": "override mantido", "ok": false, "got": [80, 24], "want": [120, 30]}]
+S5-14 FALHA 7s trocar pelo painel: token de contexto [{"n": "token", "ok": false, "want": "s5-14.texto"}]
+S5-15 FALHA 10s trocar pelo painel: peca escondida [{"n": "escondida", "ok": false, "got": false, "want": true}]
+S5-45 OK 4s conteudo do slot cresce no principal: o cartao cresce junto 
+S5D-02 OK 1s copia do proprio componente no principal (appendChild) 
+S5D-03 OK 6s copia do proprio componente no principal (insertChild) 
+S5D-04 OK 2s copia do proprio componente num quadro interno do principal 
+S5D-05 OK 1s quadro comum que tem uma copia dentro vai para o principal dela (estrutura da issue) 
+S5D-06 OK 1s grupo com copia dentro vai para o principal dela 
+S5D-07 OK 1s ciclo indireto: B ja contem A, por B dentro de A 
+S5D-08 OK 2s ciclo indireto de 3 niveis: C contem B contem A, por C dentro de A 
+S5D-11 OK 2s variantes do mesmo conjunto uma dentro da outra nos dois sentidos 
+S5D-12 OK 4s trocar a variante aninhada pela propria variante hospedeira 
+S6-29 FALHA 2s texto da copia sobrevive a: agrupar duas camadas [{"n": "estrutura", "ok": false, "got": [["Grupo", ["Miolo", "Meu titulo"]], "Rodape"], "want": [["Grupo", ["Miolo", "Titulo"]], "Rodape"]}, {"n": "texto", "ok": false, "want": "Meu titulo"}]
+S6-30 FALHA 2s texto da copia sobrevive a: envolver em um quadro flex [{"n": "estrutura", "ok": false, "got": ["Rodape", ["Linha", ["Meu titulo", "Miolo"]]], "want": ["Rodape", ["Linha", ["Titulo", "Miolo"]]]}, {"n": "texto", "ok": false, "want": "Meu titulo"}]
+  lote de 25: montar 95s, conferir 25s, recarregar e conferir 26s
+S8-04 ERRO 27s cor da biblioteca muda junto com texto e tamanho da fonte: tudo chega [{"n": "ERRO na montagem", "ok": false, "got": "UI MCP nao conectou"}]
+S8-06 ERRO 33s cor da biblioteca muda e, depois, o principal troca de cor: a segunda mudança também chega [{"n": "ERRO na montagem", "ok": false, "got": "UI MCP nao conectou"}]

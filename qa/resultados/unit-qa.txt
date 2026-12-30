@@ -1,0 +1,101 @@
+usermod: no changes
+[([31mF[m[31mF[m.[31mF[m[31mF[m[31mF[m[31mF[m[31mF[m.[31mF[m[31mF[m.[31mF[m..[31mF[m..[31mF[m[31mF[m..[31mF[m[31mF[m[31mF[m.[31mF[m[31mF[m)]
+Randomized with --seed 716469771
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g28-switch-keeps-flip (qa_modular_test.cljc:199)
+expected: (true? (:flip-x (first-child file' :copy)))
+  actual: (not (true? nil))
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g06-later-main-token-respects-raw-text-override (qa_modular_test.cljc:165)
+expected: (nil? (-> (ths/get-shape file' :copy-child) :applied-tokens :font-size))
+  actual: (not (nil? "fs"))
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g10-grid-child-sizing-syncs (qa_modular_test.cljc:173)
+Expected:
+  [1;33m:fill[0m
+Actual:
+  [31m-:fill[0m [32m+:fix[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g02-text-case-token-name-syncs (qa_modular_test.cljc:129)
+Expected:
+  [1;35m"tc"[0m
+Actual:
+  [31m-"tc"[0m [32m+nil[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g03-padding-token-on-copy-is-an-override (qa_modular_test.cljc:138)
+Expected:
+  [1;35m"sp"[0m
+Actual:
+  [31m-"sp"[0m [32m+nil[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g03-padding-token-on-copy-is-an-override (qa_modular_test.cljc:139)
+Expected:
+  [36m24[0m
+Actual:
+  [31m-24[0m [32m+6[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g01-typed-gap-detaches-token (qa_modular_test.cljc:125)
+expected: (nil? (-> (ths/get-shape file' :main) :applied-tokens :column-gap))
+  actual: (not (nil? "sp"))
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g14-margin-token-on-copy-root-survives-sync (qa_modular_test.cljc:254)
+Expected:
+  [1;35m"mg"[0m
+Actual:
+  [31m-"mg"[0m [32m+nil[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g19-flip-syncs (qa_modular_test.cljc:184)
+expected: (true? (:flip-x (ths/get-shape file' :copy-child)))
+  actual: (not (true? nil))
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/s5-45-swapped-slot-keeps-fill-when-its-main-changes (qa_modular_test.cljc:268)
+after its main changes
+Expected:
+  [1;33m:fill[0m
+Actual:
+  [31m-:fill[0m [32m+:fix[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g20-interactions-sync (qa_modular_test.cljc:189)
+Expected:
+  [1;31m[[0m[1;31m{[0m[1;33m:action-type[0m [1;33m:prev-screen[0m, [1;33m:event-type[0m [1;33m:click[0m[1;31m}[0m[1;31m][0m
+Actual:
+  [31m-[{:action-type :prev-screen, :event-type :click}][0m [32m+nil[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g04-switch-keeps-text-color-when-main-has-token (qa_modular_test.cljc:150)
+expected: (nil? (-> text' :applied-tokens :fill))
+  actual: (not (nil? "ink"))
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g16-reset-keeps-copy-root-fill (qa_modular_test.cljc:180)
+Expected:
+  [1;33m:fill[0m
+Actual:
+  [31m-:fill[0m [32m+:fix[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g01-gap-token-name-syncs (qa_modular_test.cljc:119)
+Expected:
+  [1;35m"sp"[0m
+Actual:
+  [31m-"sp"[0m [32m+nil[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g29-switch-keeps-inner-fill-sizing (qa_modular_test.cljc:204)
+Expected:
+  [1;33m:fill[0m
+Actual:
+  [31m-:fill[0m [32m+nil[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g05-switch-keeps-font-size-with-different-mains (qa_modular_test.cljc:158)
+Expected:
+  [1;35m"28"[0m
+Actual:
+  [31m-"28"[0m [32m+"20"[0m
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g15-library-color-change-is-not-an-override (qa_modular_test.cljc:238)
+expected: (not (contains? (or (:touched copy') #{}) :fill-group))
+  actual: (not (not true))
+
+[31mFAIL[m in common-tests.logic.qa-modular-test/g36-wrapping-in-main-keeps-copy-override (qa_modular_test.cljc:223)
+Expected:
+  [36m1[0m
+Actual:
+  [31m-1[0m [32m+0[0m
+[31m22 tests, 28 assertions, 18 failures.[m

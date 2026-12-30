@@ -1,0 +1,626 @@
+{
+ "S10-10a": {
+  "id": "S10-10a",
+  "title": "10 copias na mesma pagina: tempo de propagacao",
+  "hint": "upstream 9344/12855/12802",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 481
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 121
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 51
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 121,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 51,
+    "want": true
+   }
+  ],
+  "st": "OK",
+  "seg": 5.4,
+  "arquivo": "QA s10 192543",
+  "reload": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 481
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 121
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 51
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 121,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 51,
+    "want": true
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S10-100a": {
+  "id": "S10-100a",
+  "title": "100 copias na mesma pagina: tempo de propagacao",
+  "hint": "upstream 9344/12855/12802",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 1658
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 383
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 48
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 383,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 48,
+    "want": true
+   }
+  ],
+  "st": "OK",
+  "seg": 6.0,
+  "arquivo": "QA s10 192543",
+  "reload": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 1658
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 383
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 48
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 383,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 48,
+    "want": true
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S10-500a": {
+  "id": "S10-500a",
+  "title": "500 copias na mesma pagina: tempo de propagacao",
+  "hint": "upstream 9344/12855/12802",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 11616
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 1922
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 1241
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 1922,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": false,
+    "got": 1241,
+    "want": true
+   }
+  ],
+  "st": "FALHA",
+  "seg": 19.4,
+  "arquivo": "QA s10 192543",
+  "reload": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 11616
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 1922
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 1241
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 1922,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": false,
+    "got": 1241,
+    "want": true
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S10-10b": {
+  "id": "S10-10b",
+  "title": "10 copias em outra pagina: tempo de propagacao",
+  "hint": "upstream 9344/12855/12802",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 491
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 113
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 55
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 113,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 55,
+    "want": true
+   }
+  ],
+  "st": "OK",
+  "seg": 6.4,
+  "arquivo": "QA s10 192543",
+  "reload": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 491
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 113
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 55
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 113,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 55,
+    "want": true
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S10-100b": {
+  "id": "S10-100b",
+  "title": "100 copias em outra pagina: tempo de propagacao",
+  "hint": "upstream 9344/12855/12802",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 1602
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 289
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 235
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 289,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 235,
+    "want": true
+   }
+  ],
+  "st": "OK",
+  "seg": 7.5,
+  "arquivo": "QA s10 192543",
+  "reload": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 1602
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 289
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 235
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 289,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 235,
+    "want": true
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S10-500b": {
+  "id": "S10-500b",
+  "title": "500 copias em outra pagina: tempo de propagacao",
+  "hint": "upstream 9344/12855/12802",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 10994
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 1146
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 71
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 1146,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 71,
+    "want": true
+   }
+  ],
+  "st": "OK",
+  "seg": 19.7,
+  "arquivo": "QA s10 192543",
+  "reload": [
+   {
+    "n": "ultima copia atualizada",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "criar ms",
+    "ok": null,
+    "got": 10994
+   },
+   {
+    "n": "propagar ms",
+    "ok": null,
+    "got": 1146
+   },
+   {
+    "n": "maior travada ms",
+    "ok": null,
+    "got": 71
+   },
+   {
+    "n": "propaga em ate 10 s",
+    "ok": true,
+    "got": 1146,
+    "want": true
+   },
+   {
+    "n": "interface nao trava mais de 1 s",
+    "ok": true,
+    "got": 71,
+    "want": true
+   }
+  ],
+  "st_reload": "OK"
+ }
+}

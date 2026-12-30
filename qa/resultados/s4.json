@@ -1,0 +1,6434 @@
+{
+ "S4-01": {
+  "id": "S4-01",
+  "title": "texto trocado na copia fica ao mudar de variante",
+  "hint": "upstream 12284 / forma direta",
+  "kind": "control",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-text"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.4,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-text"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-02": {
+  "id": "S4-02",
+  "title": "cor do texto (valor cru) fica ao mudar de variante",
+  "hint": "auditoria 3",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-03": {
+  "id": "S4-03",
+  "title": "cor do texto (token) fica ao mudar de variante",
+  "hint": "auditoria 3",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-03.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.9,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-03.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-04": {
+  "id": "S4-04",
+  "title": "cor crua na copia, texto do principal com token",
+  "hint": "auditoria 3",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "#111111",
+    "want": "#ff0000"
+   },
+   {
+    "n": "nao volta a usar o token do principal",
+    "ok": false,
+    "got": "s4-04.m",
+    "want": null
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.2,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "#111111",
+    "want": "#ff0000"
+   },
+   {
+    "n": "nao volta a usar o token do principal",
+    "ok": false,
+    "got": "s4-04.m",
+    "want": null
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-05": {
+  "id": "S4-05",
+  "title": "cor por outro token na copia, texto do principal com token",
+  "hint": "auditoria 3",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "#111111",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token da copia mantido",
+    "ok": false,
+    "got": "s4-05.m",
+    "want": "s4-05.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.0,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "#111111",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token da copia mantido",
+    "ok": false,
+    "got": "s4-05.m",
+    "want": "s4-05.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-06": {
+  "id": "S4-06",
+  "title": "depois da troca, mudar o token do principal nao apaga a cor da copia",
+  "hint": "auditoria 3 e 4",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "#00ffff",
+    "want": "#ff0000"
+   },
+   {
+    "n": "controle: principal mudou",
+    "ok": true,
+    "got": "#00ffff",
+    "want": "#00ffff"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 10.0,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "#00ffff",
+    "want": "#ff0000"
+   },
+   {
+    "n": "controle: principal mudou",
+    "ok": true,
+    "got": "#00ffff",
+    "want": "#00ffff"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-07": {
+  "id": "S4-07",
+  "title": "tamanho da fonte (cru) fica, variantes com tamanho igual",
+  "hint": "upstream 13909",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.4,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-08": {
+  "id": "S4-08",
+  "title": "tamanho da fonte fica, variantes com tamanhos diferentes (receita da 13909)",
+  "hint": "upstream 13909 (esperado segundo a issue)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "14",
+    "want": "28"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.0,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "14",
+    "want": "28"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-09": {
+  "id": "S4-09",
+  "title": "texto e tamanho trocados juntos ficam",
+  "hint": "upstream 13909",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     "Comprar",
+     "28"
+    ],
+    "want": [
+     "Comprar",
+     "28"
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": [
+     "Comprar",
+     "28"
+    ],
+    "want": [
+     "Comprar",
+     "28"
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute",
+     "text-content-text"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.0,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     "Comprar",
+     "28"
+    ],
+    "want": [
+     "Comprar",
+     "28"
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": [
+     "Comprar",
+     "28"
+    ],
+    "want": [
+     "Comprar",
+     "28"
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute",
+     "text-content-text"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-10": {
+  "id": "S4-10",
+  "title": "tamanho da fonte (token) fica ao mudar de variante",
+  "hint": "auditoria 3 / upstream 13909",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-10.f"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.0,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-10.f"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-11": {
+  "id": "S4-11",
+  "title": "tamanho cru na copia, principal com token de fonte",
+  "hint": "auditoria 3 / upstream 13909",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "14",
+    "want": "28"
+   },
+   {
+    "n": "nao volta a usar o token do principal",
+    "ok": false,
+    "got": "s4-11.m",
+    "want": null
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.2,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "14",
+    "want": "28"
+   },
+   {
+    "n": "nao volta a usar o token do principal",
+    "ok": false,
+    "got": "s4-11.m",
+    "want": null
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-12": {
+  "id": "S4-12",
+  "title": "estilo de texto da biblioteca aplicado na copia fica",
+  "hint": "auditoria 3",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.9,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-13": {
+  "id": "S4-13",
+  "title": "token de tipografia aplicado na copia fica",
+  "hint": "auditoria 1 e 3",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "14",
+    "want": "28"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-13.t"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.1,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "28",
+    "want": "28"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "14",
+    "want": "28"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-13.t"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-14": {
+  "id": "S4-14",
+  "title": "sublinhado por token na copia fica",
+  "hint": "auditoria 1 e 2",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "underline",
+    "want": "underline"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "none",
+    "want": "underline"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-14.d"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.0,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "underline",
+    "want": "underline"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "none",
+    "want": "underline"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-14.d"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-15": {
+  "id": "S4-15",
+  "title": "preenchimento (cru) de peca interna fica",
+  "hint": "controle",
+  "kind": "control",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.2,
+  "arquivo": "QA s4 192804",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-16": {
+  "id": "S4-16",
+  "title": "preenchimento (token) de peca interna fica",
+  "hint": "auditoria 3 (par nao texto)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": true,
+    "got": "s4-16.c",
+    "want": "s4-16.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 14.1,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": true,
+    "got": "s4-16.c",
+    "want": "s4-16.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-17": {
+  "id": "S4-17",
+  "title": "borda (crua) de peca interna fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     3
+    ],
+    "want": [
+     "#ff0000",
+     3
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     3
+    ],
+    "want": [
+     "#ff0000",
+     3
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     3
+    ],
+    "want": [
+     "#ff0000",
+     3
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     3
+    ],
+    "want": [
+     "#ff0000",
+     3
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-18": {
+  "id": "S4-18",
+  "title": "cor de borda (token) de peca interna fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": true,
+    "got": "s4-18.c",
+    "want": "s4-18.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.2,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": true,
+    "got": "s4-18.c",
+    "want": "s4-18.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-19": {
+  "id": "S4-19",
+  "title": "raio (cru) de peca interna fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "radius-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "radius-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-20": {
+  "id": "S4-20",
+  "title": "raio (token) de peca interna fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "token do override mantido",
+    "ok": true,
+    "got": "s4-20.r",
+    "want": "s4-20.r"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "radius-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.0,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "token do override mantido",
+    "ok": true,
+    "got": "s4-20.r",
+    "want": "s4-20.r"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "radius-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-21": {
+  "id": "S4-21",
+  "title": "opacidade de peca interna fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "0.40",
+    "want": "0.40"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "0.40",
+    "want": "0.40"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layer-effects-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "0.40",
+    "want": "0.40"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "0.40",
+    "want": "0.40"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layer-effects-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-22": {
+  "id": "S4-22",
+  "title": "tamanho de peca interna fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     50,
+     34
+    ],
+    "want": [
+     50,
+     34
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     30,
+     20
+    ],
+    "want": [
+     50,
+     34
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.2,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     50,
+     34
+    ],
+    "want": [
+     50,
+     34
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     30,
+     20
+    ],
+    "want": [
+     50,
+     34
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-23": {
+  "id": "S4-23",
+  "title": "peca interna escondida continua escondida",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "visibility-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.2,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "visibility-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-24": {
+  "id": "S4-24",
+  "title": "espelhamento de peca interna fica",
+  "hint": "upstream 13911",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "geometry-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.0,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "geometry-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-25": {
+  "id": "S4-25",
+  "title": "peca interna em \"preencher\" continua preenchendo",
+  "hint": "auditoria 10",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     "fill",
+     true
+    ],
+    "want": [
+     "fill",
+     true
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     "fix",
+     false
+    ],
+    "want": [
+     "fill",
+     true
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.1,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     "fill",
+     true
+    ],
+    "want": [
+     "fill",
+     true
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     "fix",
+     false
+    ],
+    "want": [
+     "fill",
+     true
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-26": {
+  "id": "S4-26",
+  "title": "margem de peca interna fica",
+  "hint": "auditoria 10",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": 0,
+    "want": 10
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.0,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": 0,
+    "want": 10
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-27": {
+  "id": "S4-27",
+  "title": "peca interna em posicao absoluta continua absoluta",
+  "hint": "auditoria 10",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.1,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-28": {
+  "id": "S4-28",
+  "title": "preenchimento (cru) da raiz fica",
+  "hint": "controle",
+  "kind": "control",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.9,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-29": {
+  "id": "S4-29",
+  "title": "preenchimento (token) da raiz fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": true,
+    "got": "s4-29.c",
+    "want": "s4-29.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do override mantido",
+    "ok": true,
+    "got": "s4-29.c",
+    "want": "s4-29.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-30": {
+  "id": "S4-30",
+  "title": "padding (cru) da raiz fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     6,
+     12,
+     6,
+     40
+    ],
+    "want": [
+     6,
+     12,
+     6,
+     40
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": [
+     6,
+     12,
+     6,
+     40
+    ],
+    "want": [
+     6,
+     12,
+     6,
+     40
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-padding"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.1,
+  "arquivo": "QA s4 193100",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     6,
+     12,
+     6,
+     40
+    ],
+    "want": [
+     6,
+     12,
+     6,
+     40
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": [
+     6,
+     12,
+     6,
+     40
+    ],
+    "want": [
+     6,
+     12,
+     6,
+     40
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-padding"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-31": {
+  "id": "S4-31",
+  "title": "padding (token) da raiz fica",
+  "hint": "auditoria 1",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     40,
+     40,
+     40,
+     40
+    ],
+    "want": [
+     40,
+     40,
+     40,
+     40
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     6,
+     12,
+     6,
+     12
+    ],
+    "want": [
+     40,
+     40,
+     40,
+     40
+    ]
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-31.p"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.2,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     40,
+     40,
+     40,
+     40
+    ],
+    "want": [
+     40,
+     40,
+     40,
+     40
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     6,
+     12,
+     6,
+     12
+    ],
+    "want": [
+     40,
+     40,
+     40,
+     40
+    ]
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-31.p"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-32": {
+  "id": "S4-32",
+  "title": "gap (cru) da raiz fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 20,
+    "want": 20
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": 20,
+    "want": 20
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-gap"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 20,
+    "want": 20
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": 20,
+    "want": 20
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-gap"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-33": {
+  "id": "S4-33",
+  "title": "gap (token) da raiz fica",
+  "hint": "auditoria 1",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 20,
+    "want": 20
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": 4,
+    "want": 20
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-33.g"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.5,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 20,
+    "want": 20
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": 4,
+    "want": 20
+   },
+   {
+    "n": "token do override mantido",
+    "ok": false,
+    "want": "s4-33.g"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-34": {
+  "id": "S4-34",
+  "title": "tamanho da raiz fica",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     260,
+     64
+    ],
+    "want": [
+     260,
+     64
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     102,
+     32
+    ],
+    "want": [
+     260,
+     64
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-item-h-sizing",
+     "layout-item-v-sizing"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.9,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     260,
+     64
+    ],
+    "want": [
+     260,
+     64
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     102,
+     32
+    ],
+    "want": [
+     260,
+     64
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-item-h-sizing",
+     "layout-item-v-sizing"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-35": {
+  "id": "S4-35",
+  "title": "espelhamento da copia inteira fica",
+  "hint": "upstream 13911",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "geometry-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.1,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "geometry-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-36": {
+  "id": "S4-36",
+  "title": "copia aumentada em 2x (tamanho, borda e raio) mantem as proporcoes",
+  "hint": "upstream 7474 (aproximado: sem a ferramenta de escala)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     [
+      600,
+      80
+     ],
+     2,
+     12
+    ],
+    "want": [
+     [
+      600,
+      80
+     ],
+     2,
+     12
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     [
+      300,
+      40
+     ],
+     2,
+     12
+    ],
+    "want": [
+     [
+      600,
+      80
+     ],
+     2,
+     12
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-item-h-sizing",
+     "layout-item-v-sizing",
+     "radius-group",
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 8.3,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     [
+      600,
+      80
+     ],
+     2,
+     12
+    ],
+    "want": [
+     [
+      600,
+      80
+     ],
+     2,
+     12
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     [
+      300,
+      40
+     ],
+     2,
+     12
+    ],
+    "want": [
+     [
+      600,
+      80
+     ],
+     2,
+     12
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-item-h-sizing",
+     "layout-item-v-sizing",
+     "radius-group",
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-37": {
+  "id": "S4-37",
+  "title": "controle: quando a propriedade difere entre variantes, vale a da nova variante",
+  "hint": "comentario em update-attrs-on-switch",
+  "kind": "control",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor da variante B",
+    "ok": true,
+    "got": "#00aa00",
+    "want": "#00aa00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.1,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor da variante B",
+    "ok": true,
+    "got": "#00aa00",
+    "want": "#00aa00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-38": {
+  "id": "S4-38",
+  "title": "ida e volta entre variantes mantem o texto da copia",
+  "hint": "upstream 12284",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "de volta a A",
+    "ok": true,
+    "got": "A",
+    "want": "A"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 9.1,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "de volta a A",
+    "ok": true,
+    "got": "A",
+    "want": "A"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-39": {
+  "id": "S4-39",
+  "title": "icone aninhado trocado, com o mesmo nome de camada",
+  "hint": "controle do 11",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "trocado antes",
+    "ok": true,
+    "got": [
+     "53e29d29-dd80-80ac-8009-2c4091b8be00"
+    ],
+    "want": [
+     "53e29d29-dd80-80ac-8009-2c4091b8be00"
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "ha um icone, nem some nem duplica",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "icone escolhido mantido",
+    "ok": true,
+    "got": [
+     "53e29d29-dd80-80ac-8009-2c4091b8be00"
+    ],
+    "want": [
+     "53e29d29-dd80-80ac-8009-2c4091b8be00"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 12.1,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "trocado antes",
+    "ok": true,
+    "got": [
+     "53e29d29-dd80-80ac-8009-2c4091b8be00"
+    ],
+    "want": [
+     "53e29d29-dd80-80ac-8009-2c4091b8be00"
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "ha um icone, nem some nem duplica",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "icone escolhido mantido",
+    "ok": true,
+    "got": [
+     "53e29d29-dd80-80ac-8009-2c4091b8be00"
+    ],
+    "want": [
+     "53e29d29-dd80-80ac-8009-2c4091b8be00"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-40": {
+  "id": "S4-40",
+  "title": "icone aninhado trocado, com nome de camada diferente nas variantes",
+  "hint": "auditoria 11",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "trocado antes",
+    "ok": true,
+    "got": [
+     "53e29d29-dd80-80ac-8009-2c40a0233e91"
+    ],
+    "want": [
+     "53e29d29-dd80-80ac-8009-2c40a0233e91"
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "ha um icone, nem some nem duplica",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "icone final e o escolhido?",
+    "ok": null,
+    "got": false
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 12.1,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "trocado antes",
+    "ok": true,
+    "got": [
+     "53e29d29-dd80-80ac-8009-2c40a0233e91"
+    ],
+    "want": [
+     "53e29d29-dd80-80ac-8009-2c40a0233e91"
+    ]
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "ha um icone, nem some nem duplica",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "icone final e o escolhido?",
+    "ok": null,
+    "got": false
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-41": {
+  "id": "S4-41",
+  "title": "texto trocado, camada com outro nome na variante nova",
+  "hint": "auditoria 11 (como no Figma: volta ao texto da variante)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "camadas da B",
+    "ok": true,
+    "got": [
+     "Rotulo",
+     "Miolo",
+     "Marca"
+    ],
+    "want": [
+     "Rotulo",
+     "Miolo",
+     "Marca"
+    ]
+   },
+   {
+    "n": "texto da B",
+    "ok": true,
+    "got": "Texto",
+    "want": "Texto"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.0,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "camadas da B",
+    "ok": true,
+    "got": [
+     "Rotulo",
+     "Miolo",
+     "Marca"
+    ],
+    "want": [
+     "Rotulo",
+     "Miolo",
+     "Marca"
+    ]
+   },
+   {
+    "n": "texto da B",
+    "ok": true,
+    "got": "Texto",
+    "want": "Texto"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-42": {
+  "id": "S4-42",
+  "title": "duas camadas com o mesmo nome: override da segunda fica na segunda",
+  "hint": "auditoria 11",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "textos em ordem",
+    "ok": true,
+    "got": [
+     "Texto",
+     "Comprar"
+    ],
+    "want": [
+     "Texto",
+     "Comprar"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.3,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "textos em ordem",
+    "ok": true,
+    "got": [
+     "Texto",
+     "Comprar"
+    ],
+    "want": [
+     "Texto",
+     "Comprar"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-43": {
+  "id": "S4-43",
+  "title": "variante nova tem camada a mais antes do texto",
+  "hint": "auditoria 11",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "camadas",
+    "ok": true,
+    "got": [
+     "Extra",
+     "Label",
+     "Miolo",
+     "Marca"
+    ],
+    "want": [
+     "Extra",
+     "Label",
+     "Miolo",
+     "Marca"
+    ]
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.3,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "camadas",
+    "ok": true,
+    "got": [
+     "Extra",
+     "Label",
+     "Miolo",
+     "Marca"
+    ],
+    "want": [
+     "Extra",
+     "Label",
+     "Miolo",
+     "Marca"
+    ]
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-44": {
+  "id": "S4-44",
+  "title": "troca da variante interna mantem o texto, dentro de um componente comum",
+  "hint": "upstream 12284",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "ordem na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.2,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "ordem na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-45": {
+  "id": "S4-45",
+  "title": "troca da variante interna mantem o texto, dentro de um componente com variantes",
+  "hint": "upstream 12284",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "ordem na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 10.2,
+  "arquivo": "QA s4 193403",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "ordem na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-46": {
+  "id": "S4-46",
+  "title": "troca da variante externa mantem a variante escolhida na peca interna",
+  "hint": "upstream 13933, 12284",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "externa agora e G",
+    "ok": true,
+    "got": [
+     "G",
+     "#ffee00"
+    ],
+    "want": [
+     "G",
+     "#ffee00"
+    ]
+   },
+   {
+    "n": "peca interna existe",
+    "ok": true,
+    "got": 2,
+    "want": 2
+   },
+   {
+    "n": "interna continua B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 13.9,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "externa agora e G",
+    "ok": true,
+    "got": [
+     "G",
+     "#ffee00"
+    ],
+    "want": [
+     "G",
+     "#ffee00"
+    ]
+   },
+   {
+    "n": "peca interna existe",
+    "ok": true,
+    "got": 2,
+    "want": 2
+   },
+   {
+    "n": "interna continua B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-47": {
+  "id": "S4-47",
+  "title": "troca da variante externa mantem o texto da peca interna",
+  "hint": "upstream 13933, 12284",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "externa agora e G",
+    "ok": true,
+    "got": [
+     "G",
+     "#ffee00"
+    ],
+    "want": [
+     "G",
+     "#ffee00"
+    ]
+   },
+   {
+    "n": "peca interna existe",
+    "ok": true,
+    "got": 2,
+    "want": 2
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 10.8,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "externa agora e G",
+    "ok": true,
+    "got": [
+     "G",
+     "#ffee00"
+    ],
+    "want": [
+     "G",
+     "#ffee00"
+    ]
+   },
+   {
+    "n": "peca interna existe",
+    "ok": true,
+    "got": 2,
+    "want": 2
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-48": {
+  "id": "S4-48",
+  "title": "3 niveis de variantes: trocar a do meio mantem a escolha da mais interna",
+  "hint": "upstream 13933",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "variante do meio",
+    "ok": true,
+    "got": "G",
+    "want": "G"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "principal da Tela intacto",
+    "ok": true,
+    "got": "A",
+    "want": "A"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 14.9,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "variante do meio",
+    "ok": true,
+    "got": "G",
+    "want": "G"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "principal da Tela intacto",
+    "ok": true,
+    "got": "A",
+    "want": "A"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-49": {
+  "id": "S4-49",
+  "title": "3 niveis de variantes: trocar a mais interna muda sozinha",
+  "hint": "upstream 13933",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "variante do meio",
+    "ok": true,
+    "got": "P",
+    "want": "P"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "principal da Tela intacto",
+    "ok": true,
+    "got": "A",
+    "want": "A"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 9.9,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "variante do meio",
+    "ok": true,
+    "got": "P",
+    "want": "P"
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "principal da Tela intacto",
+    "ok": true,
+    "got": "A",
+    "want": "A"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-50": {
+  "id": "S4-50",
+  "title": "trocar a variante aninhada na copia nao arrasta a troca e a cor feitas no principal",
+  "hint": "upstream 13933 (receita exata)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "icone da B como definido",
+    "ok": false,
+    "got": [
+     "a9223d99-6909-8067-8009-2c414803a1e9"
+    ],
+    "want": [
+     "a9223d99-6909-8067-8009-2c4147f262ad"
+    ]
+   },
+   {
+    "n": "sem o verde do principal",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 10.4,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "icone da B como definido",
+    "ok": false,
+    "got": [
+     "a9223d99-6909-8067-8009-2c414803a1e9"
+    ],
+    "want": [
+     "a9223d99-6909-8067-8009-2c4147f262ad"
+    ]
+   },
+   {
+    "n": "sem o verde do principal",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-51": {
+  "id": "S4-51",
+  "title": "principal troca a variante da peca interna: copia acompanha e mantem o texto dela",
+  "hint": "upstream 8266",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "texto da copia",
+    "ok": false,
+    "got": "Texto",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 9.0,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "texto da copia",
+    "ok": false,
+    "got": "Texto",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-52": {
+  "id": "S4-52",
+  "title": "controle: mudar a B depois da troca chega na copia",
+  "hint": "controle",
+  "kind": "control",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "Miolo",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "sem override",
+    "ok": true,
+    "got": [],
+    "want": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.2,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "Miolo",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "sem override",
+    "ok": true,
+    "got": [],
+    "want": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-53": {
+  "id": "S4-53",
+  "title": "controle: editar a A nao muda a B nem as copias da B",
+  "hint": "controle",
+  "kind": "control",
+  "live": [
+   {
+    "n": "copia da A",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "B e copia da B",
+    "ok": true,
+    "got": [
+     "#dddddd",
+     "#dddddd"
+    ],
+    "want": [
+     "#dddddd",
+     "#dddddd"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.9,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "copia da A",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "B e copia da B",
+    "ok": true,
+    "got": [
+     "#dddddd",
+     "#dddddd"
+    ],
+    "want": [
+     "#dddddd",
+     "#dddddd"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-54": {
+  "id": "S4-54",
+  "title": "peca base dentro de todas as variantes muda em todas, na mesma pagina",
+  "hint": "controle / cascata",
+  "kind": "control",
+  "live": [
+   {
+    "n": "A, B, copia A, copia B",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "A, B, copia A, copia B",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-55": {
+  "id": "S4-55",
+  "title": "peca base dentro de todas as variantes muda em todas, em outra pagina",
+  "hint": "controle / cascata",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "A, B, copia A, copia B",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 13.2,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "A, B, copia A, copia B",
+    "ok": true,
+    "got": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ],
+    "want": [
+     "#ff0000",
+     "#ff0000",
+     "#ff0000",
+     "#ff0000"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-56": {
+  "id": "S4-56",
+  "title": "troca em copia de outra pagina mantem o texto",
+  "hint": "upstream 12284 / outra pagina",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.2,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-57": {
+  "id": "S4-57",
+  "title": "controle: troca mantem lugar na fila, \"preencher\" e o mesmo id",
+  "hint": "upstream 13409 (id trocado)",
+  "kind": "control",
+  "live": [
+   {
+    "n": "id da copia mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "largura",
+    "ok": true,
+    "got": 444,
+    "want": 444
+   },
+   {
+    "n": "preencher",
+    "ok": true,
+    "got": "fill",
+    "want": "fill"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.3,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "id da copia mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "agora e a variante B",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "desenho da B (Marca)",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "largura",
+    "ok": true,
+    "got": 444,
+    "want": 444
+   },
+   {
+    "n": "preencher",
+    "ok": true,
+    "got": "fill",
+    "want": "fill"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-58": {
+  "id": "S4-58",
+  "title": "controle: duas propriedades, trocar uma mantem a outra",
+  "hint": "controle",
+  "kind": "control",
+  "live": [
+   {
+    "n": "B/G",
+    "ok": true,
+    "got": "a9223d99-6909-8067-8009-2c418e356dff",
+    "want": "a9223d99-6909-8067-8009-2c418e356dff"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.2,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "B/G",
+    "ok": true,
+    "got": "a9223d99-6909-8067-8009-2c418e356dff",
+    "want": "a9223d99-6909-8067-8009-2c418e356dff"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-59": {
+  "id": "S4-59",
+  "title": "nova variante com copias em uso",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "3 variantes",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "valores sem repetir",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "a9223d99-6909-8067-8009-2c4194c5ba9c",
+    "want": "a9223d99-6909-8067-8009-2c4194c5ba9c"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.2,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "3 variantes",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "valores sem repetir",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "a9223d99-6909-8067-8009-2c4194c5ba9c",
+    "want": "a9223d99-6909-8067-8009-2c4194c5ba9c"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-60": {
+  "id": "S4-60",
+  "title": "renomear a propriedade com copias em uso",
+  "hint": "upstream 13245",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "nome novo",
+    "ok": true,
+    "got": [
+     "Situacao"
+    ],
+    "want": [
+     "Situacao"
+    ]
+   },
+   {
+    "n": "troca ainda funciona",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.1,
+  "arquivo": "QA s4 193735",
+  "reload": [
+   {
+    "n": "nome novo",
+    "ok": true,
+    "got": [
+     "Situacao"
+    ],
+    "want": [
+     "Situacao"
+    ]
+   },
+   {
+    "n": "troca ainda funciona",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-61": {
+  "id": "S4-61",
+  "title": "renomear o valor da variante em uso",
+  "hint": "upstream 13245",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "valor novo visto na copia",
+    "ok": true,
+    "got": "Ativo",
+    "want": "Ativo"
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c41ea3f3965",
+    "want": "aad94b8a-3b00-80ea-8009-2c41ea3f3965"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.2,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "valor novo visto na copia",
+    "ok": true,
+    "got": "Ativo",
+    "want": "Ativo"
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c41ea3f3965",
+    "want": "aad94b8a-3b00-80ea-8009-2c41ea3f3965"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-62": {
+  "id": "S4-62",
+  "title": "renomear o conjunto de variantes com copias em uso",
+  "hint": "upstream 13245",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "nomes",
+    "ok": true,
+    "got": [
+     "Selo",
+     "Selo",
+     "Selo"
+    ],
+    "want": [
+     "Selo",
+     "Selo",
+     "Selo"
+    ]
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c41f10ece59",
+    "want": "aad94b8a-3b00-80ea-8009-2c41f10ece59"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.2,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "nomes",
+    "ok": true,
+    "got": [
+     "Selo",
+     "Selo",
+     "Selo"
+    ],
+    "want": [
+     "Selo",
+     "Selo",
+     "Selo"
+    ]
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c41f10ece59",
+    "want": "aad94b8a-3b00-80ea-8009-2c41f10ece59"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-63": {
+  "id": "S4-63",
+  "title": "valor repetido em duas variantes: arquivo continua valido e a copia ligada",
+  "hint": "upstream 13640",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c41f7050711",
+    "want": "aad94b8a-3b00-80ea-8009-2c41f7050711"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "valores",
+    "ok": null,
+    "got": [
+     "A",
+     "A"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c41f7050711",
+    "want": "aad94b8a-3b00-80ea-8009-2c41f7050711"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "valores",
+    "ok": null,
+    "got": [
+     "A",
+     "A"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-64": {
+  "id": "S4-64",
+  "title": "nome de camada repetido e depois corrigido: variante volta a ser valida",
+  "hint": "upstream 13640 (receita: nome solto)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "erro no meio",
+    "ok": null,
+    "got": "A"
+   },
+   {
+    "n": "valor de volta",
+    "ok": false,
+    "got": "",
+    "want": "B"
+   },
+   {
+    "n": "sem erro",
+    "ok": false,
+    "got": "B",
+    "want": null
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 9.9,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "erro no meio",
+    "ok": null,
+    "got": "A"
+   },
+   {
+    "n": "valor de volta",
+    "ok": false,
+    "got": "",
+    "want": "B"
+   },
+   {
+    "n": "sem erro",
+    "ok": false,
+    "got": "B",
+    "want": null
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-65": {
+  "id": "S4-65",
+  "title": "controle: corrigir pelo formato propriedade=valor",
+  "hint": "upstream 13640",
+  "kind": "control",
+  "live": [
+   {
+    "n": "valor",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "sem erro",
+    "ok": true,
+    "got": null,
+    "want": null
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c4207aacb4b",
+    "want": "aad94b8a-3b00-80ea-8009-2c4207aacb4b"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.0,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "valor",
+    "ok": true,
+    "got": "B",
+    "want": "B"
+   },
+   {
+    "n": "sem erro",
+    "ok": true,
+    "got": null,
+    "want": null
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c4207aacb4b",
+    "want": "aad94b8a-3b00-80ea-8009-2c4207aacb4b"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-66": {
+  "id": "S4-66",
+  "title": "remover uma propriedade com copias em uso",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "so Estado",
+    "ok": true,
+    "got": [
+     "Estado"
+    ],
+    "want": [
+     "Estado"
+    ]
+   },
+   {
+    "n": "valores sem repetir",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "copia ligada",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c420dd796c3",
+    "want": "aad94b8a-3b00-80ea-8009-2c420dd796c3"
+   },
+   {
+    "n": "desenho",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "so Estado",
+    "ok": true,
+    "got": [
+     "Estado"
+    ],
+    "want": [
+     "Estado"
+    ]
+   },
+   {
+    "n": "valores sem repetir",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "copia ligada",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c420dd796c3",
+    "want": "aad94b8a-3b00-80ea-8009-2c420dd796c3"
+   },
+   {
+    "n": "desenho",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-67": {
+  "id": "S4-67",
+  "title": "remover a variante que a copia usa",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "copia intacta",
+    "ok": true,
+    "got": [
+     [
+      "Label",
+      "Miolo",
+      "Marca"
+     ],
+     "#3366ff"
+    ],
+    "want": [
+     [
+      "Label",
+      "Miolo",
+      "Marca"
+     ],
+     "#3366ff"
+    ]
+   },
+   {
+    "n": "resta a B",
+    "ok": true,
+    "got": [
+     "B"
+    ],
+    "want": [
+     "B"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "copia intacta",
+    "ok": true,
+    "got": [
+     [
+      "Label",
+      "Miolo",
+      "Marca"
+     ],
+     "#3366ff"
+    ],
+    "want": [
+     [
+      "Label",
+      "Miolo",
+      "Marca"
+     ],
+     "#3366ff"
+    ]
+   },
+   {
+    "n": "resta a B",
+    "ok": true,
+    "got": [
+     "B"
+    ],
+    "want": [
+     "B"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-68": {
+  "id": "S4-68",
+  "title": "restaurar a variante removida religa a copia",
+  "hint": "upstream 13727",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "estava em deletedComponents",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "restaurada",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "estados",
+    "ok": true,
+    "got": [
+     "A",
+     "B"
+    ],
+    "want": [
+     "A",
+     "B"
+    ]
+   },
+   {
+    "n": "mudanca chega na copia",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 9.9,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "estava em deletedComponents",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "restaurada",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "estados",
+    "ok": true,
+    "got": [
+     "A",
+     "B"
+    ],
+    "want": [
+     "A",
+     "B"
+    ]
+   },
+   {
+    "n": "mudanca chega na copia",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-69": {
+  "id": "S4-69",
+  "title": "duplicar o conjunto de variantes cria um conjunto independente",
+  "hint": "upstream 13245",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "2 e 2, sem componentes em comum",
+    "ok": true,
+    "got": [
+     2,
+     2,
+     false
+    ],
+    "want": [
+     2,
+     2,
+     false
+    ]
+   },
+   {
+    "n": "novo mudou",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "original nao mudou",
+    "ok": true,
+    "got": [
+     "#dddddd",
+     "#dddddd"
+    ],
+    "want": [
+     "#dddddd",
+     "#dddddd"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.1,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "2 e 2, sem componentes em comum",
+    "ok": true,
+    "got": [
+     2,
+     2,
+     false
+    ],
+    "want": [
+     2,
+     2,
+     false
+    ]
+   },
+   {
+    "n": "novo mudou",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "original nao mudou",
+    "ok": true,
+    "got": [
+     "#dddddd",
+     "#dddddd"
+    ],
+    "want": [
+     "#dddddd",
+     "#dddddd"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-70": {
+  "id": "S4-70",
+  "title": "controle: transformar componente em variante com copia em uso",
+  "hint": "-",
+  "kind": "control",
+  "live": [
+   {
+    "n": "virou variante",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "2 variantes",
+    "ok": true,
+    "got": 2,
+    "want": 2
+   },
+   {
+    "n": "copia ligada",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c422cc1bd20",
+    "want": "aad94b8a-3b00-80ea-8009-2c422cc1bd20"
+   },
+   {
+    "n": "mudanca chega",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "virou variante",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "2 variantes",
+    "ok": true,
+    "got": 2,
+    "want": 2
+   },
+   {
+    "n": "copia ligada",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c422cc1bd20",
+    "want": "aad94b8a-3b00-80ea-8009-2c422cc1bd20"
+   },
+   {
+    "n": "mudanca chega",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-71": {
+  "id": "S4-71",
+  "title": "nova variante com o conjunto em outra pagina: cria ou avisa",
+  "hint": "auditoria 16",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "criou a terceira ou recusou com erro",
+    "ok": false,
+    "got": {
+     "n": 2,
+     "r": "aceitou"
+    },
+    "want": true
+   },
+   {
+    "n": "nada solto na pagina aberta",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.2,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "criou a terceira ou recusou com erro",
+    "ok": false,
+    "got": {
+     "n": 2,
+     "r": "aceitou"
+    },
+    "want": true
+   },
+   {
+    "n": "nada solto na pagina aberta",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S4-72": {
+  "id": "S4-72",
+  "title": "switchVariant com valor inexistente avisa e nao muda nada",
+  "hint": "upstream 13409",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "erro claro",
+    "ok": true,
+    "got": "recusou: [PENPOT PLUGIN] Value not valid: Shape, property, or value is not valid. Code: :switchVariant",
+    "want": true
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c423ad5dc31",
+    "want": "aad94b8a-3b00-80ea-8009-2c423ad5dc31"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.0,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "erro claro",
+    "ok": true,
+    "got": "recusou: [PENPOT PLUGIN] Value not valid: Shape, property, or value is not valid. Code: :switchVariant",
+    "want": true
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c423ad5dc31",
+    "want": "aad94b8a-3b00-80ea-8009-2c423ad5dc31"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-73": {
+  "id": "S4-73",
+  "title": "switchVariant com nome \"Estado=B\" em vez do valor avisa e nao muda nada",
+  "hint": "upstream 13409",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "erro claro",
+    "ok": true,
+    "got": "recusou: [PENPOT PLUGIN] Value not valid: Shape, property, or value is not valid. Code: :switchVariant",
+    "want": true
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c4240b96286",
+    "want": "aad94b8a-3b00-80ea-8009-2c4240b96286"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.1,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "erro claro",
+    "ok": true,
+    "got": "recusou: [PENPOT PLUGIN] Value not valid: Shape, property, or value is not valid. Code: :switchVariant",
+    "want": true
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c4240b96286",
+    "want": "aad94b8a-3b00-80ea-8009-2c4240b96286"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-74": {
+  "id": "S4-74",
+  "title": "switchVariant com propriedade inexistente avisa e nao muda nada",
+  "hint": "upstream 13409",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "erro claro",
+    "ok": true,
+    "got": "recusou: [PENPOT PLUGIN] Value not valid: Shape, property, or value is not valid. Code: :switchVariant",
+    "want": true
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c4246d5d0f9",
+    "want": "aad94b8a-3b00-80ea-8009-2c4246d5d0f9"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 5.9,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "erro claro",
+    "ok": true,
+    "got": "recusou: [PENPOT PLUGIN] Value not valid: Shape, property, or value is not valid. Code: :switchVariant",
+    "want": true
+   },
+   {
+    "n": "copia continua ligada a A",
+    "ok": true,
+    "got": "aad94b8a-3b00-80ea-8009-2c4246d5d0f9",
+    "want": "aad94b8a-3b00-80ea-8009-2c4246d5d0f9"
+   },
+   {
+    "n": "desenho da copia intacto",
+    "ok": true,
+    "got": [
+     "Texto",
+     "#888888"
+    ],
+    "want": [
+     "Texto",
+     "#888888"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S4-75": {
+  "id": "S4-75",
+  "title": "library.components lista todas as variantes",
+  "hint": "upstream 13213",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "A e B na lista",
+    "ok": false,
+    "got": [
+     true,
+     false
+    ],
+    "want": [
+     true,
+     true
+    ]
+   }
+  ],
+  "st": "FALHA",
+  "seg": 5.1,
+  "arquivo": "QA s4 194111",
+  "reload": [
+   {
+    "n": "A e B na lista",
+    "ok": false,
+    "got": [
+     true,
+     false
+    ],
+    "want": [
+     true,
+     true
+    ]
+   }
+  ],
+  "st_reload": "FALHA"
+ }
+}

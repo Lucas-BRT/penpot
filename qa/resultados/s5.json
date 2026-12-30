@@ -1,0 +1,3816 @@
+{
+ "S5-01": {
+  "id": "S5-01",
+  "title": "texto trocado fica depois do swap (solta)",
+  "hint": "upstream 13036",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c429abdb940",
+    "want": "cc4121d0-f069-801f-8009-2c429abdb940"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-text"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.2,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c429abdb940",
+    "want": "cc4121d0-f069-801f-8009-2c429abdb940"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-text"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-02": {
+  "id": "S5-02",
+  "title": "texto trocado fica depois do swap (aninhada)",
+  "hint": "upstream 13036",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42a0a00dcb",
+    "want": "cc4121d0-f069-801f-8009-2c42a0a00dcb"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-text"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42a0a00dcb",
+    "want": "cc4121d0-f069-801f-8009-2c42a0a00dcb"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-text"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-03": {
+  "id": "S5-03",
+  "title": "cor do texto fica depois do swap (solta)",
+  "hint": "auditoria 3",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42a774a0a4",
+    "want": "cc4121d0-f069-801f-8009-2c42a774a0a4"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.0,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42a774a0a4",
+    "want": "cc4121d0-f069-801f-8009-2c42a774a0a4"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-04": {
+  "id": "S5-04",
+  "title": "cor do texto fica depois do swap (aninhada)",
+  "hint": "auditoria 3",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42ad536f58",
+    "want": "cc4121d0-f069-801f-8009-2c42ad536f58"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42ad536f58",
+    "want": "cc4121d0-f069-801f-8009-2c42ad536f58"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "content-group",
+     "text-content-attribute"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-05": {
+  "id": "S5-05",
+  "title": "token de borda do icone fica depois do swap (solta)",
+  "hint": "upstream 13884",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42b4974452",
+    "want": "cc4121d0-f069-801f-8009-2c42b4974452"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token",
+    "ok": true,
+    "got": "s5-05.c",
+    "want": "s5-05.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.1,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42b4974452",
+    "want": "cc4121d0-f069-801f-8009-2c42b4974452"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token",
+    "ok": true,
+    "got": "s5-05.c",
+    "want": "s5-05.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-06": {
+  "id": "S5-06",
+  "title": "token de borda do icone fica depois do swap (aninhada)",
+  "hint": "upstream 13884",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42ba4016e6",
+    "want": "cc4121d0-f069-801f-8009-2c42ba4016e6"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token",
+    "ok": true,
+    "got": "s5-06.c",
+    "want": "s5-06.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42ba4016e6",
+    "want": "cc4121d0-f069-801f-8009-2c42ba4016e6"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token",
+    "ok": true,
+    "got": "s5-06.c",
+    "want": "s5-06.c"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "stroke-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-07": {
+  "id": "S5-07",
+  "title": "token de contexto sobre icone que ja tem token (aninhada)",
+  "hint": "upstream 13884 (receita)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42c13d4d32",
+    "want": "cc4121d0-f069-801f-8009-2c42c13d4d32"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do contexto",
+    "ok": true,
+    "got": "s5-07.texto",
+    "want": "s5-07.texto"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42c13d4d32",
+    "want": "cc4121d0-f069-801f-8009-2c42c13d4d32"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "token do contexto",
+    "ok": true,
+    "got": "s5-07.texto",
+    "want": "s5-07.texto"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "fill-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-08": {
+  "id": "S5-08",
+  "title": "peca escondida continua escondida depois do swap (solta)",
+  "hint": "upstream 13884, 13885",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42c7e4e0e3",
+    "want": "cc4121d0-f069-801f-8009-2c42c7e4e0e3"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "visibility-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.0,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42c7e4e0e3",
+    "want": "cc4121d0-f069-801f-8009-2c42c7e4e0e3"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "visibility-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-09": {
+  "id": "S5-09",
+  "title": "peca escondida continua escondida depois do swap (aninhada)",
+  "hint": "upstream 13884, 13885",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42cdcb3f9a",
+    "want": "cc4121d0-f069-801f-8009-2c42cdcb3f9a"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "visibility-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.2,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42cdcb3f9a",
+    "want": "cc4121d0-f069-801f-8009-2c42cdcb3f9a"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "visibility-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-10": {
+  "id": "S5-10",
+  "title": "camada interna escondida continua escondida (aninhada)",
+  "hint": "upstream 13884",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42d4de9dae",
+    "want": "cc4121d0-f069-801f-8009-2c42d4de9dae"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "visibility-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42d4de9dae",
+    "want": "cc4121d0-f069-801f-8009-2c42d4de9dae"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "visibility-group"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-11": {
+  "id": "S5-11",
+  "title": "nome de camada dado na copia fica depois do swap (aninhada)",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "Meu icone",
+    "want": "Meu icone"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42db9090bf",
+    "want": "cc4121d0-f069-801f-8009-2c42db9090bf"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "PecaC",
+    "want": "Meu icone"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.1,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": "Meu icone",
+    "want": "Meu icone"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42db9090bf",
+    "want": "cc4121d0-f069-801f-8009-2c42db9090bf"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": "PecaC",
+    "want": "Meu icone"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S5-12": {
+  "id": "S5-12",
+  "title": "tamanho dado na copia fica depois do swap (aninhada)",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     120,
+     30
+    ],
+    "want": [
+     120,
+     30
+    ]
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42e2962d7e",
+    "want": "cc4121d0-f069-801f-8009-2c42e2962d7e"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     80,
+     24
+    ],
+    "want": [
+     120,
+     30
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.1,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": [
+     120,
+     30
+    ],
+    "want": [
+     120,
+     30
+    ]
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42e2962d7e",
+    "want": "cc4121d0-f069-801f-8009-2c42e2962d7e"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": false,
+    "got": [
+     80,
+     24
+    ],
+    "want": [
+     120,
+     30
+    ]
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S5-13": {
+  "id": "S5-13",
+  "title": "margem dada na copia fica depois do swap (aninhada)",
+  "hint": "controle (swap-keep-attrs)",
+  "kind": "control",
+  "live": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42e9675c6f",
+    "want": "cc4121d0-f069-801f-8009-2c42e9675c6f"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-item-margin"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "override existia antes da troca",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42e9675c6f",
+    "want": "cc4121d0-f069-801f-8009-2c42e9675c6f"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "override mantido",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": [
+     "layout-item-margin"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-14": {
+  "id": "S5-14",
+  "title": "trocar pelo painel: token de contexto",
+  "hint": "upstream 13884 (interface)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42f0647769",
+    "want": "cc4121d0-f069-801f-8009-2c42f0647769"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "token",
+    "ok": false,
+    "want": "s5-14.texto"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 9.9,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42f0647769",
+    "want": "cc4121d0-f069-801f-8009-2c42f0647769"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "token",
+    "ok": false,
+    "want": "s5-14.texto"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S5-15": {
+  "id": "S5-15",
+  "title": "trocar pelo painel: peca escondida",
+  "hint": "upstream 13885 (interface)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42f9e57d3a",
+    "want": "cc4121d0-f069-801f-8009-2c42f9e57d3a"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "escondida",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 9.9,
+  "arquivo": "QA s5 194407",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "cc4121d0-f069-801f-8009-2c42f9e57d3a",
+    "want": "cc4121d0-f069-801f-8009-2c42f9e57d3a"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "escondida",
+    "ok": false,
+    "got": false,
+    "want": true
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S5-16": {
+  "id": "S5-16",
+  "title": "controle: troca na copia mantem o lugar e o id",
+  "hint": "upstream 13409",
+  "kind": "control",
+  "live": [
+   {
+    "n": "id mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43447e28df",
+    "want": "81009f89-7b1e-8021-8009-2c43447e28df"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "principal intacto",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c434459691f",
+    "want": "81009f89-7b1e-8021-8009-2c434459691f"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 9.3,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "id mantido",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43447e28df",
+    "want": "81009f89-7b1e-8021-8009-2c43447e28df"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "principal intacto",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c434459691f",
+    "want": "81009f89-7b1e-8021-8009-2c434459691f"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-17": {
+  "id": "S5-17",
+  "title": "controle: troca no principal chega nas copias",
+  "hint": "controle",
+  "kind": "control",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c434d63505d",
+    "want": "81009f89-7b1e-8021-8009-2c434d63505d"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.9,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c434d63505d",
+    "want": "81009f89-7b1e-8021-8009-2c434d63505d"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-18": {
+  "id": "S5-18",
+  "title": "troca no principal chega em copia de outra pagina",
+  "hint": "cascata",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43543ee455",
+    "want": "81009f89-7b1e-8021-8009-2c43543ee455"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 13.2,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43543ee455",
+    "want": "81009f89-7b1e-8021-8009-2c43543ee455"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-19": {
+  "id": "S5-19",
+  "title": "peca em \"preencher\" continua preenchendo",
+  "hint": "swap-keep-attrs",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c436124a28d",
+    "want": "81009f89-7b1e-8021-8009-2c436124a28d"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "modo",
+    "ok": true,
+    "got": "fill",
+    "want": "fill"
+   },
+   {
+    "n": "estava larga",
+    "ok": true,
+    "got": 428,
+    "want": true
+   },
+   {
+    "n": "largura",
+    "ok": true,
+    "got": 428,
+    "want": 428
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c436124a28d",
+    "want": "81009f89-7b1e-8021-8009-2c436124a28d"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "modo",
+    "ok": true,
+    "got": "fill",
+    "want": "fill"
+   },
+   {
+    "n": "estava larga",
+    "ok": true,
+    "got": 428,
+    "want": true
+   },
+   {
+    "n": "largura",
+    "ok": true,
+    "got": 428,
+    "want": 428
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-20": {
+  "id": "S5-20",
+  "title": "restricoes dadas na copia ficam depois do swap",
+  "hint": "upstream 13930",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c4367d17c6c",
+    "want": "81009f89-7b1e-8021-8009-2c4367d17c6c"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "restricoes",
+    "ok": true,
+    "got": [
+     "right",
+     "bottom"
+    ],
+    "want": [
+     "right",
+     "bottom"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c4367d17c6c",
+    "want": "81009f89-7b1e-8021-8009-2c4367d17c6c"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "restricoes",
+    "ok": true,
+    "got": [
+     "right",
+     "bottom"
+    ],
+    "want": [
+     "right",
+     "bottom"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-21": {
+  "id": "S5-21",
+  "title": "restricoes scale/scale vindas do principal ficam depois do swap",
+  "hint": "upstream 13930",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c436ec0ac14",
+    "want": "81009f89-7b1e-8021-8009-2c436ec0ac14"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "restricoes",
+    "ok": true,
+    "got": [
+     "scale",
+     "scale"
+    ],
+    "want": [
+     "scale",
+     "scale"
+    ]
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c436ec0ac14",
+    "want": "81009f89-7b1e-8021-8009-2c436ec0ac14"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "restricoes",
+    "ok": true,
+    "got": [
+     "scale",
+     "scale"
+    ],
+    "want": [
+     "scale",
+     "scale"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.0,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c436ec0ac14",
+    "want": "81009f89-7b1e-8021-8009-2c436ec0ac14"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "restricoes",
+    "ok": true,
+    "got": [
+     "scale",
+     "scale"
+    ],
+    "want": [
+     "scale",
+     "scale"
+    ]
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c436ec0ac14",
+    "want": "81009f89-7b1e-8021-8009-2c436ec0ac14"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "restricoes",
+    "ok": true,
+    "got": [
+     "scale",
+     "scale"
+    ],
+    "want": [
+     "scale",
+     "scale"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-22": {
+  "id": "S5-22",
+  "title": "peca trocada fica dentro do pai (icone em quadro sem layout, 2 niveis)",
+  "hint": "upstream 13003",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43749ec671",
+    "want": "81009f89-7b1e-8021-8009-2c43749ec671"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "posicao no pai antes",
+    "ok": true,
+    "got": [
+     4,
+     4
+    ],
+    "want": [
+     4,
+     4
+    ]
+   },
+   {
+    "n": "posicao no pai depois",
+    "ok": true,
+    "got": [
+     4,
+     4
+    ],
+    "want": [
+     4,
+     4
+    ]
+   },
+   {
+    "n": "tamanho",
+    "ok": true,
+    "got": [
+     16,
+     16
+    ],
+    "want": [
+     16,
+     16
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 5.0,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43749ec671",
+    "want": "81009f89-7b1e-8021-8009-2c43749ec671"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "posicao no pai antes",
+    "ok": true,
+    "got": [
+     4,
+     4
+    ],
+    "want": [
+     4,
+     4
+    ]
+   },
+   {
+    "n": "posicao no pai depois",
+    "ok": true,
+    "got": [
+     4,
+     4
+    ],
+    "want": [
+     4,
+     4
+    ]
+   },
+   {
+    "n": "tamanho",
+    "ok": true,
+    "got": [
+     16,
+     16
+    ],
+    "want": [
+     16,
+     16
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-23": {
+  "id": "S5-23",
+  "title": "peca de outro tamanho faz o pai justo crescer",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c4379914531",
+    "want": "81009f89-7b1e-8021-8009-2c4379914531"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "peca",
+    "ok": true,
+    "got": [
+     140,
+     50
+    ],
+    "want": [
+     140,
+     50
+    ]
+   },
+   {
+    "n": "fila",
+    "ok": true,
+    "got": [
+     212,
+     66
+    ],
+    "want": [
+     212,
+     66
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 5.0,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c4379914531",
+    "want": "81009f89-7b1e-8021-8009-2c4379914531"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "peca",
+    "ok": true,
+    "got": [
+     140,
+     50
+    ],
+    "want": [
+     140,
+     50
+    ]
+   },
+   {
+    "n": "fila",
+    "ok": true,
+    "got": [
+     212,
+     66
+    ],
+    "want": [
+     212,
+     66
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-24": {
+  "id": "S5-24",
+  "title": "troca dentro de um pai em grade mantem a celula",
+  "hint": "component-swap / grade",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c437e66997f",
+    "want": "81009f89-7b1e-8021-8009-2c437e66997f"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "tinha celula",
+    "ok": true,
+    "got": [
+     1,
+     2
+    ],
+    "want": true
+   },
+   {
+    "n": "celula depois",
+    "ok": true,
+    "got": [
+     1,
+     2
+    ],
+    "want": [
+     1,
+     2
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 5.2,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c437e66997f",
+    "want": "81009f89-7b1e-8021-8009-2c437e66997f"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "tinha celula",
+    "ok": true,
+    "got": [
+     1,
+     2
+    ],
+    "want": true
+   },
+   {
+    "n": "celula depois",
+    "ok": true,
+    "got": [
+     1,
+     2
+    ],
+    "want": [
+     1,
+     2
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-25": {
+  "id": "S5-25",
+  "title": "mudar o principal da peca colocada chega na copia, na mesma pagina",
+  "hint": "cascata",
+  "kind": "control",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c4383800104",
+    "want": "81009f89-7b1e-8021-8009-2c4383800104"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor nova",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c4383800104",
+    "want": "81009f89-7b1e-8021-8009-2c4383800104"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor nova",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-26": {
+  "id": "S5-26",
+  "title": "mudar o principal da peca colocada chega na copia, em outra pagina",
+  "hint": "cascata",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c438a948fac",
+    "want": "81009f89-7b1e-8021-8009-2c438a948fac"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor nova",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 12.9,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c438a948fac",
+    "want": "81009f89-7b1e-8021-8009-2c438a948fac"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor nova",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-27": {
+  "id": "S5-27",
+  "title": "controle: mudar o principal da peca antiga nao mexe na trocada",
+  "hint": "cascata",
+  "kind": "control",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c4397236d62",
+    "want": "81009f89-7b1e-8021-8009-2c4397236d62"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#222222",
+    "want": "#222222"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c4397236d62",
+    "want": "81009f89-7b1e-8021-8009-2c4397236d62"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#222222",
+    "want": "#222222"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-28": {
+  "id": "S5-28",
+  "title": "controle: mudar o principal hospedeiro chega e a troca fica",
+  "hint": "cascata",
+  "kind": "control",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c439dee046b",
+    "want": "81009f89-7b1e-8021-8009-2c439dee046b"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "fila e X",
+    "ok": true,
+    "got": [
+     "#ffee00",
+     "#0000ff"
+    ],
+    "want": [
+     "#ffee00",
+     "#0000ff"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c439dee046b",
+    "want": "81009f89-7b1e-8021-8009-2c439dee046b"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "fila e X",
+    "ok": true,
+    "got": [
+     "#ffee00",
+     "#0000ff"
+    ],
+    "want": [
+     "#ffee00",
+     "#0000ff"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-29": {
+  "id": "S5-29",
+  "title": "reordenar a vaga no principal: copia segue e a troca fica",
+  "hint": "upstream 13917 (vizinho)",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "principal",
+    "ok": true,
+    "got": [
+     "Vaga",
+     "X",
+     "Z"
+    ],
+    "want": [
+     "Vaga",
+     "X",
+     "Z"
+    ]
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43a50687b2",
+    "want": "81009f89-7b1e-8021-8009-2c43a50687b2"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "principal",
+    "ok": true,
+    "got": [
+     "Vaga",
+     "X",
+     "Z"
+    ],
+    "want": [
+     "Vaga",
+     "X",
+     "Z"
+    ]
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43a50687b2",
+    "want": "81009f89-7b1e-8021-8009-2c43a50687b2"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-30": {
+  "id": "S5-30",
+  "title": "mudar outra camada de lugar no principal mantem a troca",
+  "hint": "upstream 13917 (controle)",
+  "kind": "control",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43abbe889f",
+    "want": "81009f89-7b1e-8021-8009-2c43abbe889f"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "Z no quadro",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.3,
+  "arquivo": "QA s5 194703",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "81009f89-7b1e-8021-8009-2c43abbe889f",
+    "want": "81009f89-7b1e-8021-8009-2c43abbe889f"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "Z no quadro",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-31": {
+  "id": "S5-31",
+  "title": "apagar a vaga no principal remove a peca trocada da copia",
+  "hint": "upstream 13246",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "principal",
+    "ok": true,
+    "got": [
+     "X",
+     "Z"
+    ],
+    "want": [
+     "X",
+     "Z"
+    ]
+   },
+   {
+    "n": "copia",
+    "ok": true,
+    "got": [
+     "X",
+     "Z"
+    ],
+    "want": [
+     "X",
+     "Z"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.2,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "principal",
+    "ok": true,
+    "got": [
+     "X",
+     "Z"
+    ],
+    "want": [
+     "X",
+     "Z"
+    ]
+   },
+   {
+    "n": "copia",
+    "ok": true,
+    "got": [
+     "X",
+     "Z"
+    ],
+    "want": [
+     "X",
+     "Z"
+    ]
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-32": {
+  "id": "S5-32",
+  "title": "principal troca a vaga depois da copia: copia fica com a dela",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "principal com D",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c43ff16468e",
+    "want": "a1916663-826e-80ca-8009-2c43ff16468e"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c43fdc5773c",
+    "want": "a1916663-826e-80ca-8009-2c43fdc5773c"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.2,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "principal com D",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c43ff16468e",
+    "want": "a1916663-826e-80ca-8009-2c43ff16468e"
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c43fdc5773c",
+    "want": "a1916663-826e-80ca-8009-2c43fdc5773c"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-33": {
+  "id": "S5-33",
+  "title": "apagar o componente da peca colocada nao apaga a peca da copia",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "desenho continua",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "desenho continua",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-34": {
+  "id": "S5-34",
+  "title": "troca num nivel do meio, antes de existir a copia de fora",
+  "hint": "cascata por niveis",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "fila de fora com 3",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c440ce4b9d7",
+    "want": "a1916663-826e-80ca-8009-2c440ce4b9d7"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "fila original intacta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c440cb0694c",
+    "want": "a1916663-826e-80ca-8009-2c440cb0694c"
+   },
+   {
+    "n": "copia simples da fila intacta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c440cb0694c",
+    "want": "a1916663-826e-80ca-8009-2c440cb0694c"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 11.0,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "fila de fora com 3",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c440ce4b9d7",
+    "want": "a1916663-826e-80ca-8009-2c440ce4b9d7"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "fila original intacta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c440cb0694c",
+    "want": "a1916663-826e-80ca-8009-2c440cb0694c"
+   },
+   {
+    "n": "copia simples da fila intacta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c440cb0694c",
+    "want": "a1916663-826e-80ca-8009-2c440cb0694c"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-35": {
+  "id": "S5-35",
+  "title": "troca num nivel do meio, depois de existir a copia de fora",
+  "hint": "cascata por niveis",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "fila de fora com 3",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441768d8e2",
+    "want": "a1916663-826e-80ca-8009-2c441768d8e2"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "fila original intacta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441746720e",
+    "want": "a1916663-826e-80ca-8009-2c441746720e"
+   },
+   {
+    "n": "copia simples da fila intacta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441746720e",
+    "want": "a1916663-826e-80ca-8009-2c441746720e"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.1,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "fila de fora com 3",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441768d8e2",
+    "want": "a1916663-826e-80ca-8009-2c441768d8e2"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "fila original intacta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441746720e",
+    "want": "a1916663-826e-80ca-8009-2c441746720e"
+   },
+   {
+    "n": "copia simples da fila intacta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441746720e",
+    "want": "a1916663-826e-80ca-8009-2c441746720e"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-36": {
+  "id": "S5-36",
+  "title": "troca no meio e outra troca fora: vale a de fora, mesmo se o meio mudar",
+  "hint": "cascata por niveis",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "meio voltou para A",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441f4ce09e",
+    "want": "a1916663-826e-80ca-8009-2c441f4ce09e"
+   },
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441f705ed7",
+    "want": "a1916663-826e-80ca-8009-2c441f705ed7"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 11.0,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "meio voltou para A",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441f4ce09e",
+    "want": "a1916663-826e-80ca-8009-2c441f4ce09e"
+   },
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c441f705ed7",
+    "want": "a1916663-826e-80ca-8009-2c441f705ed7"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-37": {
+  "id": "S5-37",
+  "title": "mudar a base da peca trocada no meio chega na copia de fora",
+  "hint": "cascata por niveis",
+  "kind": "control",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c442a1f8f9d",
+    "want": "a1916663-826e-80ca-8009-2c442a1f8f9d"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor nova",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.0,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c442a1f8f9d",
+    "want": "a1916663-826e-80ca-8009-2c442a1f8f9d"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "cor nova",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-38": {
+  "id": "S5-38",
+  "title": "trocar por componente com variantes e depois mudar a variante mantem o texto",
+  "hint": "upstream 12284, 13933",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "variante B",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c443360a15b",
+    "want": "a1916663-826e-80ca-8009-2c443360a15b"
+   },
+   {
+    "n": "texto depois do swap",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "texto depois da variante",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 9.1,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "variante B",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c443360a15b",
+    "want": "a1916663-826e-80ca-8009-2c443360a15b"
+   },
+   {
+    "n": "texto depois do swap",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "texto depois da variante",
+    "ok": true,
+    "got": "Comprar",
+    "want": "Comprar"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-39": {
+  "id": "S5-39",
+  "title": "trocar e voltar: a peca original volta a herdar",
+  "hint": "-",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "voltou a A",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c443ab92b95",
+    "want": "a1916663-826e-80ca-8009-2c443ab92b95"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "herda",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.1,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "voltou a A",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c443ab92b95",
+    "want": "a1916663-826e-80ca-8009-2c443ab92b95"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "herda",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "marcas",
+    "ok": null,
+    "got": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-40": {
+  "id": "S5-40",
+  "title": "restaurar overrides na peca trocada desfaz a troca sem sumir com a peca",
+  "hint": "armadilha resetOverrides",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "vaga original de volta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c4442beb077",
+    "want": "a1916663-826e-80ca-8009-2c4442beb077"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "vaga original de volta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c4442beb077",
+    "want": "a1916663-826e-80ca-8009-2c4442beb077"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-41": {
+  "id": "S5-41",
+  "title": "restaurar overrides na copia inteira desfaz a troca sem sumir com a peca",
+  "hint": "armadilha resetOverrides",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "vaga original de volta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c444977df0d",
+    "want": "a1916663-826e-80ca-8009-2c444977df0d"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "vaga original de volta",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c444977df0d",
+    "want": "a1916663-826e-80ca-8009-2c444977df0d"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-42": {
+  "id": "S5-42",
+  "title": "controle: duplicar a copia leva a troca junto",
+  "hint": "-",
+  "kind": "control",
+  "live": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c4450a82d8a",
+    "want": "a1916663-826e-80ca-8009-2c4450a82d8a"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "duplicata ligada",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c4450c6761f",
+    "want": "a1916663-826e-80ca-8009-2c4450c6761f"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.1,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "componente trocado",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c4450a82d8a",
+    "want": "a1916663-826e-80ca-8009-2c4450a82d8a"
+   },
+   {
+    "n": "desenho da nova peca",
+    "ok": true,
+    "got": "#ff8800",
+    "want": "#ff8800"
+   },
+   {
+    "n": "duplicata ligada",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c4450c6761f",
+    "want": "a1916663-826e-80ca-8009-2c4450c6761f"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-43": {
+  "id": "S5-43",
+  "title": "controle: slot trocado na copia preenche e fica no lugar",
+  "hint": "slot",
+  "kind": "control",
+  "live": [
+   {
+    "n": "conteudo",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c44576fccb4",
+    "want": "a1916663-826e-80ca-8009-2c44576fccb4"
+   },
+   {
+    "n": "ordem no cartao",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "largura preenche",
+    "ok": true,
+    "got": 224,
+    "want": 224
+   },
+   {
+    "n": "principal continua com Slot",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c44573ad89b",
+    "want": "a1916663-826e-80ca-8009-2c44573ad89b"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 5.0,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "conteudo",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c44576fccb4",
+    "want": "a1916663-826e-80ca-8009-2c44576fccb4"
+   },
+   {
+    "n": "ordem no cartao",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "largura preenche",
+    "ok": true,
+    "got": 224,
+    "want": 224
+   },
+   {
+    "n": "principal continua com Slot",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c44573ad89b",
+    "want": "a1916663-826e-80ca-8009-2c44573ad89b"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-44": {
+  "id": "S5-44",
+  "title": "controle: slot trocado no principal chega na copia preenchendo",
+  "hint": "slot",
+  "kind": "control",
+  "live": [
+   {
+    "n": "conteudo",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c445c63dd43",
+    "want": "a1916663-826e-80ca-8009-2c445c63dd43"
+   },
+   {
+    "n": "largura",
+    "ok": true,
+    "got": 224,
+    "want": 224
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 7.0,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "conteudo",
+    "ok": true,
+    "got": "a1916663-826e-80ca-8009-2c445c63dd43",
+    "want": "a1916663-826e-80ca-8009-2c445c63dd43"
+   },
+   {
+    "n": "largura",
+    "ok": true,
+    "got": 224,
+    "want": 224
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S5-45": {
+  "id": "S5-45",
+  "title": "conteudo do slot cresce no principal: o cartao cresce junto",
+  "hint": "slot / reflow",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "linha nova na copia",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "altura da peca igual ao principal",
+    "ok": true,
+    "got": 79,
+    "want": 79
+   },
+   {
+    "n": "altura do cartao",
+    "ok": true,
+    "got": 138,
+    "want": 138
+   },
+   {
+    "n": "ordem no cartao",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "largura preenche",
+    "ok": false,
+    "got": 120,
+    "want": 224
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 7.2,
+  "arquivo": "QA s5 195008",
+  "reload": [
+   {
+    "n": "linha nova na copia",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "altura da peca igual ao principal",
+    "ok": true,
+    "got": 79,
+    "want": 79
+   },
+   {
+    "n": "altura do cartao",
+    "ok": true,
+    "got": 138,
+    "want": 138
+   },
+   {
+    "n": "ordem no cartao",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "largura preenche",
+    "ok": false,
+    "got": 120,
+    "want": 224
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S5-46": {
+  "id": "S5-46",
+  "title": "slots dentro de slots, 3 niveis",
+  "hint": "slot 3 niveis",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "cadeia",
+    "ok": true,
+    "got": [
+     "b527da27-5618-8045-8009-2c44b6c884de",
+     "b527da27-5618-8045-8009-2c44b6e1d88b",
+     "b527da27-5618-8045-8009-2c44b54c42bc"
+    ],
+    "want": [
+     "b527da27-5618-8045-8009-2c44b6c884de",
+     "b527da27-5618-8045-8009-2c44b6e1d88b",
+     "b527da27-5618-8045-8009-2c44b54c42bc"
+    ]
+   },
+   {
+    "n": "um dentro do outro",
+    "ok": true,
+    "got": [
+     "b527da27-5618-8045-8009-2c44b5693401",
+     "b527da27-5618-8045-8009-2c44b6e3ca77"
+    ],
+    "want": [
+     "b527da27-5618-8045-8009-2c44b5693401",
+     "b527da27-5618-8045-8009-2c44b6e3ca77"
+    ]
+   },
+   {
+    "n": "base muda no fundo",
+    "ok": true,
+    "got": "#00ff00",
+    "want": "#00ff00"
+   },
+   {
+    "n": "ordem no cartao",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "largura preenche",
+    "ok": false,
+    "got": 120,
+    "want": 224
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 10.3,
+  "arquivo": "QA s5 195316"
+ },
+ "S5-47": {
+  "id": "S5-47",
+  "title": "3 niveis: mudar o cartao de fora mantem os slots de dentro",
+  "hint": "slot 3 niveis",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "titulo e gap",
+    "ok": true,
+    "got": [
+     "Novo titulo",
+     20
+    ],
+    "want": [
+     "Novo titulo",
+     20
+    ]
+   },
+   {
+    "n": "cadeia",
+    "ok": true,
+    "got": [
+     "b527da27-5618-8045-8009-2c44c0800960",
+     "b527da27-5618-8045-8009-2c44bf337cd3"
+    ],
+    "want": [
+     "b527da27-5618-8045-8009-2c44c0800960",
+     "b527da27-5618-8045-8009-2c44bf337cd3"
+    ]
+   },
+   {
+    "n": "ordem no cartao",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "largura preenche",
+    "ok": true,
+    "got": 224,
+    "want": 224
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.9,
+  "arquivo": "QA s5 195316"
+ },
+ "S5-48": {
+  "id": "S5-48",
+  "title": "slot trocado por outra variante do proprio hospedeiro fica no lugar",
+  "hint": "armadilha: mesmo tipo do hospedeiro",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "conteudo",
+    "ok": true,
+    "got": "b527da27-5618-8045-8009-2c44c7d6dba9",
+    "want": "b527da27-5618-8045-8009-2c44c7d6dba9"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 6.2,
+  "arquivo": "QA s5 195316"
+ },
+ "S5-49": {
+  "id": "S5-49",
+  "title": "slot trocado pelo mesmo componente do hospedeiro: recusa ou fica no lugar",
+  "hint": "armadilha: Row em Row",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "resposta",
+    "ok": null,
+    "got": "recusou: [PENPOT PLUGIN] Value not valid: The swap would create a component nesting loop. Code: :swapComponent"
+   },
+   {
+    "n": "lugar na fila",
+    "ok": true,
+    "got": 1,
+    "want": 1
+   },
+   {
+    "n": "3 filhos",
+    "ok": true,
+    "got": 3,
+    "want": 3
+   },
+   {
+    "n": "componente coerente com a resposta",
+    "ok": true,
+    "got": "b527da27-5618-8045-8009-2c44cdd44ec2",
+    "want": "b527da27-5618-8045-8009-2c44cdd44ec2"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 5.0,
+  "arquivo": "QA s5 195316"
+ },
+ "S5-50": {
+  "id": "S5-50",
+  "title": "controle: trocar por algo que nao e componente avisa",
+  "hint": "-",
+  "kind": "control",
+  "live": [
+   {
+    "n": "erro claro",
+    "ok": true,
+    "got": "recusou: [PENPOT PLUGIN] Value not valid: Component not valid. Code: :swapComponent",
+    "want": true
+   },
+   {
+    "n": "nada mudou",
+    "ok": true,
+    "got": "b527da27-5618-8045-8009-2c44d2e809ef",
+    "want": "b527da27-5618-8045-8009-2c44d2e809ef"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 4.0,
+  "arquivo": "QA s5 195316"
+ }
+}

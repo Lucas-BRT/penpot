@@ -1,0 +1,8 @@
+(()=>{
+const caso=(n,off)=>({id:`S10-${n}${off?'b':'a'}`,title:`${n} copias ${off?'em outra pagina':'na mesma pagina'}: tempo de propagacao`,hint:'upstream 9344/12855/12802',kind:'probe',
+ steps:[async q=>{const p=await q.newPage(); const base=q.comp('Button',q.button()); await q.wt(200); const row=q.board({name:'Row',w:400,flex:{gap:8,pad:8}}); for(let i=0;i<5;i++) q.inst(base,row); await q.settle(300); const rc=q.comp('Toolbar',row); await q.settle(300); let pg=p; if(off) pg=await q.newPage('telas');
+   const t0=Date.now(); const ids=[]; for(let i=0;i<n/5;i++){const c=q.inst(rc,null,{x:(i%10)*460,y:200+Math.floor(i/10)*80}); ids.push(c.id)} await q.settle(300); const criar=Date.now()-t0; return {page:p.id,tela:pg.id,main:base.mainInstance().id,last:ids[ids.length-1],n:ids.length,criar}},
+  async(q,c)=>{await q.open(c.page); await q.wt(500); const m=q.s(c.main); const t0=Date.now(); let lag=0,last=t0; const iv=setInterval(()=>{const n=Date.now(); lag=Math.max(lag,n-last-50); last=n},50); m.fills=[{fillColor:'#ff0000',fillOpacity:1}]; const sync=Date.now()-t0;
+   let t=null; while(Date.now()-t0<40000){await q.wt(100); const l=q.s(c.last); if(l.children.every(b=>q.fill(b)==='#ff0000')){t=Date.now()-t0; break}} clearInterval(iv); return {ms:t,trava:lag,sync}}],
+ check:async(q,c)=>{const l=q.s(c.last); q.eq('ultima copia atualizada',l.children.map(b=>q.fill(b)),Array(5).fill('#ff0000')); q.note('criar ms',c.criar); q.note('propagar ms',c.ms); q.note('maior travada ms',c.trava); q.ok('propaga em ate 10 s',c.ms!==null&&c.ms<10000,c.ms); q.ok('interface nao trava mais de 1 s',c.trava<1000,c.trava)}});
+return [caso(10),caso(100),caso(500),caso(10,1),caso(100,1),caso(500,1)]})()

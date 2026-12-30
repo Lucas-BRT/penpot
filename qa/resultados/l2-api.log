@@ -1,0 +1,10 @@
+S1-111 OK 3s trocar de página logo após editar o principal 
+S2-076 ERRO 1s aplicar token a peça de página fechada: aplica ou avisa [{"n": "ERRO no check", "ok": false, "got": "TypeError: can't access property \"tokens\", q.s(...) is undefined tk@http://localhost:9003/js/2.21.0-rc1-l2-1798635063/libs.js line 792 > Function line 12 > eval:44:24\nresto/<@http://localhost:9003/js/2.21.0-rc1-l2-1798635063/libs.js line 792 > Function line 12 > eval:224:442\nr<@http://localhost:9003/js/2.21.0-rc1-l2-1798635063/libs.js line 792 > Function line 12 "}]
+S6-29 OK 1s texto da copia sobrevive a: agrupar duas camadas 
+S6-30 OK 2s texto da copia sobrevive a: envolver em um quadro flex 
+S12-07 OK 6s trocar a variavel de gap dos botoes por outra 
+  lote de 5: montar 21s, conferir 3s, recarregar e conferir 9s
+--- passe rapido 42s; repetindo devagar 1 de 5
+S2-076 ERRO 6s aplicar token a peça de página fechada: aplica ou avisa [{"n": "ERRO no check", "ok": false, "got": "TypeError: can't access property \"tokens\", q.s(...) is undefined tk@http://localhost:9003/js/2.21.0-rc1-l2-1798635063/libs.js line 792 > Function line 12 > eval:44:24\nresto/<@http://localhost:9003/js/2.21.0-rc1-l2-1798635063/libs.js line 792 > Function line 12 > eval:224:442\nr<@http://localhost:9003/js/2.21.0-rc1-l2-1798635063/libs.js line 792 > Function line 12 "}]
+  lote de 1: montar 17s, conferir 0s, recarregar e conferir 7s
+FIM 5/5 casos em 67s {'OK': 4, 'ERRO': 1} faltaram []

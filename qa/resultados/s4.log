@@ -1,0 +1,76 @@
+S4-01 OK 8s texto trocado na copia fica ao mudar de variante 
+S4-02 OK 7s cor do texto (valor cru) fica ao mudar de variante 
+S4-03 FALHA 8s cor do texto (token) fica ao mudar de variante [{"n": "token do override mantido", "ok": false, "want": "s4-03.c"}]
+S4-04 FALHA 8s cor crua na copia, texto do principal com token [{"n": "override mantido", "ok": false, "got": "#111111", "want": "#ff0000"}, {"n": "nao volta a usar o token do principal", "ok": false, "got": "s4-04.m", "want": null}]
+S4-05 FALHA 8s cor por outro token na copia, texto do principal com token [{"n": "override mantido", "ok": false, "got": "#111111", "want": "#ff0000"}, {"n": "token da copia mantido", "ok": false, "got": "s4-05.m", "want": "s4-05.c"}]
+S4-06 FALHA 10s depois da troca, mudar o token do principal nao apaga a cor da copia [{"n": "override mantido", "ok": false, "got": "#00ffff", "want": "#ff0000"}]
+S4-07 OK 7s tamanho da fonte (cru) fica, variantes com tamanho igual 
+S4-08 FALHA 8s tamanho da fonte fica, variantes com tamanhos diferentes (receita da 13909) [{"n": "override mantido", "ok": false, "got": "14", "want": "28"}]
+S4-09 OK 8s texto e tamanho trocados juntos ficam 
+S4-10 FALHA 8s tamanho da fonte (token) fica ao mudar de variante [{"n": "token do override mantido", "ok": false, "want": "s4-10.f"}]
+S4-11 FALHA 8s tamanho cru na copia, principal com token de fonte [{"n": "override mantido", "ok": false, "got": "14", "want": "28"}, {"n": "nao volta a usar o token do principal", "ok": false, "got": "s4-11.m", "want": null}]
+S4-12 OK 8s estilo de texto da biblioteca aplicado na copia fica 
+S4-13 FALHA 8s token de tipografia aplicado na copia fica [{"n": "override mantido", "ok": false, "got": "14", "want": "28"}, {"n": "token do override mantido", "ok": false, "want": "s4-13.t"}]
+S4-14 FALHA 8s sublinhado por token na copia fica [{"n": "override mantido", "ok": false, "got": "none", "want": "underline"}, {"n": "token do override mantido", "ok": false, "want": "s4-14.d"}]
+S4-15 OK 7s preenchimento (cru) de peca interna fica 
+S4-16 OK 14s preenchimento (token) de peca interna fica 
+S4-17 OK 7s borda (crua) de peca interna fica 
+S4-18 OK 7s cor de borda (token) de peca interna fica 
+S4-19 OK 7s raio (cru) de peca interna fica 
+S4-20 OK 8s raio (token) de peca interna fica 
+S4-21 OK 7s opacidade de peca interna fica 
+S4-22 FALHA 7s tamanho de peca interna fica [{"n": "override mantido", "ok": false, "got": [30, 20], "want": [50, 34]}]
+S4-23 OK 7s peca interna escondida continua escondida 
+S4-24 FALHA 7s espelhamento de peca interna fica [{"n": "override mantido", "ok": false, "got": false, "want": true}]
+S4-25 FALHA 7s peca interna em "preencher" continua preenchendo [{"n": "override mantido", "ok": false, "got": ["fix", false], "want": ["fill", true]}]
+S4-26 FALHA 7s margem de peca interna fica [{"n": "override mantido", "ok": false, "got": 0, "want": 10}]
+S4-27 FALHA 7s peca interna em posicao absoluta continua absoluta [{"n": "override mantido", "ok": false, "got": false, "want": true}]
+S4-28 OK 7s preenchimento (cru) da raiz fica 
+S4-29 OK 7s preenchimento (token) da raiz fica 
+S4-30 OK 8s padding (cru) da raiz fica 
+S4-31 FALHA 8s padding (token) da raiz fica [{"n": "override mantido", "ok": false, "got": [6, 12, 6, 12], "want": [40, 40, 40, 40]}, {"n": "token do override mantido", "ok": false, "want": "s4-31.p"}]
+S4-32 OK 7s gap (cru) da raiz fica 
+S4-33 FALHA 9s gap (token) da raiz fica [{"n": "override mantido", "ok": false, "got": 4, "want": 20}, {"n": "token do override mantido", "ok": false, "want": "s4-33.g"}]
+S4-34 FALHA 8s tamanho da raiz fica [{"n": "override mantido", "ok": false, "got": [102, 32], "want": [260, 64]}]
+S4-35 FALHA 8s espelhamento da copia inteira fica [{"n": "override mantido", "ok": false, "got": false, "want": true}]
+S4-36 FALHA 8s copia aumentada em 2x (tamanho, borda e raio) mantem as proporcoes [{"n": "override mantido", "ok": false, "got": [[300, 40], 2, 12], "want": [[600, 80], 2, 12]}]
+S4-37 OK 8s controle: quando a propriedade difere entre variantes, vale a da nova variante 
+S4-38 OK 9s ida e volta entre variantes mantem o texto da copia 
+S4-39 OK 12s icone aninhado trocado, com o mesmo nome de camada 
+S4-40 OK 12s icone aninhado trocado, com nome de camada diferente nas variantes 
+S4-41 OK 8s texto trocado, camada com outro nome na variante nova 
+S4-42 OK 8s duas camadas com o mesmo nome: override da segunda fica na segunda 
+S4-43 OK 8s variante nova tem camada a mais antes do texto 
+S4-44 OK 8s troca da variante interna mantem o texto, dentro de um componente comum 
+S4-45 OK 10s troca da variante interna mantem o texto, dentro de um componente com variantes 
+S4-46 OK 14s troca da variante externa mantem a variante escolhida na peca interna 
+S4-47 OK 11s troca da variante externa mantem o texto da peca interna 
+S4-48 OK 15s 3 niveis de variantes: trocar a do meio mantem a escolha da mais interna 
+S4-49 OK 10s 3 niveis de variantes: trocar a mais interna muda sozinha 
+S4-50 FALHA 10s trocar a variante aninhada na copia nao arrasta a troca e a cor feitas no principal [{"n": "icone da B como definido", "ok": false, "got": ["a9223d99-6909-8067-8009-2c414803a1e9"], "want": ["a9223d99-6909-8067-8009-2c4147f262ad"]}, {"n": "sem o verde do principal", "ok": false, "got": false, "want": true}]
+S4-51 FALHA 9s principal troca a variante da peca interna: copia acompanha e mantem o texto dela [{"n": "texto da copia", "ok": false, "got": "Texto", "want": "Comprar"}]
+S4-52 OK 8s controle: mudar a B depois da troca chega na copia 
+S4-53 OK 8s controle: editar a A nao muda a B nem as copias da B 
+S4-54 OK 7s peca base dentro de todas as variantes muda em todas, na mesma pagina 
+S4-55 OK 13s peca base dentro de todas as variantes muda em todas, em outra pagina 
+S4-56 OK 8s troca em copia de outra pagina mantem o texto 
+S4-57 OK 7s controle: troca mantem lugar na fila, "preencher" e o mesmo id 
+S4-58 OK 7s controle: duas propriedades, trocar uma mantem a outra 
+S4-59 OK 7s nova variante com copias em uso 
+S4-60 OK 8s renomear a propriedade com copias em uso 
+S4-61 OK 7s renomear o valor da variante em uso 
+S4-62 OK 6s renomear o conjunto de variantes com copias em uso 
+S4-63 OK 7s valor repetido em duas variantes: arquivo continua valido e a copia ligada 
+S4-64 FALHA 10s nome de camada repetido e depois corrigido: variante volta a ser valida [{"n": "valor de volta", "ok": false, "got": "", "want": "B"}, {"n": "sem erro", "ok": false, "got": "B", "want": null}]
+S4-65 OK 6s controle: corrigir pelo formato propriedade=valor 
+S4-66 OK 7s remover uma propriedade com copias em uso 
+S4-67 OK 7s remover a variante que a copia usa 
+S4-68 OK 10s restaurar a variante removida religa a copia 
+S4-69 OK 8s duplicar o conjunto de variantes cria um conjunto independente 
+S4-70 OK 7s controle: transformar componente em variante com copia em uso 
+S4-71 FALHA 7s nova variante com o conjunto em outra pagina: cria ou avisa [{"n": "criou a terceira ou recusou com erro", "ok": false, "got": {"n": 2, "r": "aceitou"}, "want": true}]
+S4-72 OK 6s switchVariant com valor inexistente avisa e nao muda nada 
+S4-73 OK 6s switchVariant com nome "Estado=B" em vez do valor avisa e nao muda nada 
+S4-74 OK 6s switchVariant com propriedade inexistente avisa e nao muda nada 
+S4-75 FALHA 5s library.components lista todas as variantes [{"n": "A e B na lista", "ok": false, "got": [true, false], "want": [true, true]}]
+TOTAL {'OK': 51, 'FALHA': 24}

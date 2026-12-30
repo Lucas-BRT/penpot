@@ -1,0 +1,14 @@
+# Frontend e backend novos (candidatos) ao lado dos que estão em uso, para testar antes de trocar (porta 9003).
+services:
+  penpot-backend-novo:
+    extends: { file: docker-compose.yaml, service: penpot-backend }
+    image: penpot-local/backend:2.20.2-local1
+    restart: "no"
+    depends_on: !reset []
+  penpot-frontend-novo:
+    extends: { file: docker-compose.yaml, service: penpot-frontend }
+    image: penpot-local/frontend:2.20.2-local2
+    restart: "no"
+    depends_on: !reset []
+    ports: !override ["127.0.0.1:9003:8080"]
+    environment: { PENPOT_PUBLIC_URI: "http://localhost:9003", PENPOT_BACKEND_URI: "http://penpot-backend-novo:6060" }

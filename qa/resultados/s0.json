@@ -1,0 +1,256 @@
+{
+ "S0-01": {
+  "id": "S0-01",
+  "title": "controle: padding do principal chega na copia",
+  "hint": "controle",
+  "kind": "control",
+  "live": [
+   {
+    "n": "padding",
+    "ok": true,
+    "got": [
+     6,
+     12,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     12,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "sem override",
+    "ok": true,
+    "got": [],
+    "want": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 5.2,
+  "arquivo": "QA s0 191321",
+  "reload": [
+   {
+    "n": "padding",
+    "ok": true,
+    "got": [
+     6,
+     12,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     12,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#ff0000",
+    "want": "#ff0000"
+   },
+   {
+    "n": "sem override",
+    "ok": true,
+    "got": [],
+    "want": []
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S0-02": {
+  "id": "S0-02",
+  "title": "conhecido: nome do token de gap nao chega na copia",
+  "hint": "auditoria #known1",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "valor",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "token",
+    "ok": false,
+    "want": "s0-02.g"
+   }
+  ],
+  "st": "FALHA",
+  "seg": 5.0,
+  "arquivo": "QA s0 191321",
+  "reload": [
+   {
+    "n": "valor",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "token",
+    "ok": false,
+    "want": "s0-02.g"
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S0-03": {
+  "id": "S0-03",
+  "title": "conhecido: applyToken repetido remove o token",
+  "hint": "upstream 13736",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "token continua",
+    "ok": false,
+    "want": "s0-03.r"
+   }
+  ],
+  "st": "FALHA",
+  "seg": 3.0,
+  "arquivo": "QA s0 191321",
+  "reload": [
+   {
+    "n": "token continua",
+    "ok": false,
+    "want": "s0-03.r"
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S0-04": {
+  "id": "S0-04",
+  "title": "controle: token muda, principal e copia mudam",
+  "hint": "controle",
+  "kind": "control",
+  "live": [
+   {
+    "n": "principal",
+    "ok": true,
+    "got": "#aabbcc",
+    "want": "#aabbcc"
+   },
+   {
+    "n": "copia",
+    "ok": true,
+    "got": "#aabbcc",
+    "want": "#aabbcc"
+   },
+   {
+    "n": "token",
+    "ok": true,
+    "got": "s0-04.c",
+    "want": "s0-04.c"
+   },
+   {
+    "n": "sem override",
+    "ok": true,
+    "got": [],
+    "want": []
+   }
+  ],
+  "st": "OK",
+  "seg": 7.2,
+  "arquivo": "QA s0 191321",
+  "reload": [
+   {
+    "n": "principal",
+    "ok": true,
+    "got": "#aabbcc",
+    "want": "#aabbcc"
+   },
+   {
+    "n": "copia",
+    "ok": true,
+    "got": "#aabbcc",
+    "want": "#aabbcc"
+   },
+   {
+    "n": "token",
+    "ok": true,
+    "got": "s0-04.c",
+    "want": "s0-04.c"
+   },
+   {
+    "n": "sem override",
+    "ok": true,
+    "got": [],
+    "want": []
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S0-05": {
+  "id": "S0-05",
+  "title": "controle: variantes, troca, desfazer pela interface",
+  "hint": "controle",
+  "kind": "control",
+  "live": [
+   {
+    "n": "trocou",
+    "ok": true,
+    "got": "#00aa00",
+    "want": "#00aa00"
+   },
+   {
+    "n": "desfeito",
+    "ok": true,
+    "got": "#3366ff",
+    "want": "#3366ff"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 8.7,
+  "arquivo": "QA s0 191321",
+  "reload": [
+   {
+    "n": "trocou",
+    "ok": true,
+    "got": "#00aa00",
+    "want": "#00aa00"
+   },
+   {
+    "n": "desfeito",
+    "ok": true,
+    "got": "#3366ff",
+    "want": "#3366ff"
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ }
+}

@@ -1,0 +1,166 @@
+F-05 p | Figma: slots / upstream 11710, 4631 | lacuna: pôr uma peça nova dentro de uma cópia (slot livre) | [["aceitou", false, true], ["filhos", ["Fixo"], ["Fixo", "Novo"]]] | FF
+F-07 p | Figma: expose nested instances / upstream 11738 | lacuna: propriedade da variante interna aparece ao selecionar a cópia de fora | [["propriedade \"Estado\" visível no painel", "0", true]] | FF
+F-12 p | Figma: visibility bound to variable | lacuna: token booleano para ligar e desligar camadas | [["aceitou", false, true], ["camada escondida pelo token", false, true]] | FF
+F-15 c | Figma: interactive components / interactions fora de sync-attrs | interação posta no principal vale na cópia criada depois | [["cópia", [], [["click", "navigate-to"]]]] | FF
+F-16 p | Figma: interactive components / interactions fora de sync-attrs | interação posta no principal vale na cópia que já existia | [["cópia", [], [["click", "navigate-to"]]]] | FF
+F-17 p | Figma: interactive components / upstream 11723 | lacuna: interação "trocar para" outra variante (hover vira estado Hover) | [["ação gravada", ["navigate-to"], ["change-to"]]] | FF
+F-19 p | Figma: reset one property | contorno redefinir uma só propriedade: repor a cor do principal na cópia volta a segui-lo e mantém o texto | [["cor volta a seguir o principal", "#3366ff", "#00aa00"], ["sem override de cor", ["fill-group"], []]] | FF
+F-26 p | Figma: Code Connect, variáveis no código / upstream 11360 | lacuna: o CSS gerado cita o token aplicado | [["nome do token no CSS", "/* Button */\n.button-2c4ca59126a0 {\n  position: relative;\n  width: 100%;\n  background: #cc0000FF;\n  border-start-start-radius: 6px;\n  border-start-end-radius: 6px;\n  border-end-start-radius: 6px;\n  border-end-end-ra | FF
+S0-02 p | auditoria #known1 | conhecido: nome do token de gap nao chega na copia | [["token", null, "s0-02.g"]] | FF
+S0-03 p | upstream 13736 | conhecido: applyToken repetido remove o token | [["token continua", null, "s0-03.r"]] | FF
+S1-086 p | auditoria: flip fora de sync-attrs | espelhar filho: nível 2, cópia em outra página | [["cópia", false, true]] | FF
+S1-095 p | auditoria: interactions fora de sync-attrs | interação no principal: nível 2, cópia na mesma página | [["cópia", 0, 1]] | FF
+S1-098 p | auditoria 8 | grid: filho preenche a célula: nível 2, cópia em outra página | [["cópia", "fix", "fill"]] | FF
+S1-099 p | auditoria 8 | grid: margem do filho: nível 4, cópia na mesma página | [["cópia", 0, 12], ["filhos no mesmo lugar e tamanho", [["Ico", [12, 0, 20, 20], [0, 0, 20, 20]]], []]] | FF
+S1-100 p | auditoria 8 | grid: alinhamento próprio do filho: nível 1, cópia em outra página | [["cópia", "auto", "end"]] | FF
+S1-101 p | auditoria 9 | largura mínima na raiz do componente chega na cópia | [["cópia", null, 140]] | FF
+S1-104 p | upstream 11417 | principal de flex para grid | [["filhos no mesmo lugar e tamanho", [["Ico", [0, 0, 20, 20], [150, 0, 20, 20]]], []]] | FF
+S1-106 c | upstream 13931 | espelhar o principal com cópia reta | [["cópia espelhada", false, true]] | FF
+S1-107 p | upstream 13931 | espelhar o principal com cópia girada | [["cópia espelhada", false, true]] | FF
+S1-111 p | armadilha: sincronização cancelada ao trocar de página | trocar de página logo após editar o principal | [["cópia", [6, 12, 6, 12], [6, 12, 6, 30]]] | FF
+S10-500a p | upstream 9344/12855/12802 | 500 copias na mesma pagina: tempo de propagacao | [["interface nao trava mais de 1 s", 1241, true]] | FF
+S12-07 p | fluxo real | trocar a variavel de gap dos botoes por outra | [["variavel", "s12-07.gap", "s12-07.gap2"], ["variavel", "s12-07.gap", "s12-07.gap2"]] | FF
+S2-005 p | upstream 13536 | token de padding nos 4 lados: muda o valor, cópias seguem | [["nível 3: altura = principal", 59.999999999999986, 61.5]] | FF
+S2-015 p | - | token de dimensão na posição x do filho: muda o valor, cópias seguem | [["nível 1: valor", 10, 30], ["nível 1: token", [null], ["s2-015.a"]], ["nível 1: filhos no mesmo lugar e tamanho", [["Ico", [30, 10, 20, 20], [10, 10, 20, 20]]], []]] | FF
+S2-029 p | token novo em principal com cópias | token de padding nos 4 lados aplicado quando já há cópias | [["nível 3: altura = principal", 60, 61.5]] | FF
+S2-030 p | auditoria #known1 / token novo em principal com cópias | token de gap entre colunas aplicado quando já há cópias | [["nível 1: token", [null], ["s2-030.a"]], ["nível 3: token", [null], ["s2-030.a"]]] | FF
+S2-034 p | auditoria 2 / token novo em principal com cópias | token de caixa do texto aplicado quando já há cópias | [["nível 1: token", [null], ["s2-034.a"]], ["nível 3: token", [null], ["s2-034.a"]]] | FF
+S2-035 p | auditoria 2 / token novo em principal com cópias | token de decoração do texto aplicado quando já há cópias | [["nível 1: token", [null], ["s2-035.a"]], ["nível 3: token", [null], ["s2-035.a"]]] | FF
+S2-037 p | aliases e contas | alias de alias: muda a origem | [["nível 3: altura = principal", 59.999999999999986, 61.5]] | FF
+S2-038 p | aliases e contas | conta com token: {a} * 2 + 4 | [["nível 3: altura = principal", 68.00000000000001, 69.5]] | FF
+S2-047 p | auditoria 14 | renomear token pela API: peças acompanham | [["principal: token", ["s2-047.velho"], ["s2-047.novo"]], ["nível 1: token", ["s2-047.velho"], ["s2-047.novo"]], ["nível 3: token", ["s2-047.velho"], ["s2-047.novo"]]] | FF
+S2-048 p | auditoria 14 | renomear token pela API: alias acompanha | [["referência do alias", "{s2-048.velho}", "{s2-048.novo}"], ["principal: valor", "#112233", "#aabbcc"], ["nível 1: valor", "#112233", "#aabbcc"]] | FF
+S2-050 p | auditoria 14 | renomear pela interface: o conjunto escuro com o mesmo nome continua valendo | [["principal: valor", "#eeeeee", "#222222"], ["nível 1: valor", "#eeeeee", "#222222"], ["nível 3: valor", "#eeeeee", "#222222"]] | FF
+S2-051 c | caminho normal do usuário | mudar o valor do token pela interface | [["nível 3: altura = principal", 80, 81.5]] | FF
+S2-052 p | upstream 13517 / 13454 | mudar token.value pela API, sem mais nada | [["principal: valor", "#112233", "#aabbcc"], ["nível 1: valor", "#112233", "#aabbcc"], ["nível 3: valor", "#112233", "#aabbcc"]] | FO
+S2-054 p | upstream 13083 | apagar token pela API: vale o do outro conjunto | [["principal: valor", "#222222", "#eeeeee"], ["nível 1: valor", "#222222", "#eeeeee"], ["nível 3: valor", "#222222", "#eeeeee"]] | FO
+S2-055 p | upstream 13083 | apagar token pela interface: vale o do outro conjunto | [["principal: valor", "#222222", "#eeeeee"], ["nível 1: valor", "#222222", "#eeeeee"], ["nível 3: valor", "#222222", "#eeeeee"]] | FO
+S2-057 p | auditoria 5 | raio e contorno, mesmo valor: os dois mudam juntos | [["principal: valor", {"raio": [8, 8, 8, 8], "contorno": 4}, {"raio": [8, 8, 8, 8], "contorno": 8}], ["nível 1: valor", {"raio": [8, 8, 8, 8], "contorno": 4}, {"raio": [8, 8, 8, 8], "contorno": 8}], ["nível 3: valor", {"raio": [8, 8, 8, 8], "contorno | FF
+S2-060 p | auditoria 5 e 19 | altura, padding e gap com o mesmo valor | [["principal: valor", {"altura": 50, "pad": [50, 50], "gap": 40}, {"altura": 50, "pad": [50, 50], "gap": 50}], ["nível 1: valor", {"altura": 50, "pad": [50, 50], "gap": 40}, {"altura": 50, "pad": [50, 50], "gap": 50}], ["nível 3: valor", {"altura": 5 | FF
+S2-061 p | auditoria 5 | um único token de dimensão em raio, contorno e padding | [["principal: valor", {"raio": [4, 4, 4, 4], "contorno": 10, "pad": [10, 10, 10, 10]}, {"raio": [10, 10, 10, 10], "contorno": 10, "pad": [10, 10, 10, 10]}], ["nível 1: valor", {"raio": [4, 4, 4, 4], "contorno": 10, "pad": [10, 10, 10, 10]}, {"raio":  | FF
+S2-063 p | auditoria 6 | margem com token, peça em página fechada | [["principal", 5, 30], ["cópia na página fechada", 5, 30], ["cópia na página aberta", 5, 30]] | FF
+S2-064 p | auditoria 7 e 18 / upstream 13536 | padding com token, peça em página fechada: hug se ajusta | [["principal: largura", 81, 125], ["cópia na página fechada: largura", 81, 125]] | FF
+S2-066 p | auditoria 18 | principal com medida velha não estraga a cópia certa | [["largura do principal", 81, 125]] | FF
+S2-068 p | auditoria #known1 | token de gap trocado por outro | [["nível 1: token", ["s2-068.a"], ["s2-068.b"]], ["nível 3: token", ["s2-068.a"], ["s2-068.b"]]] | FF
+S2-070 p | valor digitado solta o token | padding digitado por cima do token, só um lado | [["nível 3: altura = principal", 59.99999999999997, 61.5]] | FF
+S2-071 p | auditoria 13 | gap digitado por cima do token | [["principal: valor", [4, 16], [4, 30]], ["nível 1: valor", [4, 16], [4, 30]], ["nível 3: valor", [4, 16], [4, 30]]] | FF
+S2-075 p | auditoria 9 | margem com token na raiz de uma cópia sobrevive a mudança no principal | [["token da margem", null, "s2-075.a"]] | FF
+S2-076 p | auditoria 16 | aplicar token a peça de página fechada: aplica ou avisa | [["aplicou ou deu erro", false, true]] | FF
+S2-079 p | auditoria 3 | cor do texto alterada na cópia sobrevive à troca de variante | [["cor do texto", "#ffffff", "#ff0000"], ["sem token", "s2-079.t", null]] | FF
+S2-080 p | auditoria 3 / upstream 13909 | tamanho de fonte alterado na cópia sobrevive à troca de variante | [["tamanho", "14", "22"], ["sem token", "s2-080.t", null]] | FF
+S2-086 p | temas | dois grupos de temas independentes: modo e densidade | [["nível 3: altura = principal", 68.00000000000001, 69.5]] | FF
+S3-002 p | grupo stroke | ajuste de cor do contorno; a espessura muda no principal | [["cópia herda a outra propriedade", 1, 4]] | FF
+S3-003 p | grupo radius | ajuste de raio de um canto; outro canto muda no principal | [["cópia herda a outra propriedade", 6, 15]] | FF
+S3-004 p | grupo layer-effects | ajuste de opacidade; a mesclagem muda no principal | [["cópia herda a outra propriedade", "normal", "multiply"]] | FF
+S3-005 p | grupo blur | ajuste de desfoque; o desfoque de fundo muda no principal | [["cópia herda a outra propriedade", null, 6]] | FF
+S3-007 p | grupo layout-padding | ajuste de padding esquerdo; o de cima muda no principal | [["cópia herda a outra propriedade", 6, 18]] | FF
+S3-009 p | grupo layout-gap | ajuste de gap de colunas; o de linhas muda no principal | [["cópia herda a outra propriedade", 4, 18]] | FF
+S3-010 p | grupo layout-item-margin | ajuste de margem esquerda; a de cima muda no principal | [["cópia herda a outra propriedade", 0, 7]] | FF
+S3-012 p | grupo geometry | ajuste de tamanho do filho; a rotação muda no principal | [["cópia herda a outra propriedade", 0, 30]] | FF
+S3-013 p | grupo geometry | ajuste de posição do filho sem layout; o tamanho muda no principal | [["cópia herda a outra propriedade", [20, 20], [36, 36]]] | FF
+S3-015 p | grupo constraints | ajuste de restrição horizontal; a vertical muda no principal | [["cópia herda a outra propriedade", "top", "bottom"]] | FF
+S3-019 p | upstream 13910 | ajuste de cor do texto; o tamanho da fonte muda no principal | [["cópia herda a outra propriedade", "14", "22"]] | FF
+S3-021 p | grupo text-font | ajuste de tamanho da fonte; o peso muda no principal | [["cópia herda a outra propriedade", "400", "700"]] | FF
+S3-022 p | grupo text-display | ajuste de altura da linha; o alinhamento muda no principal | [["cópia herda a outra propriedade", "left", "center"]] | FF
+S3-023 p | text-transform sem grupo próprio | ajuste de maiúsculas; o tamanho da fonte muda no principal | [["cópia herda a outra propriedade", "14", "22"]] | FF
+S3-024 p | upstream 13912 | ajuste de cor de uma palavra; o tamanho da fonte muda no principal | [["cópia herda a outra propriedade", "14", "22"]] | FF
+S3-025 p | upstream 13912 | ajuste de cor de uma palavra; o conteúdo muda no principal | [["cópia herda a outra propriedade", "Salvar tudo", "Enviar tudo"]] | FF
+S3-030 p | grupo layout-padding | ajuste de padding esquerdo; o de cima muda no principal: nível 3, cópia em outra página | [["cópia herda a outra propriedade", 6, 18]] | FF
+S3-033 p | auditoria 1 | token de padding aplicado só na cópia sobrevive a mudança no principal | [["valor", [6, 12, 6, 12], [24, 24, 24, 24]], ["token", [null, null, null, null], ["s3-033.a", "s3-033.a", "s3-033.a", "s3-033.a"]], ["marcado como ajuste", [], true]] | FF
+S3-034 p | auditoria 1 | token de padding aplicado só na cópia sobrevive a mudança no principal (nível 2) | [["valor", [6, 12, 6, 12], [24, 24, 24, 24]], ["token", [null, null, null, null], ["s3-034.a", "s3-034.a", "s3-034.a", "s3-034.a"]], ["marcado como ajuste", [], true]] | FF
+S3-035 p | auditoria 1 | token de margem aplicado só na cópia sobrevive a mudança no principal | [["valor", 0, 14], ["token", [null], ["s3-035.a"]], ["marcado como ajuste", [], true]] | FF
+S3-036 p | auditoria 1 / #known1 | token de gap aplicado só na cópia sobrevive a mudança no principal | [["valor", 4, 24], ["marcado como ajuste", [], true]] | FF
+S3-037 p | auditoria 1 | token de tipografia aplicado só na cópia sobrevive a mudança no principal | [["valor", "14", "22"], ["token", [null], ["s3-037.a"]], ["marcado como ajuste", [], true]] | FF
+S3-038 p | auditoria 1 | token de caixa do texto aplicado só na cópia sobrevive a mudança no principal | [["valor", "none", "uppercase"], ["marcado como ajuste", [], true]] | FF
+S3-039 p | auditoria 1 | token de decoração do texto aplicado só na cópia sobrevive a mudança no principal | [["valor", "none", "underline"], ["marcado como ajuste", [], true]] | FF
+S3-043 p | auditoria 4 | tamanho da fonte ajustado na cópia; principal ganha token e o token muda | [["ajuste continua", "18", "30"], ["cópia sem o token", ["s3-043.a"], [null]]] | FF
+S3-044 p | auditoria 4 | cor do texto ajustado na cópia; principal ganha token e o token muda | [["ajuste continua", "#00ff00", "#ff0000"], ["cópia sem o token", ["s3-044.a"], [null]]] | FF
+S3-047 p | auditoria 12 | cor da biblioteca muda; depois o principal troca de cor | [["cópia", "#aabbcc", "#ff0000"], ["cópia nível 2", "#aabbcc", "#ff0000"], ["sem override", [["Base", ["fill-group"]]], []]] | FF
+S3-048 p | auditoria 12 (valor chega, mas a marca de ajuste não deve aparecer) | cor da biblioteca muda: cópias seguem | [["sem override", [["Base", ["fill-group"]]], []], ["nível 2: sem override", [["Base", ["fill-group"]]], []]] | FF
+S3-049 p | auditoria 12 / upstream 13910 | cor da biblioteca no texto muda; depois o texto do principal muda | [["cópia", ["Enviar", "14", "#aabbcc"], ["Enviar", "22", "#aabbcc"]], ["cópia nível 2", ["Enviar", "14", "#aabbcc"], ["Enviar", "22", "#aabbcc"]], ["sem override", [["Label", ["content-group", "text-content-attribute"]]], []]] | FF
+S3-050 p | auditoria 12 | tipografia da biblioteca muda; depois a cor e o texto do principal mudam | [["cópia", ["Enviar", "24", "#ffffff"], ["Enviar", "24", "#ff0000"]], ["cópia nível 2", ["Enviar", "24", "#ffffff"], ["Enviar", "24", "#ff0000"]], ["sem override", [["Label", ["content-group", "text-content-attribute"]]], []]] | FF
+S3-060 p | upstream 5923 | restaurar não tira o fill da cópia na tela | [["sizing", "auto", "fill"], ["largura", 89, 400]] | FF
+S3-067 p | enviar ao principal / auditoria #known1 | enviar token de gap ao principal | [["principal", [24, null], [24, "s3-067.a"]], ["outra cópia", [24, null], [24, "s3-067.a"]]] | FF
+S4-03 p | auditoria 3 | cor do texto (token) fica ao mudar de variante | [["token do override mantido", null, "s4-03.c"]] | FF
+S4-04 p | auditoria 3 | cor crua na copia, texto do principal com token | [["override mantido", "#111111", "#ff0000"], ["nao volta a usar o token do principal", "s4-04.m", null]] | FF
+S4-05 p | auditoria 3 | cor por outro token na copia, texto do principal com token | [["override mantido", "#111111", "#ff0000"], ["token da copia mantido", "s4-05.m", "s4-05.c"]] | FF
+S4-06 p | auditoria 3 e 4 | depois da troca, mudar o token do principal nao apaga a cor da copia | [["override mantido", "#00ffff", "#ff0000"]] | FF
+S4-08 p | upstream 13909 (esperado segundo a issue) | tamanho da fonte fica, variantes com tamanhos diferentes (receita da 13909) | [["override mantido", "14", "28"]] | FF
+S4-10 p | auditoria 3 / upstream 13909 | tamanho da fonte (token) fica ao mudar de variante | [["token do override mantido", null, "s4-10.f"]] | FF
+S4-11 p | auditoria 3 / upstream 13909 | tamanho cru na copia, principal com token de fonte | [["override mantido", "14", "28"], ["nao volta a usar o token do principal", "s4-11.m", null]] | FF
+S4-13 p | auditoria 1 e 3 | token de tipografia aplicado na copia fica | [["override mantido", "14", "28"], ["token do override mantido", null, "s4-13.t"]] | FF
+S4-14 p | auditoria 1 e 2 | sublinhado por token na copia fica | [["override mantido", "none", "underline"], ["token do override mantido", null, "s4-14.d"]] | FF
+S4-22 p | - | tamanho de peca interna fica | [["override mantido", [30, 20], [50, 34]]] | FF
+S4-24 p | upstream 13911 | espelhamento de peca interna fica | [["override mantido", false, true]] | FF
+S4-25 p | auditoria 10 | peca interna em "preencher" continua preenchendo | [["override mantido", ["fix", false], ["fill", true]]] | FF
+S4-26 p | auditoria 10 | margem de peca interna fica | [["override mantido", 0, 10]] | FF
+S4-27 p | auditoria 10 | peca interna em posicao absoluta continua absoluta | [["override mantido", false, true]] | FF
+S4-31 p | auditoria 1 | padding (token) da raiz fica | [["override mantido", [6, 12, 6, 12], [40, 40, 40, 40]], ["token do override mantido", null, "s4-31.p"]] | FF
+S4-33 p | auditoria 1 | gap (token) da raiz fica | [["override mantido", 4, 20], ["token do override mantido", null, "s4-33.g"]] | FF
+S4-34 p | - | tamanho da raiz fica | [["override mantido", [102, 32], [260, 64]]] | FF
+S4-35 p | upstream 13911 | espelhamento da copia inteira fica | [["override mantido", false, true]] | FF
+S4-36 p | upstream 7474 (aproximado: sem a ferramenta de escala) | copia aumentada em 2x (tamanho, borda e raio) mantem as proporcoes | [["override mantido", [[300, 40], 2, 12], [[600, 80], 2, 12]]] | FF
+S4-50 p | upstream 13933 (receita exata) | trocar a variante aninhada na copia nao arrasta a troca e a cor feitas no principal | [["icone da B como definido", ["a9223d99-6909-8067-8009-2c414803a1e9"], ["a9223d99-6909-8067-8009-2c4147f262ad"]], ["sem o verde do principal", false, true]] | FF
+S4-51 p | upstream 8266 | principal troca a variante da peca interna: copia acompanha e mantem o texto dela | [["texto da copia", "Texto", "Comprar"]] | FF
+S4-64 p | upstream 13640 (receita: nome solto) | nome de camada repetido e depois corrigido: variante volta a ser valida | [["valor de volta", "", "B"], ["sem erro", "B", null]] | FF
+S4-71 p | auditoria 16 | nova variante com o conjunto em outra pagina: cria ou avisa | [["criou a terceira ou recusou com erro", {"n": 2, "r": "aceitou"}, true]] | FF
+S4-75 p | upstream 13213 | library.components lista todas as variantes | [["A e B na lista", [true, false], [true, true]]] | FF
+S5-11 p | - | nome de camada dado na copia fica depois do swap (aninhada) | [["override mantido", "PecaC", "Meu icone"]] | FF
+S5-12 p | - | tamanho dado na copia fica depois do swap (aninhada) | [["override mantido", [80, 24], [120, 30]]] | FF
+S5-14 p | upstream 13884 (interface) | trocar pelo painel: token de contexto | [["token", null, "s5-14.texto"]] | FF
+S5-15 p | upstream 13885 (interface) | trocar pelo painel: peca escondida | [["escondida", false, true]] | FF
+S5-45 p | slot / reflow | conteudo do slot cresce no principal: o cartao cresce junto | [["largura preenche", 120, 224]] | FF
+S5-46 p | slot 3 niveis | slots dentro de slots, 3 niveis | [["largura preenche", 120, 224]] | F-
+S5D-02 p | upstream 13639 | copia do proprio componente no principal (appendChild) | [["recusou com erro", false, true], ["file.validate()", 1, 0]] | FF
+S5D-03 p | upstream 13639 | copia do proprio componente no principal (insertChild) | [["recusou com erro", false, true], ["file.validate()", 1, 0]] | FF
+S5D-04 p | upstream 13639 | copia do proprio componente num quadro interno do principal | [["recusou com erro", false, true], ["file.validate()", 1, 0]] | FF
+S5D-05 p | upstream 13639 | quadro comum que tem uma copia dentro vai para o principal dela (estrutura da issue) | [["recusou com erro", false, true], ["file.validate()", 1, 0]] | FF
+S5D-06 p | upstream 13639 | grupo com copia dentro vai para o principal dela | [["recusou com erro", false, true], ["file.validate()", 1, 0]] | FF
+S5D-07 p | upstream 13639 | ciclo indireto: B ja contem A, por B dentro de A | [["recusou com erro", false, true], ["file.validate()", 1, 0]] | FF
+S5D-08 p | upstream 13639 | ciclo indireto de 3 niveis: C contem B contem A, por C dentro de A | [["recusou com erro", false, true], ["file.validate()", 1, 0]] | FF
+S5D-11 p | upstream 13639 | variantes do mesmo conjunto uma dentro da outra nos dois sentidos | [["recusou com erro", false, true], ["file.validate()", 1, 0]] | FF
+S5D-12 p | upstream 13639 | trocar a variante aninhada pela propria variante hospedeira | [["recusou com erro", false, true]] | FF
+S6-29 p | upstream 13917 (mesma familia) | texto da copia sobrevive a: agrupar duas camadas | [["texto", "Titulo", "Meu titulo"]] | FF
+S6-30 p | upstream 13917 (mesma familia) | texto da copia sobrevive a: envolver em um quadro flex | [["texto", "Titulo", "Meu titulo"]] | FF
+S6-45 p | - | instanciar componente apagado: recusa ou cria copia valida | [["ERRO no check", "Tool execution failed: PluginTaskError: Error handling task: invalid string '' for uuid", null]] | E-
+S6D-01 p | upstream 13917, 13698 | mover a vaga para um quadro novo no principal, vaga trocada na copia | [["a troca continua, uma vez", 0, 1], ["dentro do quadro novo", null, "Quadro"], ["sem a peca antiga sobrando", 1, 0]] | FF
+S6D-02 p | upstream 13917, 13698 | mover a vaga para um quadro novo no principal, vaga trocada num nivel do meio | [["a troca continua, uma vez", 0, 1], ["dentro do quadro novo", null, "Quadro"], ["sem a peca antiga sobrando", 1, 0]] | FF
+S6D-03 p | upstream 13917, 13698 | agrupar a vaga no principal, vaga trocada na copia | [["a troca continua, uma vez", 0, 1], ["dentro do quadro novo", null, "Quadro"], ["sem a peca antiga sobrando", 1, 0]] | FF
+S6D-04 p | upstream 13917, 13698 | agrupar a vaga no principal, vaga trocada num nivel do meio | [["a troca continua, uma vez", 0, 1], ["dentro do quadro novo", null, "Quadro"], ["sem a peca antiga sobrando", 1, 0]] | FF
+S6D-05 p | upstream 13917, 13698 | envolver a vaga em quadro flex no principal, vaga trocada na copia | [["a troca continua, uma vez", 0, 1], ["dentro do quadro novo", null, "Quadro"], ["sem a peca antiga sobrando", 1, 0]] | FF
+S6D-06 p | upstream 13917, 13698 | envolver a vaga em quadro flex no principal, vaga trocada num nivel do meio | [["a troca continua, uma vez", 0, 1], ["dentro do quadro novo", null, "Quadro"], ["sem a peca antiga sobrando", 1, 0]] | FF
+S6D-10 p | upstream 13246, 13700 / sync cancelado | mudar a estrutura do principal e sair da pagina na hora: copias em outra pagina nao ficam quebradas | [["vaga desligada nas duas", [false, true], [false, false]], ["file.validate()", 2, 0]] | FF
+S6D-11 p | upstream 11417 | principal passa de flex para grade, copia em mesma pagina | [["ordem e celulas iguais", [["X", 1, 4], ["Vaga", 1, 5], ["Z", 1, 6]], [["X", 1, 3], ["Vaga", 1, 2], ["Z", 1, 1]]]] | FF
+S6D-12 p | upstream 11417 | principal passa de flex para grade, copia em outra pagina | [["ordem e celulas iguais", [["X", null, null], ["Vaga", null, null], ["Z", null, null]], [["X", 1, 3], ["Vaga", 1, 2], ["Z", 1, 1]]]] | FF
+S6D-16 p | auditoria 17 | transformar em variante com o principal em outra pagina: faz la ou avisa | [["virou variante ou recusou com erro", {"v": false, "r": "nulo"}, true], ["nenhum quadro solto na pagina aberta", ["Board"], []], ["file.validate()", 1, 0]] | FF
+S7-C7 p | auditoria 7 / upstream 13536 | token de padding muda com a página das telas aberta: tudo se refaz | [["principal: toda medida e posição fecha com os filhos", [["Button", "hug largura", 37, 81], ["Button", "hug altura", 37, 81], ["Label", "posicao", 420, 442]], []]] | FF
+S7-D10 p | auditoria 9 (código diz que é intencional; Figma propaga) | minWidth na raiz do principal por token chega nas cópias | [["cópia que já existia", null, 200], ["nome do token e valor andam juntos: i", true, false]] | FF
+S7-D3 p | upstream 13053 / Figma min/max | largura mínima com "ajustar ao conteúdo" é respeitada | [["botão no mínimo", 41, 200], ["caixa conta o mínimo", 91, 250]] | FF
+S7-D4 p | upstream 13053 / Figma min/max | largura máxima com "ajustar ao conteúdo" é respeitada | [["peça no máximo", 170, 80], ["caixa conta o máximo", 190, 100]] | FF
+S7-D7 p | upstream 13053 / Figma min/max | altura mínima com "ajustar ao conteúdo" é respeitada | [["botão no mínimo", 29, 200], ["caixa conta o mínimo", 79, 250]] | FF
+S7-D8 p | upstream 13053 / Figma min/max | altura máxima com "ajustar ao conteúdo" é respeitada | [["peça no máximo", 170, 80], ["caixa conta o máximo", 190, 100]] | FF
+S7-D9 p | auditoria 9 (código diz que é intencional; Figma propaga) | minWidth na raiz do principal chega nas cópias | [["cópia que já existia", null, 200], ["cópia nova", null, 200]] | FF
+S7-F10 p | auditoria 8 | filho de grade: posição absoluta muda no principal e chega na cópia | [["cópia", false, true]] | FF
+S7-F15 p | upstream 11417 | principal passa de flex para grade: cópia mantém a ordem dos filhos e o arquivo continua válido | [["mesmos lugares", [[60, 0], [80, 0], [100, 0]], [[40, 0], [20, 0], [0, 0]]]] | FF
+S7-F7 p | auditoria 8 | filho de grade: largura "preencher" muda no principal e chega na cópia | [["cópia", "fix", "fill"]] | FF
+S7-F8 p | auditoria 8 | filho de grade: margens muda no principal e chega na cópia | [["cópia", [0, 0], [12, 12]], ["mesmo lugar", [0, 0], [12, 12]]] | FF
+S7-F9 p | auditoria 8 | filho de grade: alinhamento próprio muda no principal e chega na cópia | [["cópia", "auto", "end"]] | FF
+S7-H19 p | upstream 5923 | redefinir overrides não tira o "preencher" da raiz da cópia | [["sizing", "auto", "fill"], ["largura", 41, 352], ["layout: toda medida e posição fecha com os filhos", [["Depois", "posicao", 770, 459]], []]] | FF
+S7-H7 p | auditoria 6, 7 | token de margem (quatro lados) muda com outra página aberta: principal e cópia se refazem | [["principal: margem esquerda", 4, 24], ["cópia: margem esquerda", 4, 24]] | FF
+S7-H8 p | auditoria 9 | margem própria (com token) na raiz da cópia não some quando o principal muda | [["token da margem", null, "s7-h8.m"]] | FF
+S8-02 p | upstream 13039, 13536 / auditoria 7 | rótulo cresce na biblioteca: a cópia e a tela do outro arquivo se refazem | [["ERRO no check", "Tool execution failed: PluginTaskError: Error handling task: can't access property \"name\", x is null", null]] | OE
+S8-03 p | upstream 9830 | dispensar o aviso mantém a cópia como estava, mesmo depois de editar um componente local | [["ERRO no check", "Tool execution failed: PluginTaskError: Error handling task: can't access property \"fills\", q.s(...) is null", null]] | OE
+S8-04 p | upstream 13910 | cor da biblioteca muda junto com texto e tamanho da fonte: tudo chega | [["texto", "Ok", "Salvar agora"], ["fonte", "14", "20"], ["sem override no texto", null, []]] | FE
+S8-06 p | auditoria 12 | cor da biblioteca muda e, depois, o principal troca de cor: a segunda mudança também chega | [["ERRO na montagem", "UI ERRO TimeoutError('Locator.click: Timeout 4000ms exceeded.\\nCall log:\\n  - waiting for get_by_text(\"Connect\", exact=True).first\\n    - locator resolved to <li tabindex=\"0\" role=\"menuitem\" class=\"main_ui_components_ | E-
+S8-07 p | auditoria 15 / upstream 13886 | valor de token da biblioteca muda com o arquivo fechado: aceitar o aviso atualiza a cópia | [["aviso de atualização", "nao", "sim"], ["cor", "#3366ff", "#cc0000"], ["sem override", null, []]] | FE
+S8-08 p | - | componente apagado na biblioteca: a cópia continua inteira e editável | [["ERRO no check", "Tool execution failed: PluginTaskError: Error handling task: can't access property \"fills\", q.s(...) is null", null]] | OE
+S8-09 p | auditoria 16 | cópia de variante da biblioteca: é reconhecida como variante, troca de estado e mantém o texto | [["isVariantHead na cópia de biblioteca", false, true]] | FF
+S8-10 p | upstream 13036, 8266 | texto trocado na cópia sobrevive à atualização da biblioteca | [["ERRO na montagem", "UI ERRO TimeoutError('Locator.click: Timeout 4000ms exceeded.\\nCall log:\\n  - waiting for get_by_text(\"Connect\", exact=True).first\\n    - locator resolved to <li tabindex=\"0\" role=\"menuitem\" class=\"main_ui_components_ | E-
+S8-11 p | Figma push / auditoria - | enviar mudança da cópia para o principal da biblioteca ("update main") altera a biblioteca | [["ERRO na montagem", "UI sim\nERRO TimeoutError('Locator.click: Timeout 4000ms exceeded.\\nCall log:\\n  - waiting for get_by_text(\"Connect\", exact=True).first\\n    - locator resolved to <li tabindex=\"0\" role=\"menuitem\" class=\"main_ui_compon | E-
+S8-12 p | upstream 14031 | restaurar versão antiga da biblioteca não solta as cópias | [["cor da versão restaurada", "#cc0000", "#3366ff"]] | FF
+S8-13 p | upstream 14031 | biblioteca volta a uma versão sem o componente e depois à nova: a cópia religa | [["ERRO na montagem", "UI ERRO TimeoutError('Page.goto: Timeout 30000ms exceeded.\\nCall log:\\n  - navigating to \"http://localhost:9001/#/workspace?team-id=4af8fa17-cddc-8154-8009-2c03e5a2fec0&file-id=6179c491-770b-80d0-8009-2c4f6bb6e8ba\", waiting | E-
+S8-14 p | auditoria 20 | bibliotecas em cadeia A → B → C: muda A, B aceita, C aceita | [["ERRO na montagem", "UI nao\nERRO TimeoutError('Locator.click: Timeout 4000ms exceeded.\\nCall log:\\n  - waiting for get_by_text(\"Connect\", exact=True).first\\n    - locator resolved to <li tabindex=\"0\" role=\"menuitem\" class=\"main_ui_compon | E-
+S8-15 p | auditoria 20 | bibliotecas em cadeia A → B → C: muda A e só C é aberto | [["ícone dentro do Button em C", "#3366ff", "#cc0000"], ["sem override", null, []]] | FE
+S8-16 p | auditoria 15 / upstream 13886 | arquivo que usa os tokens da biblioteca: valor muda com o arquivo fechado e a peça local acompanha ao abrir | [["cor da peça", "#3366ff", "#cc0000"]] | FF
+S9-14 p | infra: token + desfazer / upstream 13081 | um só desfazer: conjunto de tokens ligado (tema escuro) | [["a ação mudou alguma coisa", false, true], ["principal [obtido, esperado]", [[[0, "Button", "board", 41, 29, "#3366ff", false, 0, [6, 12, 6, 12, 4, 4], [], true, 0], [0, "Button", "board", 41, 29, "#3366ff", false, 0, [6, 12, 6, 12, 4, 4], [["fill" | FF
+S9-27 p | - | duplicar página com o principal: continua um só principal, a página nova ganha cópia ligada | [["peça na página nova é cópia", [true, false], [false, true]]] | FF

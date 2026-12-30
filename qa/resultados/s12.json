@@ -1,0 +1,2538 @@
+{
+ "S12-01": {
+  "id": "S12-01",
+  "title": "mudar a cor de todos os Primary por variavel",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#cc0044",
+    "want": "#cc0044"
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#cc0044",
+    "want": "#cc0044"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 26.4,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#cc0044",
+    "want": "#cc0044"
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#cc0044",
+    "want": "#cc0044"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-02": {
+  "id": "S12-02",
+  "title": "mudar o espaco lateral de todos os botoes por variavel",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "padding Ok",
+    "ok": true,
+    "got": [
+     6,
+     20,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     20,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "padding Ok",
+    "ok": true,
+    "got": [
+     6,
+     20,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     20,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "padding Cancel",
+    "ok": true,
+    "got": [
+     6,
+     20,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     20,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "padding Cancel",
+    "ok": true,
+    "got": [
+     6,
+     20,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     20,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 69,
+    "want": 69
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 94,
+    "want": 94
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 80,
+    "want": 80
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 80.00000000000023,
+    "want": 80
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 208,
+    "want": 208
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 233.00000000000045,
+    "want": 233.00000000000023
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 28.1,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "padding Ok",
+    "ok": true,
+    "got": [
+     6,
+     20,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     20,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "padding Ok",
+    "ok": true,
+    "got": [
+     6,
+     20,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     20,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "padding Cancel",
+    "ok": true,
+    "got": [
+     6,
+     20,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     20,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "padding Cancel",
+    "ok": true,
+    "got": [
+     6,
+     20,
+     6,
+     20
+    ],
+    "want": [
+     6,
+     20,
+     6,
+     20
+    ]
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 69,
+    "want": 69
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 94,
+    "want": 94
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 80,
+    "want": 80
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 80.00000000000023,
+    "want": 80
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 208,
+    "want": 208
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 233.00000000000045,
+    "want": 233.00000000000023
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-03": {
+  "id": "S12-03",
+  "title": "mudar o espaco interno dos botoes por variavel",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "gap Ok",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "gap Ok",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "gap Cancel",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "gap Cancel",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 27.0,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "gap Ok",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "gap Ok",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "gap Cancel",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "gap Cancel",
+    "ok": true,
+    "got": 10,
+    "want": 10
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-04": {
+  "id": "S12-04",
+  "title": "mudar o tamanho da fonte dos botoes por variavel",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "fonte Ok",
+    "ok": true,
+    "got": "20",
+    "want": "20"
+   },
+   {
+    "n": "fonte Ok",
+    "ok": true,
+    "got": "20",
+    "want": "20"
+   },
+   {
+    "n": "fonte Cancel",
+    "ok": true,
+    "got": "20",
+    "want": "20"
+   },
+   {
+    "n": "fonte Cancel",
+    "ok": true,
+    "got": "20",
+    "want": "20"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 65,
+    "want": 65
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 101,
+    "want": 101
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 81,
+    "want": 81
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 81,
+    "want": 81
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 205.00000000000023,
+    "want": 205
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 241.00000000000023,
+    "want": 241
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 27.2,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "fonte Ok",
+    "ok": true,
+    "got": "20",
+    "want": "20"
+   },
+   {
+    "n": "fonte Ok",
+    "ok": true,
+    "got": "20",
+    "want": "20"
+   },
+   {
+    "n": "fonte Cancel",
+    "ok": true,
+    "got": "20",
+    "want": "20"
+   },
+   {
+    "n": "fonte Cancel",
+    "ok": true,
+    "got": "20",
+    "want": "20"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 65,
+    "want": 65
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 101,
+    "want": 101
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 81,
+    "want": 81
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 81,
+    "want": 81
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 205.00000000000023,
+    "want": 205
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 241.00000000000045,
+    "want": 241
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-05": {
+  "id": "S12-05",
+  "title": "arredondar todos os botoes por variavel",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "raio Ok",
+    "ok": true,
+    "got": 16,
+    "want": 16
+   },
+   {
+    "n": "raio Ok",
+    "ok": true,
+    "got": 16,
+    "want": 16
+   },
+   {
+    "n": "raio Cancel",
+    "ok": true,
+    "got": 16,
+    "want": 16
+   },
+   {
+    "n": "raio Cancel",
+    "ok": true,
+    "got": 16,
+    "want": 16
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 27.0,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "raio Ok",
+    "ok": true,
+    "got": 16,
+    "want": 16
+   },
+   {
+    "n": "raio Ok",
+    "ok": true,
+    "got": 16,
+    "want": 16
+   },
+   {
+    "n": "raio Cancel",
+    "ok": true,
+    "got": 16,
+    "want": 16
+   },
+   {
+    "n": "raio Cancel",
+    "ok": true,
+    "got": 16,
+    "want": 16
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-06": {
+  "id": "S12-06",
+  "title": "trocar a variavel de cor do Primary por outra",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#118833",
+    "want": "#118833"
+   },
+   {
+    "n": "variavel",
+    "ok": true,
+    "got": "s12-06.bg2",
+    "want": "s12-06.bg2"
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#118833",
+    "want": "#118833"
+   },
+   {
+    "n": "variavel",
+    "ok": true,
+    "got": "s12-06.bg2",
+    "want": "s12-06.bg2"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 24.1,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#118833",
+    "want": "#118833"
+   },
+   {
+    "n": "variavel",
+    "ok": true,
+    "got": "s12-06.bg2",
+    "want": "s12-06.bg2"
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#118833",
+    "want": "#118833"
+   },
+   {
+    "n": "variavel",
+    "ok": true,
+    "got": "s12-06.bg2",
+    "want": "s12-06.bg2"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-07": {
+  "id": "S12-07",
+  "title": "trocar a variavel de gap dos botoes por outra",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "gap",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "variavel",
+    "ok": false,
+    "got": "s12-07.gap",
+    "want": "s12-07.gap2"
+   },
+   {
+    "n": "gap",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "variavel",
+    "ok": false,
+    "got": "s12-07.gap",
+    "want": "s12-07.gap2"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "FALHA",
+  "seg": 25.3,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "gap",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "variavel",
+    "ok": false,
+    "got": "s12-07.gap",
+    "want": "s12-07.gap2"
+   },
+   {
+    "n": "gap",
+    "ok": true,
+    "got": 9,
+    "want": 9
+   },
+   {
+    "n": "variavel",
+    "ok": false,
+    "got": "s12-07.gap",
+    "want": "s12-07.gap2"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "FALHA"
+ },
+ "S12-08": {
+  "id": "S12-08",
+  "title": "adicionar um icone ao Primary",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "tem icone",
+    "ok": true,
+    "got": [
+     "Icon",
+     "Label"
+    ],
+    "want": [
+     "Icon",
+     "Label"
+    ]
+   },
+   {
+    "n": "tem icone",
+    "ok": true,
+    "got": [
+     "Icon",
+     "Label"
+    ],
+    "want": [
+     "Icon",
+     "Label"
+    ]
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 69,
+    "want": 69
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 94,
+    "want": 94
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 192,
+    "want": 192
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 217,
+    "want": 217
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 26.1,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "tem icone",
+    "ok": true,
+    "got": [
+     "Icon",
+     "Label"
+    ],
+    "want": [
+     "Icon",
+     "Label"
+    ]
+   },
+   {
+    "n": "tem icone",
+    "ok": true,
+    "got": [
+     "Icon",
+     "Label"
+    ],
+    "want": [
+     "Icon",
+     "Label"
+    ]
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 69,
+    "want": 69
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 94,
+    "want": 94
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 192,
+    "want": 192
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 217,
+    "want": 217
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-09": {
+  "id": "S12-09",
+  "title": "mudar o rotulo padrao do Cancel na Toolbar",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Dismiss all",
+    "want": "Dismiss all"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Dismiss all",
+    "want": "Dismiss all"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 86,
+    "want": 86
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 86,
+    "want": 86
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 198,
+    "want": 198
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 223,
+    "want": 223
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 26.1,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Dismiss all",
+    "want": "Dismiss all"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Dismiss all",
+    "want": "Dismiss all"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 86,
+    "want": 86
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 86,
+    "want": 86
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 198,
+    "want": 198
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 223,
+    "want": 223
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-10": {
+  "id": "S12-10",
+  "title": "inverter a ordem dos botoes na Toolbar",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "ordem",
+    "ok": true,
+    "got": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ],
+    "want": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ]
+   },
+   {
+    "n": "ordem",
+    "ok": true,
+    "got": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ],
+    "want": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ]
+   },
+   {
+    "n": "ordem no principal",
+    "ok": null,
+    "got": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ]
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 25.2,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "ordem",
+    "ok": true,
+    "got": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ],
+    "want": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ]
+   },
+   {
+    "n": "ordem",
+    "ok": true,
+    "got": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ],
+    "want": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ]
+   },
+   {
+    "n": "ordem no principal",
+    "ok": null,
+    "got": [
+     "Title",
+     "Cancel",
+     "Ok"
+    ]
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-11": {
+  "id": "S12-11",
+  "title": "colocar a Toolbar na vertical",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "direcao",
+    "ok": true,
+    "got": "column",
+    "want": "column"
+   },
+   {
+    "n": "altura",
+    "ok": true,
+    "got": 107.00000000000003,
+    "want": 107
+   },
+   {
+    "n": "direcao",
+    "ok": true,
+    "got": "column",
+    "want": "column"
+   },
+   {
+    "n": "altura",
+    "ok": true,
+    "got": 107,
+    "want": 107
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 26.4,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "direcao",
+    "ok": true,
+    "got": "column",
+    "want": "column"
+   },
+   {
+    "n": "altura",
+    "ok": true,
+    "got": 107.00000000000003,
+    "want": 107
+   },
+   {
+    "n": "direcao",
+    "ok": true,
+    "got": "column",
+    "want": "column"
+   },
+   {
+    "n": "altura",
+    "ok": true,
+    "got": 107,
+    "want": 107
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-12": {
+  "id": "S12-12",
+  "title": "adicionar um terceiro botao a Toolbar",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "tem Help",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "tem Help",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 236.99999999999977,
+    "want": 237
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 262.00000000000045,
+    "want": 262
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 25.2,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "tem Help",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "tem Help",
+    "ok": true,
+    "got": true,
+    "want": true
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 236.99999999999977,
+    "want": 237
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 262.00000000000045,
+    "want": 262
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-13": {
+  "id": "S12-13",
+  "title": "trocar o Cancel de Ghost para Primary na Toolbar",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#3366ff",
+    "want": "#3366ff"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Cancel",
+    "want": "Cancel"
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#3366ff",
+    "want": "#3366ff"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Cancel",
+    "want": "Cancel"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 26.1,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#3366ff",
+    "want": "#3366ff"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Cancel",
+    "want": "Cancel"
+   },
+   {
+    "n": "cor",
+    "ok": true,
+    "got": "#3366ff",
+    "want": "#3366ff"
+   },
+   {
+    "n": "texto",
+    "ok": true,
+    "got": "Cancel",
+    "want": "Cancel"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 176,
+    "want": 176
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 201,
+    "want": 201
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-14": {
+  "id": "S12-14",
+  "title": "fazer o titulo do Card preencher a largura",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "card",
+    "ok": true,
+    "got": 360,
+    "want": 360
+   },
+   {
+    "n": "toolbar",
+    "ok": true,
+    "got": 328,
+    "want": 328
+   },
+   {
+    "n": "dimensionamento",
+    "ok": true,
+    "got": "fill",
+    "want": "fill"
+   },
+   {
+    "n": "card",
+    "ok": true,
+    "got": 360,
+    "want": 360
+   },
+   {
+    "n": "toolbar",
+    "ok": true,
+    "got": 328,
+    "want": 328
+   },
+   {
+    "n": "dimensionamento",
+    "ok": true,
+    "got": "fill",
+    "want": "fill"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 24.4,
+  "arquivo": "QA s12 192430",
+  "reload": [
+   {
+    "n": "card",
+    "ok": true,
+    "got": 360,
+    "want": 360
+   },
+   {
+    "n": "toolbar",
+    "ok": true,
+    "got": 328,
+    "want": 328
+   },
+   {
+    "n": "dimensionamento",
+    "ok": true,
+    "got": "fill",
+    "want": "fill"
+   },
+   {
+    "n": "card",
+    "ok": true,
+    "got": 360,
+    "want": 360
+   },
+   {
+    "n": "toolbar",
+    "ok": true,
+    "got": 328,
+    "want": 328
+   },
+   {
+    "n": "dimensionamento",
+    "ok": true,
+    "got": "fill",
+    "want": "fill"
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "largura do botao Cancel",
+    "ok": true,
+    "got": 64,
+    "want": 64
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ },
+ "S12-15": {
+  "id": "S12-15",
+  "title": "remover o Cancel da Toolbar",
+  "hint": "fluxo real",
+  "kind": "probe",
+  "live": [
+   {
+    "n": "ordem",
+    "ok": true,
+    "got": [
+     "Ok",
+     "Title"
+    ],
+    "want": [
+     "Ok",
+     "Title"
+    ]
+   },
+   {
+    "n": "ordem",
+    "ok": true,
+    "got": [
+     "Ok",
+     "Title"
+    ],
+    "want": [
+     "Ok",
+     "Title"
+    ]
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 103.99999999999977,
+    "want": 104
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 129,
+    "want": 129
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st": "OK",
+  "seg": 26.2,
+  "arquivo": "QA s12 191633",
+  "reload": [
+   {
+    "n": "ordem",
+    "ok": true,
+    "got": [
+     "Ok",
+     "Title"
+    ],
+    "want": [
+     "Ok",
+     "Title"
+    ]
+   },
+   {
+    "n": "ordem",
+    "ok": true,
+    "got": [
+     "Ok",
+     "Title"
+    ],
+    "want": [
+     "Ok",
+     "Title"
+    ]
+   },
+   {
+    "n": "titulo editado preservado",
+    "ok": true,
+    "got": "Second",
+    "want": "Second"
+   },
+   {
+    "n": "rotulo editado preservado",
+    "ok": true,
+    "got": "Continue",
+    "want": "Continue"
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 53,
+    "want": 53
+   },
+   {
+    "n": "largura do botao Ok",
+    "ok": true,
+    "got": 78,
+    "want": 78
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 103.99999999999977,
+    "want": 104
+   },
+   {
+    "n": "largura da Toolbar",
+    "ok": true,
+    "got": 129,
+    "want": 129
+   },
+   {
+    "n": "file.validate()",
+    "ok": true,
+    "got": 0,
+    "want": 0
+   }
+  ],
+  "st_reload": "OK"
+ }
+}

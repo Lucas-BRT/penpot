@@ -1,0 +1,3 @@
+import sys,subprocess
+js=r"""const s=require('fs').readFileSync(process.argv[1],'utf8').trim().replace(/;$/,''); const L=(0,eval)('('+s+')'); const ids=new Set(); for(const c of L){ if(ids.has(c.id)) throw 'id repetido '+c.id; ids.add(c.id); if(!c.title||!c.steps||typeof c.check!=='function'||!['probe','control'].includes(c.kind)) throw 'caso incompleto '+c.id } console.log(L.length,'casos', L.filter(c=>c.kind==='control').length,'controles'); if(process.argv[2]) L.forEach(c=>console.log(c.id,'|',c.kind,'|',c.hint,'|',c.title))"""
+r=subprocess.run(['node','-e',js,sys.argv[1]]+(['x'] if len(sys.argv)>2 else []),capture_output=True,text=True); print(r.stdout+r.stderr[-800:])

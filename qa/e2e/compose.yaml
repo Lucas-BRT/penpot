@@ -1,0 +1,9 @@
+# Frontend OFICIAL ao lado do nosso, no mesmo backend, só para os E2E (porta 9002).
+services:
+  penpot-frontend-oficial:
+    extends: { file: docker-compose.yaml, service: penpot-frontend }
+    image: penpotapp/frontend:2.20.2
+    restart: "no"
+    depends_on: !reset []
+    ports: !override ["127.0.0.1:9002:8080"]
+    environment: { PENPOT_PUBLIC_URI: "http://localhost:9002" }

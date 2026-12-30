@@ -1,0 +1,6 @@
+__pycache__/
+*.swp
+agente/
+backup*/
+docker-compose.yaml
+.env

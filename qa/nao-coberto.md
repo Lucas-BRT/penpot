@@ -1,0 +1,6 @@
+- **Rotas de performance em arquivos gigantes** (oficiais 13049, 13468, 12060): só medi até 500 cópias.
+- **Deslocamentos em componentes aninhados complexos** (oficiais 12206, 10806): as issues não trazem receita, e nenhum dos meus casos aninhados mostrou isso.
+- **Escala proporcional soltar tokens** (oficial 13121) e **conexão do MCP self-hosted** (oficiais 12003, 12885).
+- **Penpot 2.21 ao vivo:** não há imagem Docker da RC1. O que digo sobre ela vem de testes unitários ou de leitura.
+- **Outros navegadores:** tudo rodou no Firefox.
+- **Contornos:** testei os de B01, B03, B08, B10 e B21, e o de desligar e ligar o conjunto de tokens. Os outros são o caminho que os controles usam ou vêm da leitura do código.

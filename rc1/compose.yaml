@@ -1,0 +1,41 @@
+# Servidor de teste da 2.21 RC1, separado do que está em uso: outro projeto, outro banco, outros volumes. Porta 9003.
+# uso: V=<etiqueta das imagens> docker compose -f compose.yaml up -d
+name: penpot-rc1
+x-uri: &uri { PENPOT_PUBLIC_URI: "http://localhost:9003" }
+networks: { penpot: }
+volumes: { penpot_postgres_v15: , penpot_assets: }
+services:
+  penpot-frontend:
+    extends: { file: ../docker-compose.yaml, service: penpot-frontend }
+    image: penpot-local/frontend:${VF:-${V:-2.21.0-rc1}}
+    restart: "no"
+    ports: !override ["127.0.0.1:9003:8080"]
+    environment: *uri
+  penpot-backend:
+    extends: { file: ../docker-compose.yaml, service: penpot-backend }
+    image: penpot-local/backend:${VB:-${V:-2.21.0-rc1}}
+    restart: "no"
+    environment: { <<: *uri, JAVA_OPTS: "-Xms256m -Xmx1200m" }
+  penpot-exporter:
+    extends: { file: ../docker-compose.yaml, service: penpot-exporter }
+    image: penpot-local/exporter:${VE:-${V:-2.21.0-rc1}}
+    restart: "no"
+    environment: *uri
+  penpot-mcp:
+    extends: { file: ../docker-compose.yaml, service: penpot-mcp }
+    image: penpot-local/mcp:${VM:-${V:-2.21.0-rc1}}
+    restart: "no"
+  penpot-admin-console:
+    extends: { file: ../docker-compose.yaml, service: penpot-admin-console }
+    restart: "no"
+    environment: *uri
+  penpot-postgres:
+    extends: { file: ../docker-compose.yaml, service: penpot-postgres }
+    restart: "no"
+  penpot-valkey:
+    extends: { file: ../docker-compose.yaml, service: penpot-valkey }
+    restart: "no"
+  penpot-mailpit:
+    extends: { file: ../docker-compose.yaml, service: penpot-mailpit }
+    restart: "no"
+    ports: !reset []

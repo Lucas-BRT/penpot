@@ -1,0 +1,16 @@
+S12-01 OK 26s mudar a cor de todos os Primary por variavel 
+S12-02 OK 28s mudar o espaco lateral de todos os botoes por variavel 
+S12-03 OK 27s mudar o espaco interno dos botoes por variavel 
+S12-04 OK 27s mudar o tamanho da fonte dos botoes por variavel 
+S12-05 OK 27s arredondar todos os botoes por variavel 
+S12-06 OK 24s trocar a variavel de cor do Primary por outra 
+S12-07 FALHA 25s trocar a variavel de gap dos botoes por outra [{"n": "variavel", "ok": false, "got": "s12-07.gap", "want": "s12-07.gap2"}, {"n": "variavel", "ok": false, "got": "s12-07.gap", "want": "s12-07.gap2"}]
+S12-08 OK 26s adicionar um icone ao Primary 
+S12-09 OK 26s mudar o rotulo padrao do Cancel na Toolbar 
+S12-10 OK 25s inverter a ordem dos botoes na Toolbar 
+S12-11 OK 26s colocar a Toolbar na vertical 
+S12-12 OK 25s adicionar um terceiro botao a Toolbar 
+S12-13 OK 26s trocar o Cancel de Ghost para Primary na Toolbar 
+S12-14 FALHA 26s fazer o titulo do Card preencher a largura [{"n": "largura da Toolbar", "ok": false, "got": 328, "want": 176}, {"n": "largura da Toolbar", "ok": false, "got": 328, "want": 201}]
+S12-15 OK 26s remover o Cancel da Toolbar 
+TOTAL {'OK': 13, 'FALHA': 2}

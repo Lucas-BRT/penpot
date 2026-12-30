@@ -1,0 +1,50 @@
+S5-01 OK 6s texto trocado fica depois do swap (solta) 
+S5-02 OK 7s texto trocado fica depois do swap (aninhada) 
+S5-03 OK 6s cor do texto fica depois do swap (solta) 
+S5-04 OK 7s cor do texto fica depois do swap (aninhada) 
+S5-05 OK 6s token de borda do icone fica depois do swap (solta) 
+S5-06 OK 7s token de borda do icone fica depois do swap (aninhada) 
+S5-07 OK 7s token de contexto sobre icone que ja tem token (aninhada) 
+S5-08 OK 6s peca escondida continua escondida depois do swap (solta) 
+S5-09 OK 7s peca escondida continua escondida depois do swap (aninhada) 
+S5-10 OK 7s camada interna escondida continua escondida (aninhada) 
+S5-11 FALHA 7s nome de camada dado na copia fica depois do swap (aninhada) [{"n": "override mantido", "ok": false, "got": "PecaC", "want": "Meu icone"}]
+S5-12 FALHA 7s tamanho dado na copia fica depois do swap (aninhada) [{"n": "override mantido", "ok": false, "got": [80, 24], "want": [120, 30]}]
+S5-13 OK 7s margem dada na copia fica depois do swap (aninhada) 
+S5-14 FALHA 10s trocar pelo painel: token de contexto [{"n": "token", "ok": false, "want": "s5-14.texto"}]
+S5-15 FALHA 10s trocar pelo painel: peca escondida [{"n": "escondida", "ok": false, "got": false, "want": true}]
+S5-16 OK 9s controle: troca na copia mantem o lugar e o id 
+S5-17 OK 7s controle: troca no principal chega nas copias 
+S5-18 OK 13s troca no principal chega em copia de outra pagina 
+S5-19 OK 7s peca em "preencher" continua preenchendo 
+S5-20 OK 7s restricoes dadas na copia ficam depois do swap 
+S5-21 OK 6s restricoes scale/scale vindas do principal ficam depois do swap 
+S5-22 OK 5s peca trocada fica dentro do pai (icone em quadro sem layout, 2 niveis) 
+S5-23 OK 5s peca de outro tamanho faz o pai justo crescer 
+S5-24 OK 5s troca dentro de um pai em grade mantem a celula 
+S5-25 OK 7s mudar o principal da peca colocada chega na copia, na mesma pagina 
+S5-26 OK 13s mudar o principal da peca colocada chega na copia, em outra pagina 
+S5-27 OK 7s controle: mudar o principal da peca antiga nao mexe na trocada 
+S5-28 OK 7s controle: mudar o principal hospedeiro chega e a troca fica 
+S5-29 OK 7s reordenar a vaga no principal: copia segue e a troca fica 
+S5-30 OK 7s mudar outra camada de lugar no principal mantem a troca 
+S5-31 OK 7s apagar a vaga no principal remove a peca trocada da copia 
+S5-32 OK 8s principal troca a vaga depois da copia: copia fica com a dela 
+S5-33 OK 7s apagar o componente da peca colocada nao apaga a peca da copia 
+S5-34 OK 11s troca num nivel do meio, antes de existir a copia de fora 
+S5-35 OK 8s troca num nivel do meio, depois de existir a copia de fora 
+S5-36 OK 11s troca no meio e outra troca fora: vale a de fora, mesmo se o meio mudar 
+S5-37 OK 8s mudar a base da peca trocada no meio chega na copia de fora 
+S5-38 OK 9s trocar por componente com variantes e depois mudar a variante mantem o texto 
+S5-39 OK 8s trocar e voltar: a peca original volta a herdar 
+S5-40 OK 7s restaurar overrides na peca trocada desfaz a troca sem sumir com a peca 
+S5-41 OK 7s restaurar overrides na copia inteira desfaz a troca sem sumir com a peca 
+S5-42 OK 7s controle: duplicar a copia leva a troca junto 
+S5-43 OK 5s controle: slot trocado na copia preenche e fica no lugar 
+S5-44 OK 7s controle: slot trocado no principal chega na copia preenchendo 
+S5-45 FALHA 7s conteudo do slot cresce no principal: o cartao cresce junto [{"n": "largura preenche", "ok": false, "got": 120, "want": 224}]
+S5-46 FALHA 10s slots dentro de slots, 3 niveis [{"n": "largura preenche", "ok": false, "got": 120, "want": 224}]
+S5-47 OK 9s 3 niveis: mudar o cartao de fora mantem os slots de dentro 
+S5-48 OK 6s slot trocado por outra variante do proprio hospedeiro fica no lugar 
+S5-49 OK 5s slot trocado pelo mesmo componente do hospedeiro: recusa ou fica no lugar 
+S5-50 OK 4s controle: trocar por algo que nao e componente avisa 
