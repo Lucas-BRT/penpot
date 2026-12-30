@@ -206,12 +206,21 @@
            (mth/close? (dm/get-prop shape :width) (dm/get-prop other :width))
            (mth/close? (dm/get-prop shape :height) (dm/get-prop other :height)))))
 
+(defn- stale-box?
+  "True when the selrect of `shape` has not the size of the shape. The merge
+  of a peer's measure with an unsaved local move leaves a text like this."
+  [{:keys [width height selrect]}]
+  (and (some? selrect)
+       (not (and (mth/close? width (:width selrect) 0.1)
+                 (mth/close? height (:height selrect) 0.1)))))
+
 (defn text-changed?
   "True when `new-shape` must be measured, given its previous version and its
   heal `phase`."
   [old-shape new-shape phase]
   (let [remote? (some? (-> new-shape meta :session-id))]
-    (or (and (not remote?) ;; changes caused by a remote peer are not re-calculated
+    (or (and (or (not remote?) ;; changes caused by a remote peer are not re-calculated
+                 (stale-box? new-shape))
              (not (text-properties-equal? old-shape new-shape)))
         ;; When the position data is nil we force to recalculate
         (nil? (:position-data new-shape))

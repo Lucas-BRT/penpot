@@ -112,3 +112,8 @@
 (t/deftest text-size-drifted-ignores-other-grow-types
   (t/is (not (gte/text-size-drifted? {:grow-type :fixed :width 100 :height 17} 300 90 1)))
   (t/is (not (gte/text-size-drifted? {:width 100 :height 17} 300 90 1))))
+
+(t/deftest text-size-drift-reads-the-selrect
+  (t/is (gte/text-size-drifted? {:grow-type :auto-width :width 72 :height 17
+                                 :selrect {:width 1 :height 1}} 72 17 1)
+        "the drawn box is stale even if the size attributes are right"))

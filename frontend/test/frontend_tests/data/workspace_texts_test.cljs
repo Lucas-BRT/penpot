@@ -6,7 +6,9 @@
 
 (ns frontend-tests.data.workspace-texts-test
   (:require
+   [app.common.geom.point :as gpt]
    [app.common.geom.rect :as grc]
+   [app.common.geom.shapes :as gsh]
    [app.common.test-helpers.components :as cthc]
    [app.common.test-helpers.compositions :as ctho]
    [app.common.test-helpers.files :as cthf]
@@ -17,6 +19,9 @@
    [app.common.types.shape.text :as ctst]
    [app.common.types.text :as txt]
    [app.common.uuid :as uuid]
+   [app.main.data.changes :as dch]
+   [app.main.data.workspace.notifications :as dwntf]
+   [app.main.data.workspace.shapes :as dwsh]
    [app.main.data.workspace.texts :as dwt]
    [app.main.data.workspace.texts-events :as dwte]
    [app.main.ui.workspace.shapes.text.viewport-texts-html :as vth]
@@ -813,3 +818,49 @@
 (t/deftest same-styled-text-sees-a-text-change
   (t/is (not (dwt/same-styled-text? (text-content {:text "Hello" :font-weight "400"})
                                     (text-content {:text "Hello!" :font-weight "400"})))))
+
+;; Scenario: a new text is moved here and the move is not saved yet. A peer
+;; measures the text first, and its size is merged under the unsaved move, which
+;; still holds the old selrect. Proves: the local measure repairs the selrect.
+(t/deftest ^:async local-measure-repairs-a-peer-measure-merged-with-a-move
+  (let [file     (-> (cthf/sample-file :file1)
+                     (ctho/add-text :text "hello"
+                                    :text-params (-> (make-text-shape :x 0 :y 0 :width 1 :height 1)
+                                                     (select-keys [:x :y :width :height :selrect :points])
+                                                     (assoc :grow-type :auto-width))))
+        text     (cths/get-shape file :text)
+        id       (:id text)
+        resize   (fn [shape attr value]
+                   (gsh/transform-shape shape (ctm/change-dimensions-modifiers shape attr value)))
+        measured (-> text (resize :width 72) (resize :height 17))
+        store    (ths/setup-store file {:renderer :svg})
+        current  #(cths/get-shape (ths/get-file-from-state @store) :text)]
+    ;; Keep the local commits as unsaved, as the persistence does
+    (->> (ptk/input-stream store)
+         (rx/filter dch/commit?)
+         (rx/map deref)
+         (rx/filter #(= :local (:source %)))
+         (rx/subs! (fn [commit]
+                     (ptk/emit! store #(update-in % [:persistence :buffer] (fnil conj []) commit)))))
+    (ptk/emit! store
+               (dwsh/update-shapes [id] #(gsh/move % (gpt/point 10 0)))
+               (dwntf/handle-file-change
+                {:type :file-change
+                 :profile-id (uuid/next)
+                 :file-id (:id file)
+                 :session-id (uuid/next)
+                 :revn 1
+                 :vern 0
+                 :changes [{:type :mod-obj
+                            :id id
+                            :page-id (cthf/current-page-id file)
+                            :operations (mapv #(hash-map :type :set :attr % :val (get measured %))
+                                              [:width :height :selrect :points])}]}))
+    (t/is (= [72 1] [(:width (current)) (get-in (current) [:selrect :width])])
+          "the merge leaves the size and the selrect apart")
+    (ptk/emit! store (dwt/resize-text id 72 17))
+    (await (js/Promise. (fn [resolve _] (js/setTimeout resolve 100))))
+    (let [{:keys [x width height selrect]} (current)]
+      (t/is (= [72 17] [width height]))
+      (t/is (= [72 17] [(:width selrect) (:height selrect)]))
+      (t/is (= 10 x (:x selrect)) "the move is kept"))))
