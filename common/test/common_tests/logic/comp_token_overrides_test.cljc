@@ -8,12 +8,15 @@
   "A token applied to a copy is an override, as a raw value is."
   (:require
    [app.common.data :as d]
+   [app.common.files.changes-builder :as pcb]
+   [app.common.logic.libraries :as cll]
    [app.common.test-helpers.components :as thc]
    [app.common.test-helpers.compositions :as tho]
    [app.common.test-helpers.files :as thf]
    [app.common.test-helpers.ids-map :as thi]
    [app.common.test-helpers.shapes :as ths]
    [app.common.test-helpers.variants :as thv]
+   [app.common.types.container :as ctn]
    [app.common.types.text :as txt]
    [app.common.types.token :as cto]
    [clojure.test :as t]))
@@ -136,6 +139,100 @@
                                #(assoc % :layout-gap {:row-gap 24 :column-gap 24}))
                   (tho/change-shape :main #(assoc-in % [:layout-gap :column-gap] 33)))]
     (t/is (empty? (:applied-tokens (ths/get-shape file' :main))))))
+
+;; ---- Layout item tokens
+;;
+;; The layout item values pass from a layout to its children, so the ones of
+;; a component root stay in the main, and those of its children in any other
+;; parent too. Their tokens go where the values go.
+
+(defn- setup-layout-child
+  "A copy of a component whose root, a layout or not, holds `:main-child`."
+  [root-params]
+  (tho/add-simple-component-with-copy (thf/sample-file :file1)
+                                      :component :main :main-child :copy
+                                      :main-root-params root-params
+                                      :main-child-params {:type :frame}
+                                      :copy-root-params {:children-labels [:copy-child]}))
+
+(defn- update-main
+  "`file` with the overrides of the copy `label` pushed to its main."
+  [file label]
+  (let [container (ctn/make-container (thf/current-page file) :page)]
+    (thf/apply-changes file
+                       (-> (pcb/empty-changes)
+                           (pcb/with-container container)
+                           (cll/generate-sync-shape-inverse {(:id file) file} container
+                                                            (thi/id label))))))
+
+(defn- apply-min-width
+  [file label]
+  (apply-token file label "size.min" #{:layout-item-min-w} #(assoc % :layout-item-min-w 200)))
+
+(defn- min-width
+  "The minimum width of a shape and the name of its token."
+  [file label]
+  (let [shape (ths/get-shape file label)]
+    [(:layout-item-min-w shape) (get-in shape [:applied-tokens :layout-item-min-w])]))
+
+(t/deftest test-unmarked-margin-token-on-copy-root-survives-a-sync
+  (let [value  {:m1 30 :m2 30 :m3 30 :m4 30}
+        tokens {:m1 "space.lg" :m2 "space.lg" :m3 "space.lg" :m4 "space.lg"}
+        file'  (-> (setup-board)
+                   ;; older files hold the token without its override
+                   (tho/change-shape :copy
+                                     #(assoc % :layout-item-margin value :applied-tokens tokens)
+                                     {:ignore-touched true})
+                   (change-color :main)
+                   (tho/propagate-component-changes :component))
+        copy'  (ths/get-shape file' :copy)]
+    (t/is (= "#fabada" (first-color file' :copy)))
+    (t/is (= value (:layout-item-margin copy')))
+    (t/is (= tokens (:applied-tokens copy')))))
+
+(t/deftest test-min-width-token-of-the-main-root-stays-in-the-main
+  (let [file' (-> (setup-board)
+                  (apply-min-width :main)
+                  (tho/propagate-component-changes :component))]
+    (t/is (= [200 "size.min"] (min-width file' :main)))
+    (t/is (= [nil nil] (min-width file' :copy)))))
+
+(t/deftest test-min-width-token-of-a-layout-child-reaches-the-copy
+  (let [file' (-> (setup-layout-child flex-params)
+                  (apply-min-width :main-child)
+                  (tho/propagate-component-changes :component))]
+    (t/is (= [200 "size.min"] (min-width file' :copy-child)))))
+
+(t/deftest test-min-width-token-out-of-a-layout-stays-in-the-main
+  (let [file' (-> (setup-layout-child {})
+                  (apply-min-width :main-child)
+                  (tho/propagate-component-changes :component))]
+    (t/is (= [nil nil] (min-width file' :copy-child)))))
+
+(t/deftest test-update-main-leaves-the-margin-token-of-the-copy-root
+  (let [value {:m1 24 :m2 24 :m3 24 :m4 24}
+        file' (-> (setup-board)
+                  (apply-token :copy "space.lg" #{:m1 :m2 :m3 :m4} #(assoc % :layout-item-margin value))
+                  (update-main :copy))
+        main' (ths/get-shape file' :main)
+        copy' (ths/get-shape file' :copy)]
+    (t/is (nil? (:layout-item-margin main')))
+    (t/is (empty? (:applied-tokens main')))
+    (t/is (= value (:layout-item-margin copy')))
+    (t/is (= "space.lg" (get-in copy' [:applied-tokens :m1])))))
+
+(t/deftest test-reset-of-a-nested-copy-brings-back-its-layout-item-token
+  (let [file  (-> (thf/sample-file :file1)
+                  (tho/add-simple-component :icon :icon-main :icon-child)
+                  (tho/add-frame :main flex-params)
+                  (thc/instantiate-component :icon :main-icon :parent-label :main)
+                  (apply-min-width :main-icon)
+                  (thc/make-component :component :main)
+                  (thc/instantiate-component :component :copy :children-labels [:copy-icon])
+                  (tho/change-shape :copy-icon #(assoc % :layout-item-min-w 50)))
+        file' (tho/reset-overrides file (ths/get-shape file :copy-icon))]
+    (t/is (= [50 nil] (min-width file :copy-icon)))
+    (t/is (= [200 "size.min"] (min-width file' :copy-icon)))))
 
 ;; ---- Text tokens
 

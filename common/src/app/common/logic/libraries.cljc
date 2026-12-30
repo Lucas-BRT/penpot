@@ -617,6 +617,14 @@
         (author-laid-group-arrangement before ids)
         (author-resized-swapped-heads before ids))))
 
+(defn- layout-item?
+  "Whether the sync of the main shape `shape-main`, or into it, passes its
+  layout item attributes: a layout parent does (`update-layout-children`),
+  but nothing passes those of the synced root."
+  [main-container root-main shape-main]
+  (and (not= (:id shape-main) (:id root-main))
+       (ctsl/any-layout? (:objects main-container) (:parent-id shape-main))))
+
 (defn- sync-copy-shape
   "Sync the copy shape `shape-inst` from `shape-main`, the main shape it
   pairs with. A reset also clears its overrides and its `:remote-synced`,
@@ -624,7 +632,8 @@
   [changes {:keys [container main-container root-inst root-main reset?]}
    shape-inst shape-main]
   (let [omit-touched? (not reset?)]
-    (cond-> (update-attrs changes shape-inst shape-main root-inst root-main container omit-touched?)
+    (cond-> (update-attrs changes shape-inst shape-main root-inst root-main container omit-touched?
+                          (layout-item? main-container root-main shape-main))
       ;; the children refer to the children of `shape-main`, in the
       ;; container of the walk's main shapes
       (ctsl/any-layout? shape-main)
@@ -1303,7 +1312,8 @@
   its own. Only a layout parent pushes the layout child attributes of its
   children; under any other parent, the copy keeps those it authored."
   [changes {:keys [container main-container root-inst root-main remote-synced inherited-turn kept? keep-name?]} shape-inst shape-main]
-  (let [;; the root of a variant keeps its name, and the copy its override of it
+  (let [layout-item? (layout-item? main-container root-main shape-main)
+        ;; the root of a variant keeps its name, and the copy its override of it
         keep-name? (and keep-name? (= (:id shape-inst) (:id root-inst)))
         inst-touched (cond-> (:touched shape-inst) keep-name? (disj :name-group))
         source (cond-> (with-main-values shape-inst shape-main)
@@ -1317,7 +1327,7 @@
                                                   (:objects container) shape-inst source))
         ;; the layout child groups the copy authored that no layout parent pushes
         kept-items (when (and (not= (:id shape-inst) (:id root-inst))
-                              (not (ctsl/any-layout? (:objects main-container) (:parent-id shape-main))))
+                              (not layout-item?))
                      (set/intersection inst-touched
                                        (into #{} (map #(ctk/resolve-sync-group (:type shape-inst) %))
                                              layout-child-attrs)))]
@@ -1326,7 +1336,7 @@
                               source
                               root-main
                               (cond-> root-inst (some? inherited-turn) inherited-turn)
-                              main-container false)
+                              main-container false layout-item?)
                 ;; the copy keeps the sizing it pushed
                 (cond-> (seq fixed)
                   (-> (set-sizing main-container shape-main fixed)
@@ -2336,8 +2346,11 @@
   attributes that have changed in the origin shape to the dest shape.
 
   If omit-touched? is true, attributes whose group has been touched
-  in the destination shape will not be copied."
-  [changes dest-shape origin-shape dest-root origin-root container omit-touched?]
+  in the destination shape will not be copied.
+
+  The layout item attributes are not copied here, but their tokens are:
+  only with `layout-item?`, when the sync passes their values too."
+  [changes dest-shape origin-shape dest-root origin-root container omit-touched? layout-item?]
 
   (shape-log :info (:id dest-shape) container
              :msg (str "SYNC "
@@ -2371,8 +2384,9 @@
         content-only? (and omit-touched?
                            (ctk/swapped? dest-shape)
                            (= (:id dest-shape) (:id dest-root)))
-        valid-attrs   (when content-only?
-                        (set/difference (set (keys ctk/sync-attrs)) placement-attrs))
+        token-attrs   (cond-> (set (keys ctk/sync-attrs))
+                        (not layout-item?) (set/difference layout-child-attrs)
+                        content-only?      (set/difference placement-attrs))
 
         ;; :type and :bool-type sync with different groups. The copy keeps
         ;; its own :type when that group is touched, so :bool-type must
@@ -2414,7 +2428,7 @@
       :always
       (check-swapped-main dest-shape origin-shape)
       :always
-      (generate-update-tokens container dest-shape origin-shape touched omit-touched? valid-attrs oriented))))
+      (generate-update-tokens container dest-shape origin-shape touched omit-touched? token-attrs oriented))))
 
 (defn- propagate-attrs
   "Helper that puts the origin attributes (attrs) into dest but only if
@@ -3147,10 +3161,10 @@
       changes)))
 
 (defn- reset-layout-item
-  "Give a reset head the layout item values it inherits: those of its ref
-   when its parent is the copy of the ref's layout parent, or a swapped head
-   whose main is that parent. Sync passes them from parent to children, so
-   the reset of the head alone keeps them."
+  "Give a reset head the layout item values it inherits, and their tokens:
+   those of its ref when its parent is the copy of the ref's layout parent,
+   or a swapped head whose main is that parent. Sync passes them from parent
+   to children, so the reset of the head alone keeps them."
   [changes file libraries container shape-id]
   (let [objects (pcb/get-objects changes)
         shape   (get objects shape-id)
@@ -3164,8 +3178,10 @@
                     (and (ctk/main-instance? ref-parent)
                          (= (:component-id ref-parent) (:component-id parent))))]
     (if (and ref (:layout ref-parent) paired?)
-      (pcb/update-shapes changes [shape-id] #(propagate-attrs % ref layout-child-attrs false)
-                         {:ignore-touched true})
+      (-> changes
+          (pcb/update-shapes [shape-id] #(propagate-attrs % ref layout-child-attrs false)
+                             {:ignore-touched true})
+          (generate-update-tokens container shape ref #{} false layout-child-attrs shape))
       changes)))
 
 (defn generate-reset-component

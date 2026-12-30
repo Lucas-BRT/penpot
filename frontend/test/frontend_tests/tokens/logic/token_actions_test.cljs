@@ -6,6 +6,7 @@
 
 (ns frontend-tests.tokens.logic.token-actions-test
   (:require
+   [app.common.test-helpers.components :as cthc]
    [app.common.test-helpers.compositions :as ctho]
    [app.common.test-helpers.files :as cthf]
    [app.common.test-helpers.ids-map :as cthi]
@@ -18,7 +19,9 @@
    [app.common.types.tokens-status :as ctos]
    [app.main.data.notifications :as ntf]
    [app.main.data.workspace.colors :as dc]
+   [app.main.data.workspace.libraries :as dwl]
    [app.main.data.workspace.shape-layout :as dwsl]
+   [app.main.data.workspace.shapes :as dwsh]
    [app.main.data.workspace.tokens.application :as dwta]
    [app.main.data.workspace.tokens.library-edit :as dwtl]
    [app.main.data.workspace.tokens.propagation :as dwtp]
@@ -2036,6 +2039,24 @@
                           (cths/get-shape :child))]
            (t/is (= :multiple (:layout-item-margin-type child')))
            (t/is (= [0 0 8 0] (ctl/child-margins child')))))))))
+
+(t/deftest test-margin-token-on-a-copy-root-survives-a-sync
+  (t/async
+    done
+    (let [file  (-> (setup-file-with-spacing-token nil nil)
+                    (ctho/add-simple-component :component :main :main-child)
+                    (cthc/instantiate-component :component :copy :parent-label :frame-layout))
+          store (ths/setup-store file)]
+      (tohs/run-store-async
+       store done [(toggle-spacing-token file :copy #{:m4})
+                   (dwsh/update-shapes [(cthi/id :main)] #(assoc % :opacity 0.5))
+                   (dwl/sync-file (:id file) (:id file))]
+       (fn [new-state]
+         (let [copy' (-> (ths/get-file-from-state new-state)
+                         (cths/get-shape :copy))]
+           (t/is (= 0.5 (:opacity copy')))
+           (t/is (= [0 0 0 8] (ctl/child-margins copy')))
+           (t/is (= {:m4 "spacing.md"} (:applied-tokens copy')))))))))
 
 (t/deftest test-raw-gap-detaches-only-the-token-of-its-axis
   (t/async
