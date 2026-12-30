@@ -2708,7 +2708,21 @@
   "Synchronizes the attributes inside the flex-child items (main->copy)"
   [changes shape-main shape-copy main-container main-component copy-container omit-touched?]
 
-  (let [new-changes
+  (let [;; The sizing of a component root tells how the main is placed in its own
+        ;; parent. A copy that fills its parent is placed by that parent, so the
+        ;; root sizing doesn't apply to it, even when the copy isn't touched (it
+        ;; may come from a swap) or when its overrides are being reset.
+        keeps-fill?
+        (fn [shape-copy attr]
+          (and (ctk/main-instance? shape-main)
+               (= :fill (get shape-copy attr))))
+
+        sync-sizing?
+        (fn [shape-copy attr]
+          (and (contains? #{:auto :fix} (get shape-main attr))
+               (not (keeps-fill? shape-copy attr))))
+
+        new-changes
         (-> (pcb/empty-changes)
             (pcb/with-container copy-container)
             (pcb/with-objects (:objects copy-container))
@@ -2718,10 +2732,10 @@
              [(:id shape-copy)]
              (fn [shape-copy]
                (cond-> shape-copy
-                 (contains? #{:auto :fix} (:layout-item-h-sizing shape-main))
+                 (sync-sizing? shape-copy :layout-item-h-sizing)
                  (propagate-attrs shape-main #{:layout-item-h-sizing} omit-touched?)
 
-                 (contains? #{:auto :fix} (:layout-item-v-sizing shape-main))
+                 (sync-sizing? shape-copy :layout-item-v-sizing)
                  (propagate-attrs shape-main #{:layout-item-v-sizing} omit-touched?)))
              {:ignore-touched true})
 
