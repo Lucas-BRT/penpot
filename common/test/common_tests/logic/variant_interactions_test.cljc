@@ -112,6 +112,23 @@
     (t/is (= [navigate] (filterv (complement ctsi/change-to-variant?) interactions)))
     (t/is (= [[:click :on :copy]] (targets (filter ctsi/change-to-variant? interactions))))))
 
+(t/deftest a-copy-overrides-the-interactions-of-its-main
+  (let [override (fn [file label interactions]
+                   (ths/update-shape file label
+                                     :interactions interactions
+                                     :touched #{:interactions-group}))
+        file     (setup)]
+    (t/testing "removed"
+      (t/is (nil? (:copy-knob (resolved (override file :copy-knob []))))))
+    (t/testing "changed"
+      (t/is (= [[:mouse-enter :on :copy]]
+               (targets (:copy-knob (resolved (override file :copy-knob
+                                                        [(change-to :main-on :event-type :mouse-enter)])))))))
+    (t/testing "by the copy that a main holds"
+      (t/is (= [[:mouse-enter :on :copy-toggle]]
+               (targets (:copy-toggle-knob (resolved (override file :card-knob
+                                                               [(change-to :main-on :event-type :mouse-enter)])))))))))
+
 (t/deftest copies-of-an-external-library-take-its-interactions
   (let [library   (setup)
         file      (-> (thf/sample-file :file2)

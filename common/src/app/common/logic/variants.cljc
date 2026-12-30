@@ -1143,24 +1143,53 @@
 (defn- interaction-sources
   "The main shapes whose interactions the copy shape `shape` takes: the ones
   it follows and, for a swapped head, also the ones that hold its place in
-  the mains around it, without the main of the component it replaced."
+  the mains around it, without the main of the component it replaced. The
+  walk ends at the first one that overrides its interactions, which may be
+  the copy itself."
   [container libraries shape]
   (loop [sources [] shape shape container container content? true]
-    (let [swapped? (and content? (ctk/swapped? shape))
+    (let [own?     (ctk/touched-group? shape :interactions-group)
+          swapped? (and content? (ctk/swapped? shape))
           sources  (cond-> sources
                      swapped?
                      (conj (ctf/find-content-ref-shape nil container libraries shape :with-context? true)))
           content? (and content? (not swapped?))
           ref      (ctf/find-ref-shape nil container libraries shape :include-deleted? true :with-context? true)]
-      (if (or (nil? ref)
-              (and (not content?) (ctk/main-instance? ref)))
+      (cond
+        (and own? (empty? sources))
+        [shape]
+
+        (or own?
+            (nil? ref)
+            (and (not content?) (ctk/main-instance? ref)))
         sources
+
+        :else
         (recur (conj sources ref) ref (:container (meta ref)) content?)))))
+
+(defn- own-variant-actions
+  "The interactions the copy shape `shape` holds that change a copy to other
+  variant, with the component they change to in `:variant`."
+  [libraries shape]
+  (into []
+        (comp (filter ctsi/change-to-variant?)
+              (keep (fn [{:keys [destination] :as interaction}]
+                      (some (fn [{:keys [data]}]
+                              (when-let [component (d/seek #(and (= destination (:main-instance-id %))
+                                                                 (ctk/is-variant? %)
+                                                                 (not (:deleted %)))
+                                                           (vals (:components data)))]
+                                (assoc interaction :variant {:file-id (:id data)
+                                                             :variant-id (:variant-id component)
+                                                             :component-id (:id component)})))
+                            (vals libraries)))))
+        (:interactions shape)))
 
 (defn resolve-variant-interactions
   "The interactions, by id, of the copy shapes `ids` of `page` that change a
   copy to other variant (`actions`, see `find-variant-actions`): the ones the
-  shapes have, with those of the mains they come from in place of their own.
+  shapes have, with those of the mains they come from in place of their own
+  unless they override them.
   Each one of those has in `:variant-head-id` the copy it changes, the
   nearest one of the same set that holds the shape."
   [page libraries actions ids]
@@ -1179,12 +1208,13 @@
                   (let [shape        (get objects id)
                         interactions (when (ctk/in-component-copy? shape)
                                        (into []
-                                             (comp
-                                              (mapcat #(get actions [(get-in (meta %) [:file :id]) (:id %)]))
-                                              (keep (fn [interaction]
-                                                      (when-let [head (find-head id (:variant interaction))]
-                                                        (assoc interaction :variant-head-id (:id head))))))
-                                             (interaction-sources container libraries shape)))]
+                                             (keep (fn [interaction]
+                                                     (when-let [head (find-head id (:variant interaction))]
+                                                       (assoc interaction :variant-head-id (:id head)))))
+                                             (mapcat #(if (ctk/touched-group? % :interactions-group)
+                                                        (own-variant-actions libraries %)
+                                                        (get actions [(get-in (meta %) [:file :id]) (:id %)]))
+                                                     (interaction-sources container libraries shape))))]
                     (when (seq interactions)
                       [id (into (d/removev ctsi/change-to-variant? (:interactions shape)) interactions)]))))
           (when (seq actions) ids))))
