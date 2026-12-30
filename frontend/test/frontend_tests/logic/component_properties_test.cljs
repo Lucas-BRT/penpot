@@ -21,17 +21,24 @@
    [cljs.test :as t :include-macros true]
    [frontend-tests.helpers.pages :as thp]
    [frontend-tests.helpers.state :as ths]
+   [frontend-tests.tokens.helpers.state :as tohs]
    [potok.v2.core :as ptk]))
 
 (t/use-fixtures :each
   {:before thp/reset-idmap!})
 
 (defn- setup-store
+  "A store of `file` that records the undo entries, as the workspace does."
+  [file]
+  (let [store (ths/setup-store file)]
+    (ptk/emit! store (tohs/watch-undo-stack))
+    store))
+
+(defn- setup-file
   []
-  (ths/setup-store
-   (-> (cthf/sample-file :file1)
-       (ctho/add-simple-component :component :main :main-child)
-       (cthc/instantiate-component :component :copy :children-labels [:copy-child]))))
+  (-> (cthf/sample-file :file1)
+      (ctho/add-simple-component :component :main :main-child)
+      (cthc/instantiate-component :component :copy :children-labels [:copy-child])))
 
 (defn- properties
   [store]
@@ -48,7 +55,7 @@
 (defn- undo-items [store] (count (get-in @store [:workspace-undo :items])))
 
 (t/deftest a-property-is-created-renamed-and-removed-in-one-undo-step-each
-  (let [store (setup-store)]
+  (let [store (setup-store (setup-file))]
     (ptk/emit! store (dwcp/add-property (cthi/id :main-child) :boolean "Show child"))
     (t/is (= [["Show child" :boolean (cthi/id :main-child)]]
              (map (juxt :name :type :shape-id) (properties store))))
@@ -63,7 +70,7 @@
     (t/is (= ["Visible"] (map :name (properties store))))))
 
 (t/deftest the-property-of-a-copy-hides-its-layer-as-an-override
-  (let [store (setup-store)
+  (let [store (setup-store (setup-file))
         shape #(cths/get-shape (ths/get-file-from-state @store) %)]
     (ptk/emit! store (dwcp/add-property (cthi/id :main-child) :boolean "Show child"))
     (let [layer (:shape (first (copy-properties store)))]
@@ -84,7 +91,7 @@
                                                  :content (txt/change-text nil "Ok")})
                   (cthc/make-component :component :main)
                   (cthc/instantiate-component :component :copy :children-labels [:copy-label]))
-        store (ths/setup-store file)
+        store (setup-store file)
         label #(cths/get-shape (ths/get-file-from-state @store) :copy-label)]
     (ptk/emit! store (dwcp/change-text (cthi/id :copy-label) "Save it"))
     (t/is (= "Save it" (txt/content->text (:content (label)))))

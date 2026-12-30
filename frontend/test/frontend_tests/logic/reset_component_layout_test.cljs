@@ -20,6 +20,7 @@
    [cljs.test :as t :include-macros true]
    [frontend-tests.helpers.pages :as thp]
    [frontend-tests.helpers.state :as ths]
+   [frontend-tests.tokens.helpers.state :as tohs]
    [potok.v2.core :as ptk]))
 
 (t/use-fixtures :each
@@ -60,6 +61,7 @@
     (->> (ptk/input-stream store)
          (rx/filter (ptk/type? :layout/update))
          (rx/subs! #(swap! updates conj (deref %))))
+    (ptk/emit! store (tohs/watch-undo-stack))
     (ptk/emit! store (dwl/reset-override (cthi/id :copy-child) :fill-group))
     (t/is (= (:fills (shape :main-child)) (:fills (shape :copy-child))))
     (t/is (= 0.5 (:opacity (shape :copy-child))))
