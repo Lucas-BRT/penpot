@@ -289,6 +289,49 @@
                                   {:file-id file-id
                                    :name migration-name}))))))))
 
+;; Wait until some connection is blocked on a lock; false after 10 s.
+(defn- wait-for-blocked-connection
+  []
+  (loop [n 0]
+    (cond
+      (pos? (:total (th/db-exec-one! ["select count(*) as total from pg_locks where not granted"])))
+      true
+
+      (< n 200)
+      (do (th/sleep 50) (recur (inc n)))
+
+      :else
+      false)))
+
+(t/deftest locked-read-never-pairs-stale-data-with-fresh-migrations
+  ;; The read waits for the row lock while another reader migrates and
+  ;; persists. PostgreSQL re-reads only the locked `file` row after the wait,
+  ;; so the joined `file_data` columns must not come from the statement that
+  ;; waited: they would be the data before the migration, next to a list of
+  ;; migrations that says it is done. A save would then persist that pair.
+  (doseq [[label opts] {"migrating read" {:realize? true}
+                        "read of a save" {:realize? true :migrate? false :lock-for-update? true}}]
+    (t/testing label
+      (let [{:keys [id page-id]} (prepare-file-with-legacy-flows false)
+            flows-path [:data :pages-index page-id :flows]
+            blocked?   (atom false)
+            reader     (db/tx-run! th/*system*
+                                   (fn [{:keys [::db/conn] :as cfg}]
+                                     (db/exec-one! conn ["select id from file where id = ? for update" id])
+                                     (let [reader (future
+                                                    (db/tx-run! th/*system*
+                                                                (fn [cfg] (bfc/get-file cfg id opts))))]
+                                       (reset! blocked? (wait-for-blocked-connection))
+                                       (bfc/get-file cfg id)
+                                       reader)))
+            file       (deref reader 20000 nil)]
+        (t/is (true? @blocked?))
+        (t/is (some? file))
+        (t/is (contains? (:migrations file) flow-migration))
+        (t/is (map? (get-in file flows-path)))
+        (t/is (= 9 (count (get-in file flows-path))))))
+    (th/database-reset (constantly nil))))
+
 (t/deftest migration-read-loads-the-file-data-once
   ;; The probe decides with a row read without data, so the migration path
   ;; keeps a single decoded copy of the file in the heap (a large file can be

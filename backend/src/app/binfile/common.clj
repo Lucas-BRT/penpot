@@ -459,8 +459,18 @@
                (str sql " SKIP LOCKED")
                sql)
 
-        file (db/get-with-sql conn [sql id] {::db/throw-if-not-exists false
-                                             ::db/remove-deleted (not include-deleted?)})
+        ;; Wait for the lock in its own statement. A statement that waits only
+        ;; refreshes the locked row when it wakes up: the `file_data` columns
+        ;; joined to it would still be the ones from before the wait, while the
+        ;; applied migrations, read later, would be the new ones.
+        locked? (or (not (and load-data? lock-for-update?))
+                    (some? (db/exec-one! conn [(cond-> "SELECT f.id FROM file AS f WHERE f.id = ? FOR UPDATE of f"
+                                                 skip-locked? (str " SKIP LOCKED"))
+                                               id])))
+
+        file (when locked?
+               (db/get-with-sql conn [sql id] {::db/throw-if-not-exists false
+                                               ::db/remove-deleted (not include-deleted?)}))
         file (some-> file
                      (d/update-when :features db/decode-pgarray #{})
                      (d/update-when :metadata fdata/decode-metadata))
