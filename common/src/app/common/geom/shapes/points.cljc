@@ -62,12 +62,17 @@
     (max 0.01 (gpt/length (gpt/to-vec p0 p3)))))
 
 (defn pad-points
+  "Moves the sides of the box inwards by the paddings (outwards when they are
+  negative). Paddings larger than the box leave an empty one at the start
+  padding: moving the end side past the start one would flip its axes."
   [[p0 p1 p2 p3 :as points] pad-top pad-right pad-bottom pad-left]
   (when (some? points)
-    (let [top-v    (start-vv points pad-top)
-          right-v  (end-hv points pad-right)
-          bottom-v (end-vv points pad-bottom)
-          left-v   (start-hv points pad-left)]
+    (let [pad-right  (min pad-right (- (width-points points) pad-left 0.01))
+          pad-bottom (min pad-bottom (- (height-points points) pad-top 0.01))
+          top-v      (start-vv points pad-top)
+          right-v    (end-hv points pad-right)
+          bottom-v   (end-vv points pad-bottom)
+          left-v     (start-hv points pad-left)]
 
       [(-> p0 (gpt/add left-v)  (gpt/add top-v))
        (-> p1 (gpt/add right-v) (gpt/add top-v))

@@ -583,3 +583,26 @@
         tree     (gm/set-objects-modifiers {(:id frame) {:modifiers (ctm/reflow-modifiers)}} objects)
         resized  (gsh/transform-shape (get objects (:id frame)) (get-in tree [(:id frame) :modifiers]))]
     (t/is (mth/close? 40.0 (:width (:selrect resized)) 0.01))))
+
+(t/deftest grid-with-padding-taller-than-the-board-centers-a-child-in-its-row
+  (let [child-id (uuid/next)
+        cell-id  (uuid/next)
+        frame    (-> (make-grid-frame :layout-grid-columns [{:type :fixed :value 40.0}]
+                                      :layout-grid-rows [{:type :fixed :value 30.0}]
+                                      :layout-align-items :center
+                                      :layout-padding-type :multiple
+                                      :layout-padding {:p1 20 :p2 0 :p3 20 :p4 0}
+                                      :width 40 :height 32)
+                     (assoc :shapes [child-id]
+                            :layout-grid-cells {cell-id {:id cell-id :row 1 :column 1 :row-span 1 :column-span 1
+                                                         :position :manual :align-self :auto :justify-self :auto
+                                                         :shapes [child-id]}}))
+        child    (cts/setup-shape {:id child-id :type :rect :x 0 :y 0 :width 40 :height 10
+                                   :parent-id (:id frame) :frame-id (:id frame)})
+        objects  {uuid/zero (cts/setup-shape {:id uuid/zero :type :frame :x 0 :y 0 :width 1000 :height 1000
+                                              :shapes [(:id frame)]})
+                  (:id frame) (assoc frame :parent-id uuid/zero :frame-id uuid/zero)
+                  child-id child}
+        tree     (gm/set-objects-modifiers {(:id frame) {:modifiers (ctm/reflow-modifiers)}} objects)
+        moved    (gsh/transform-shape child (get-in tree [child-id :modifiers]))]
+    (t/is (mth/close? 30.0 (:y (:selrect moved)) 0.01))))

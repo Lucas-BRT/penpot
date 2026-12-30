@@ -158,3 +158,47 @@
     (t/is (= 27.0 (nth (rect-of objects :inner) 2)))
     (t/is (= 28.0 (first (rect-of objects :board))))
     (t/is (= 8.0 (first (rect-of objects :icon))))))
+
+(t/deftest hug-height-with-padding-taller-than-the-board
+  (let [file    (-> (thf/sample-file :file1)
+                    (add-flex :button :width 66 :height 32
+                              :layout-align-items :center
+                              :layout-item-v-sizing :auto
+                              :layout-padding-type :multiple
+                              :layout-padding {:p1 20 :p2 12 :p3 20 :p4 12})
+                    (add-rect :icon :button 20 20)
+                    (add-rect :label :button 30 17))
+        objects (reflow file :button)]
+    (t/is (= [0.0 0.0 66.0 60.0] (rect-of objects :button)))
+    (t/is (= [12.0 21.5 30.0 17.0] (rect-of objects :label)))
+    (t/is (= [42.0 20.0 20.0 20.0] (rect-of objects :icon)))))
+
+(t/deftest hug-width-with-padding-wider-than-the-board
+  (let [file    (-> (thf/sample-file :file1)
+                    (add-flex :column :width 32 :height 66
+                              :layout-flex-dir :column
+                              :layout-align-items :center
+                              :layout-item-h-sizing :auto
+                              :layout-padding-type :multiple
+                              :layout-padding {:p1 12 :p2 20 :p3 12 :p4 20})
+                    (add-rect :icon :column 20 20)
+                    (add-rect :label :column 17 30))
+        objects (reflow file :column)]
+    (t/is (= [0.0 0.0 60.0 66.0] (rect-of objects :column)))
+    (t/is (= [21.5 12.0 17.0 30.0] (rect-of objects :label)))
+    (t/is (= [20.0 42.0 20.0 20.0] (rect-of objects :icon)))))
+
+(t/deftest hug-height-with-rows-under-padding-taller-than-the-board
+  (let [file    (-> (thf/sample-file :file1)
+                    (add-flex :column :width 40 :height 32
+                              :layout-flex-dir :column
+                              :layout-item-v-sizing :auto
+                              :layout-padding-type :multiple
+                              :layout-padding {:p1 30 :p2 0 :p3 10 :p4 0}
+                              :layout-gap {:row-gap 4 :column-gap 0})
+                    (add-rect :a :column 20 20)
+                    (add-rect :b :column 20 10))
+        objects (reflow file :column)]
+    (t/is (= [0.0 0.0 40.0 74.0] (rect-of objects :column)))
+    (t/is (= [0.0 30.0 20.0 10.0] (rect-of objects :b)))
+    (t/is (= [0.0 44.0 20.0 20.0] (rect-of objects :a)))))
