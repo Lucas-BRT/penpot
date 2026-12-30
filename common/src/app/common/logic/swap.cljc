@@ -26,6 +26,7 @@
    [app.common.types.path.segment :as segment]
    [app.common.types.shape :as cts]
    [app.common.types.text :as txt]
+   [app.common.types.token :as cto]
    [clojure.set :as set]))
 
 (defn- set-path-new-values
@@ -157,12 +158,20 @@
                          (mth/close? (:width selrect-a) (:width selrect-b))
                          (mth/close? (:height selrect-a) (:height selrect-b)))))))))
 
+(defn- carries-typography-token?
+  "Whether the copy text `shape` applies a typography token and `units` holds
+   every style unit it sets."
+  [shape units]
+  (and (some? (get-in shape [:applied-tokens :typography]))
+       (set/subset? (:typography ctn/token-attr->text-groups) units)))
+
 (defn- carried-text-overrides
   "The text overrides of `touched` a switch carries from the copy text
    `previous-shape` into `current-shape`, its copy of the new variant:
    those both variants, `origin-ref-shape` and the new one, agree on and
    where the copy differs from the new variant. A carried typography takes
-   every unit it sets along."
+   every unit it sets along, and a typography token does when the copy owns
+   all of them."
   [touched previous-shape current-shape origin-ref-shape]
   (let [;; the overrides both variants agree on
         agreed  (set/difference (txt/text-overrides touched)
@@ -170,10 +179,20 @@
                                                      :rule :before))
         carried (set/intersection agreed
                                   (txt/override-groups (:content previous-shape) (:content current-shape)
-                                                       :rule :before))]
+                                                       :rule :before))
+        token-units (:typography ctn/token-attr->text-groups)]
     (cond-> carried
       (contains? carried :text-content-typography)
-      (into (filter agreed) txt/typography-units))))
+      (into (filter agreed) txt/typography-units)
+
+      (and (some token-units carried) (carries-typography-token? previous-shape agreed))
+      (into token-units))))
+
+(defn- carried-token-attrs
+  "The attributes whose tokens a switch carries along with the text overrides
+   `carried`: the styles of their units."
+  [carried]
+  (into #{} (mapcat #(get-in txt/style-units [% :attrs])) carried))
 
 (defn- mirrored?
   "Whether `shape` has exactly one flip."
@@ -409,13 +428,18 @@
                                         (keep #(ctk/resolve-sync-group (:type previous-shape) %)))
                                   (first carried-operations))
         new-content (some #(when (= (:attr %) :content) (:val %)) roperations)
-        text-groups (when (and (cfh/text-shape? current-shape) (some? new-content))
-                      (let [carried (carried-text-overrides touched previous-shape current-shape
-                                                            origin-ref-shape)]
-                        (cond-> (txt/override-groups (:content current-shape) new-content)
-                          ;; the copy's own styles drop a typography it does not apply
-                          (txt/drops-typography? carried)
-                          (disj :text-content-typography))))
+        carried     (when (and (cfh/text-shape? current-shape) (some? new-content))
+                      (carried-text-overrides touched previous-shape current-shape origin-ref-shape))
+        own-typography-token? (and (some? carried) (carries-typography-token? previous-shape carried))
+        text-groups (when (some? carried)
+                      (cond-> (txt/override-groups (:content current-shape) new-content)
+                        ;; the copy's own styles drop a typography it does not apply
+                        (txt/drops-typography? carried)
+                        (disj :text-content-typography)
+
+                        ;; a carried typography token owns every unit it sets, equal ones too
+                        own-typography-token?
+                        (into (:typography ctn/token-attr->text-groups))))
         new-touched (set/union (or (:touched current-shape) #{})
                                updated-sync-groups
                                text-groups
@@ -428,7 +452,13 @@
     (cond-> changes
       (> (count roperations) 1)
       (-> (cll/add-update-attr-changes current-shape container roperations uoperations)
-          (cll/generate-update-tokens container current-shape previous-shape touched false updated-attrs
+          (cll/generate-update-tokens container current-shape
+                                      ;; a typography token carried in part no longer holds
+                                      (cond-> previous-shape
+                                        (not own-typography-token?)
+                                        (cto/unapply-tokens-from-shape #{:typography}))
+                                      touched false
+                                      (into updated-attrs (carried-token-attrs carried))
                                       (cll/oriented-by current-shape roperations))))))
 
 (defn- generate-keep-orientation

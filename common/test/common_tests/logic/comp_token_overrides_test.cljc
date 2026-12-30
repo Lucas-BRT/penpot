@@ -10,6 +10,7 @@
    [app.common.data :as d]
    [app.common.files.changes-builder :as pcb]
    [app.common.logic.libraries :as cll]
+   [app.common.logic.shapes :as cls]
    [app.common.test-helpers.components :as thc]
    [app.common.test-helpers.compositions :as tho]
    [app.common.test-helpers.files :as thf]
@@ -315,3 +316,116 @@
     (t/is (= value (:layout-padding copy')))
     (t/is (= {:p1 "space.lg" :p2 "space.lg" :p3 "space.lg" :p4 "space.lg"}
              (:applied-tokens copy')))))
+
+(defn- setup-text-variants
+  "Two variants with the text `:text1` and `:text2`, both with the token
+   `token-name`, and `:copy` of the first one with its text `:copy-text`."
+  [token-name token-attrs attrs]
+  (-> (thf/sample-file :file1)
+      (thv/add-variant-with-text :v :c1 :m1 :c2 :m2 :text1 :text2 "Save" "Save"
+                                 {:text1-params {:name "Label"} :text2-params {:name "Label"}})
+      (apply-token :text1 token-name token-attrs (set-text-attrs attrs))
+      (apply-token :text2 token-name token-attrs (set-text-attrs attrs))
+      (thc/instantiate-component :c1 :copy :children-labels [:copy-text])))
+
+(defn- type-text-attrs
+  "Sets styles by hand in the text `label`, which detaches their tokens."
+  [file label attrs]
+  (let [page (thf/current-page file)]
+    (thf/apply-changes file
+                       (cls/generate-update-shapes (pcb/empty-changes nil (:id page))
+                                                   #{(thi/id label)}
+                                                   (set-text-attrs attrs)
+                                                   (:objects page) {}))))
+
+(defn- switch-and-sync
+  "Switches `:copy` to the second variant and syncs it with the variant, as
+   the workspace does after a switch. The new text is `:switched-text`."
+  [file]
+  (let [file (tho/swap-component-in-shape file :copy :c2 {:keep-touched? true :new-shape-label :switched})]
+    (thi/set-id! :switched-text (first (:shapes (ths/get-shape file :switched))))
+    (-> file
+        (tho/change-shape :m2 #(assoc % :opacity 0.5))
+        (tho/propagate-component-changes :c2))))
+
+(def ^:private ink (ths/sample-fills-color :fill-color "#111111"))
+(def ^:private red (ths/sample-fills-color :fill-color "#ff0000"))
+
+(defn- text-color
+  [file label]
+  (:fill-color (first (text-attr file label :fills))))
+
+(t/deftest test-switch-keeps-the-raw-color-of-the-copy-without-the-token-of-the-main
+  (let [file' (-> (setup-text-variants "color.ink" #{:fill} {:fills ink})
+                  (type-text-attrs :copy-text {:fills red})
+                  (switch-and-sync))]
+    (t/is (= "#ff0000" (text-color file' :switched-text)))
+    (t/is (empty? (applied-tokens file' :switched-text)))))
+
+(t/deftest test-switch-keeps-the-color-token-of-the-copy
+  (let [file' (-> (setup-text-variants "color.ink" #{:fill} {:fills ink})
+                  (apply-token :copy-text "color.red" #{:fill} (set-text-attrs {:fills red}))
+                  (switch-and-sync))]
+    (t/is (= "#ff0000" (text-color file' :switched-text)))
+    (t/is (= {:fill "color.red"} (applied-tokens file' :switched-text)))))
+
+(t/deftest test-switch-leaves-the-color-token-of-a-copy-with-its-own-size
+  (let [file' (-> (setup-text-variants "color.ink" #{:fill} {:fills ink})
+                  (type-text-attrs :copy-text {:font-size "28"})
+                  (switch-and-sync))]
+    (t/is (= "28" (text-attr file' :switched-text :font-size)))
+    (t/is (= "#111111" (text-color file' :switched-text)))
+    (t/is (= {:fill "color.ink"} (applied-tokens file' :switched-text)))))
+
+(t/deftest test-switch-keeps-the-raw-size-of-the-copy-without-the-typography-token-of-the-main
+  (let [file' (-> (setup-text-variants "text.md" #{:typography} {:font-size "14" :line-height "1.2"})
+                  (type-text-attrs :copy-text {:font-size "28"})
+                  (switch-and-sync))]
+    (t/is (= "28" (text-attr file' :switched-text :font-size)))
+    (t/is (= "1.2" (text-attr file' :switched-text :line-height)))
+    (t/is (empty? (applied-tokens file' :switched-text)))))
+
+(t/deftest test-switch-keeps-the-typography-token-of-the-copy
+  (let [file'  (-> (setup-text-variants "size.md" #{:font-size} {:font-size "14"})
+                   (tho/change-shape :copy-text #(cto/unapply-tokens-from-shape % #{:font-size}))
+                   (apply-token :copy-text "text.lg" #{:typography}
+                                (set-text-attrs {:font-size "28" :line-height "1.2"}))
+                   (switch-and-sync))
+        file'' (-> file'
+                   (tho/change-shape :text2 (set-text-attrs {:letter-spacing "3"}))
+                   (tho/propagate-component-changes :c2))]
+    (t/is (= "28" (text-attr file' :switched-text :font-size)))
+    (t/is (= {:typography "text.lg"} (applied-tokens file' :switched-text)))
+    ;; the token sets every style of a typography, equal ones too
+    (t/is (= {:typography "text.lg"} (applied-tokens file'' :switched-text)))
+    (t/is (not= "3" (text-attr file'' :switched-text :letter-spacing)))))
+
+(t/deftest test-switch-keeps-the-text-decoration-token-of-the-copy
+  (let [file' (-> (setup-text-variants "color.ink" #{:fill} {:fills ink})
+                  (apply-token :copy-text "text.underline" #{:text-decoration}
+                               (set-text-attrs {:text-decoration "underline"}))
+                  (switch-and-sync))]
+    (t/is (= "underline" (text-attr file' :switched-text :text-decoration)))
+    (t/is (= {:text-decoration "text.underline" :fill "color.ink"}
+             (applied-tokens file' :switched-text)))))
+
+(t/deftest test-switch-drops-a-typography-token-the-copy-keeps-in-part
+  (let [file' (-> (setup-text-variants "color.ink" #{:fill} {:fills ink})
+                  (tho/change-shape :text2 (set-text-attrs {:font-size "20"}))
+                  (apply-token :copy-text "text.lg" #{:typography}
+                               (set-text-attrs {:font-size "28" :line-height "2"}))
+                  (switch-and-sync))]
+    ;; the variants differ in the size, so it is the new one's
+    (t/is (= "20" (text-attr file' :switched-text :font-size)))
+    (t/is (= "2" (text-attr file' :switched-text :line-height)))
+    (t/is (= {:fill "color.ink"} (applied-tokens file' :switched-text)))))
+
+(t/deftest test-raw-size-on-copy-takes-no-typography-token-from-the-main
+  (let [file' (-> (setup-text)
+                  (tho/change-shape :copy-text (set-text-attrs {:font-size "28"}))
+                  (apply-token :main-text "text.md" #{:typography}
+                               (set-text-attrs {:font-size "14" :line-height "2"}))
+                  (tho/propagate-component-changes :component))]
+    (t/is (= "28" (text-attr file' :copy-text :font-size)))
+    (t/is (= "2" (text-attr file' :copy-text :line-height)))
+    (t/is (empty? (applied-tokens file' :copy-text)))))

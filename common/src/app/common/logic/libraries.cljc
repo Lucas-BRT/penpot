@@ -1294,6 +1294,16 @@
   (or (when (= :text type) (txt/style-unit-of attr))
       (ctk/resolve-sync-group type attr)))
 
+(defn- synced-token-attrs
+  "The token attributes that set an attribute accepted by `synced?` and none
+   accepted by `own?`: a typography token sets several styles, so it does not
+   sync into a text that owns one of them."
+  [synced? own?]
+  (let [token-attrs (fn [pred]
+                      (into #{} (mapcat (fn [[attr attrs]] (when (pred attr) attrs)))
+                            token-attrs-by-sync-attr))]
+    (set/difference (token-attrs synced?) (token-attrs own?))))
+
 (defn- with-main-values
   "`shape-inst`, a copy shape, with the values of `shape-main`, its main
    shape, in the groups it does not override, other than its placement:
@@ -1308,10 +1318,8 @@
                           (not (contains? touched group))
                           (not (contains? placement-groups group))))
         attrs   (filter #(inherited? (ctk/resolve-sync-group type %)) (keys ctk/sync-attrs))
-        tokens  (into #{}
-                      (mapcat (fn [[attr token-attrs]]
-                                (when (inherited? (token-sync-group type attr)) token-attrs)))
-                      token-attrs-by-sync-attr)]
+        tokens  (let [inherited? #(inherited? (token-sync-group type %))]
+                  (synced-token-attrs inherited? (complement inherited?)))]
     (cond-> (reduce #(assoc %1 %2 (get shape-main %2)) shape-inst attrs)
       (seq tokens)
       (assoc :applied-tokens (merge (apply dissoc (:applied-tokens shape-inst) tokens)
@@ -2088,16 +2096,14 @@
     (let [touched (cond-> touched
                     (cfh/text-shape? dest-shape) (-> set (into (txt/text-overrides touched))))
 
-          applied-tokens
-          (reduce-kv (fn [applied-tokens attr token-attrs]
-                       (let [sync-group (or (token-sync-group (:type dest-shape) attr)
-                                            (ctk/resolve-sync-group (:type origin-shape) attr))]
-                         (if (and (or (not omit-touched?) (not (touched sync-group)))
-                                  (or (empty? valid-attrs) (contains? valid-attrs attr)))
-                           (into applied-tokens token-attrs)
-                           applied-tokens)))
-                     #{}
-                     token-attrs-by-sync-attr)]
+          own?    (fn [attr]
+                    (and omit-touched?
+                         (contains? touched (or (token-sync-group (:type dest-shape) attr)
+                                                (ctk/resolve-sync-group (:type origin-shape) attr)))))
+          synced? #(and (not (own? %))
+                        (or (empty? valid-attrs) (contains? valid-attrs %)))
+
+          applied-tokens (synced-token-attrs synced? own?)]
       (cond-> changes
         (seq applied-tokens)
         (update-tokens container dest-shape origin-shape applied-tokens oriented)))))

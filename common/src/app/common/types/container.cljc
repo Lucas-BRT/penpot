@@ -709,7 +709,7 @@
 
 ;; --- SHAPE UPDATE
 
-(def ^:private token-attr->text-groups
+(def token-attr->text-groups
   "Token attribute set in the content of a text -> the text override groups
    of the styles it sets."
   {:font-family     #{:text-content-family}
