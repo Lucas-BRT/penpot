@@ -7977,6 +7977,10 @@ msgstr "Propiedades del componente"
 msgid "workspace.options.component.properties.add-boolean"
 msgstr "Crear propiedad para mostrar la capa"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:130
+msgid "workspace.options.component.properties.add-text"
+msgstr "Crear propiedad para editar el texto"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:95
 msgid "workspace.options.component.properties.boolean-name"
 msgstr "Mostrar %s"

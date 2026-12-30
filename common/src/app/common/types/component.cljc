@@ -30,8 +30,9 @@
 
 (def layer-property-types
   "What a layer property of a component lets its copies change of the layer it
-   is linked to: whether it shows (`:boolean`)."
-  #{:boolean})
+   is linked to: whether it shows (`:boolean`) or the letters of a text
+   (`:text`)."
+  #{:boolean :text})
 
 (def schema:layer-property
   "A property of a component linked to a layer of its main. The copies change

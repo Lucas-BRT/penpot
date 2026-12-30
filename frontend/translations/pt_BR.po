@@ -3840,6 +3840,10 @@ msgstr "Propriedades do componente"
 msgid "workspace.options.component.properties.add-boolean"
 msgstr "Criar propriedade para mostrar a camada"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:130
+msgid "workspace.options.component.properties.add-text"
+msgstr "Criar propriedade para editar o texto"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:95
 msgid "workspace.options.component.properties.boolean-name"
 msgstr "Mostrar %s"

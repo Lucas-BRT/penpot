@@ -25,6 +25,7 @@
   [type shape]
   (case type
     :boolean (some? shape)
+    :text    (cfh/text-shape? shape)
     false))
 
 (defn get-layer-main

@@ -22,6 +22,7 @@
    [app.common.types.file :as ctf]
    [app.common.types.fills :as types.fills]
    [app.common.types.shape.layout :as ctsl]
+   [app.common.types.text :as txt]
    [app.common.types.variant :as ctv]
    [app.common.uuid :as uuid]))
 
@@ -303,20 +304,27 @@
       [[] {}]
       shapes))))
 
+(defn- linked-properties
+  "The layer properties of `old-component` that `new-component` has too, with
+   the same name and type, as `[property new-shape-id]`."
+  [old-component new-component]
+  (let [by-name (into {} (map (juxt (juxt :type :name) :shape-id)) (:layer-properties new-component))]
+    (keep #(when-let [new-id (get by-name ((juxt :type :name) %))] [% new-id])
+          (:layer-properties old-component))))
+
 (defn- link-properties
   "`old-paths`, the path of each shape of the main of `old-component` by id,
    with the layers of its properties at the path, in `new-paths`, of the
-   layer the property with the same name and type has in `new-component`: a
-   switch relates them whatever their names."
+   layer the same property has in `new-component`: a switch relates them
+   whatever their names."
   [old-paths new-paths old-component new-component]
-  (let [by-name (into {} (map (juxt (juxt :type :name) :shape-id)) (:layer-properties new-component))
-        linked  (into {}
-                      (keep (fn [{:keys [type name shape-id]}]
-                              (let [path (get new-paths (get by-name [type name]))]
-                                (when (and (some? path) (contains? old-paths shape-id))
-                                  [shape-id path]))))
-                      (:layer-properties old-component))
-        taken   (set (vals linked))]
+  (let [linked (into {}
+                     (keep (fn [[{:keys [shape-id]} new-id]]
+                             (let [path (get new-paths new-id)]
+                               (when (and (some? path) (contains? old-paths shape-id))
+                                 [shape-id path]))))
+                     (linked-properties old-component new-component))
+        taken  (set (vals linked))]
     (into (d/removem #(contains? taken (val %)) old-paths) linked)))
 
 (defn- switch-paths
@@ -624,6 +632,20 @@
         new-component       (ctkl/get-component new-ldata (:component-id new-shape))
         [o-ref-shapes-p-map] (switch-paths libraries orig-base-ref-shape new-ldata new-component)
 
+        ;; The text layers of the properties both variants have: what a copy
+        ;; writes in one is the value of the property, so it is kept whatever
+        ;; each variant says
+        text-properties     (into #{}
+                                  (comp (map first) (filter #(= :text (:type %))) (map :shape-id))
+                                  (linked-properties
+                                   (ctf/get-component libraries (:component-file orig-base-ref-shape)
+                                                      (:component-id orig-base-ref-shape) :include-deleted? true)
+                                   new-component))
+        same-letters        (fn [ref-shape new]
+                              (cond-> ref-shape
+                                (contains? text-properties (:id ref-shape))
+                                (update :content txt/change-letters (txt/content->text (:content new)))))
+
         ;; Each touched child of the original-shape, with the shape it refers
         ;; to in the main and the child of the new-shape that has the same
         ;; shape-path; the switched shape itself relates to the new root. A
@@ -685,7 +707,7 @@
 
                     :else
                     (clsw/update-attrs-on-switch changes new old new-shape original-shape
-                                                 (nested-turn (orient-ref old-ref) old old-ref)
+                                                 (same-letters (nested-turn (orient-ref old-ref) old old-ref) new)
                                                  container)))
                 changes
                 pairs)

@@ -12,6 +12,7 @@
    [app.common.logic.component-properties :as clcp]
    [app.common.types.components-list :as ctkl]
    [app.common.types.container :as ctn]
+   [app.common.types.text :as txt]
    [app.common.types.variant :as ctv]
    [app.main.data.workspace.component-properties :as dwcp]
    [app.main.data.workspace.shapes :as dwsh]
@@ -25,6 +26,8 @@
    [app.main.ui.ds.product.input-with-meta :refer [input-with-meta*]]
    [app.util.dom :as dom]
    [app.util.i18n :refer [tr]]
+   [app.util.keyboard :as kbd]
+   [cuerdas.core :as str]
    [rumext.v2 :as mf]))
 
 (mf/defc property-row*
@@ -91,7 +94,12 @@
         on-add-boolean
         (mf/use-fn
          (mf/deps shape-id shape-name)
-         #(st/emit! (dwcp/add-property shape-id :boolean (tr "workspace.options.component.properties.boolean-name" shape-name))))]
+         #(st/emit! (dwcp/add-property shape-id :boolean (tr "workspace.options.component.properties.boolean-name" shape-name))))
+
+        on-add-text
+        (mf/use-fn
+         (mf/deps shape-id shape-name)
+         #(st/emit! (dwcp/add-property shape-id :text shape-name)))]
 
     (when (some? component)
       [:div {:class (stl/css :layer-properties)}
@@ -113,7 +121,73 @@
                          :type "button"
                          :class (stl/css :add-property)
                          :on-click on-add-boolean}
-             (tr "workspace.options.component.properties.add-boolean")])])])))
+             (tr "workspace.options.component.properties.add-boolean")])
+          (when (and (clcp/can-link? :text shape) (not (contains? types :text)))
+            [:> button* {:variant "secondary"
+                         :type "button"
+                         :class (stl/css :add-property)
+                         :on-click on-add-text}
+             (tr "workspace.options.component.properties.add-text")])])])))
+
+(mf/defc text-field*
+  "The letters of a text layer: Enter or leaving the field writes them, and
+   Escape leaves them as they were."
+  {::mf/private true}
+  [{:keys [shape-id text label]}]
+  (let [;; what was typed and is not written yet
+        typed (mf/use-ref nil)
+
+        write
+        (mf/use-fn
+         (mf/deps shape-id text)
+         (fn []
+           (let [value (mf/ref-val typed)]
+             (mf/set-ref-val! typed nil)
+             (when-not (or (str/blank? value) (= value text))
+               (st/emit! (dwcp/change-text shape-id value))))))
+
+        on-change
+        (mf/use-fn
+         #(mf/set-ref-val! typed (dom/get-target-val %)))
+
+        on-blur
+        (mf/use-fn
+         (mf/deps write text)
+         (fn [event]
+           (let [node (dom/get-target event)]
+             ;; a layer with no letters could not be selected in the canvas
+             (when (str/blank? (dom/get-value node))
+               (dom/set-value! node text))
+             (write))))
+
+        on-key-down
+        (mf/use-fn
+         (mf/deps text)
+         (fn [event]
+           (let [node (dom/get-target event)]
+             (cond
+               (and (kbd/enter? event) (not (kbd/shift? event)))
+               (do (dom/prevent-default event)
+                   (dom/blur! node))
+
+               (kbd/esc? event)
+               (do (mf/set-ref-val! typed nil)
+                   (dom/set-value! node text)
+                   (dom/blur! node))))))]
+
+    ;; selecting another layer removes the field without a blur
+    (mf/with-effect [write]
+      (fn [] (write)))
+
+    ;; a new text, from the canvas or an undo, starts a new field
+    [:textarea {:key text
+                :class (stl/css :text-field)
+                :aria-label label
+                :rows (min 4 (count (str/split text #"\n")))
+                :default-value text
+                :on-change on-change
+                :on-blur on-blur
+                :on-key-down on-key-down}]))
 
 (mf/defc copy-property*
   "A property in a copy: the control that changes its layer."
@@ -133,7 +207,10 @@
       (case (:type property)
         :boolean [:> switch* {:aria-label name
                               :default-checked (not (:hidden shape))
-                              :on-change on-toggle}])]]))
+                              :on-change on-toggle}]
+        :text [:> text-field* {:shape-id shape-id
+                               :text (txt/content->text (:content shape))
+                               :label name}])]]))
 
 (mf/defc component-copy-properties*
   "The layer properties of the selected copy."
@@ -148,6 +225,6 @@
       [:ul {:class (stl/css :properties)
             :aria-label (tr "workspace.options.component.properties")}
        (for [{:keys [property shape]} properties]
-         [:> copy-property* {:key (str (:id property))
+         [:> copy-property* {:key (str (:id property) "-" (:id shape))
                              :property property
                              :shape shape}])])))

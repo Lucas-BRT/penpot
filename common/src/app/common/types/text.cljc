@@ -1397,3 +1397,12 @@
       [{:type "paragraph-set"
         :children paragraphs}]}
      root-styles)))
+
+(defn change-letters
+  "Changes the letters of a text `content` to `text`, keeping its styles:
+   those of a letter both share stay, and a new letter takes those of the
+   letter it replaces or follows."
+  [content text]
+  (if (= text (content->text content))
+    content
+    (merge-overrides content (change-text content text) (disj text-groups :text-content-text))))

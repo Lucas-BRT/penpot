@@ -10,8 +10,13 @@
    [app.common.data.macros :as dm]
    [app.common.files.changes-builder :as pcb]
    [app.common.logic.component-properties :as clcp]
+   [app.common.types.text :as txt]
+   [app.common.uuid :as uuid]
    [app.main.data.changes :as dch]
    [app.main.data.helpers :as dsh]
+   [app.main.data.workspace.shapes :as dwsh]
+   [app.main.data.workspace.wasm-text :as dwwt]
+   [app.main.features :as features]
    [beicon.v2.core :as rx]
    [potok.v2.core :as ptk]))
 
@@ -55,3 +60,24 @@
     ptk/WatchEvent
     (watch [it state _]
       (commit it state #(clcp/generate-remove-property % component-id property-id)))))
+
+(defn change-text
+  "Change the letters of the text `shape-id` of a copy, from its property. The
+   text keeps its styles, and its name follows its letters as it did."
+  [shape-id text]
+  (dm/assert! (uuid? shape-id))
+  (dm/assert! (string? text))
+  (ptk/reify ::change-text
+    ptk/WatchEvent
+    (watch [_ state _]
+      (let [undo-group (uuid/next)
+            update-fn  (fn [{:keys [name content] :as shape}]
+                         (let [content' (txt/change-letters content text)]
+                           (cond-> (assoc shape :content content')
+                             (txt/automatic-name? name content)
+                             (assoc :name (or (txt/automatic-name content') name)))))]
+        (rx/of (dwsh/update-shapes [shape-id] update-fn
+                                   ;; the name follows the content: a derived write
+                                   {:attrs #{:content :name} :undo-group undo-group :ignore-touched #{:name}})
+               (when (features/active-feature? state "render-wasm/v1")
+                 (dwwt/resize-wasm-text-debounce shape-id {:undo-group undo-group})))))))

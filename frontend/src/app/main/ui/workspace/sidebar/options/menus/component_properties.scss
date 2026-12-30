@@ -4,6 +4,7 @@
 //
 // Copyright (c) KALEIDOS SUBSIDIARY SL
 
+@use "ds/_borders.scss" as *;
 @use "ds/_sizes.scss" as *;
 @use "ds/typography.scss" as t;
 @use "../../../sidebar/common/sidebar.scss" as sidebar;
@@ -65,4 +66,22 @@
   align-items: center;
   min-block-size: $sz-32;
   padding-inline-start: var(--sp-s);
+}
+
+.text-field {
+  @include t.use-typography("body-small");
+
+  inline-size: 100%;
+  min-block-size: $sz-32;
+  padding: var(--sp-s);
+  resize: vertical;
+  color: var(--color-foreground-primary);
+  background-color: var(--color-background-tertiary);
+  border: none;
+  border-radius: $br-8;
+  outline: $b-1 solid transparent;
+
+  &:focus-visible {
+    outline-color: var(--color-accent-primary);
+  }
 }

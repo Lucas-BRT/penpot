@@ -14,6 +14,7 @@
    [app.common.test-helpers.shapes :as cths]
    [app.common.types.components-list :as ctkl]
    [app.common.types.container :as ctn]
+   [app.common.types.text :as txt]
    [app.main.data.workspace.component-properties :as dwcp]
    [app.main.data.workspace.shapes :as dwsh]
    [app.main.data.workspace.undo :as dwu]
@@ -75,3 +76,21 @@
       (ptk/emit! store dwu/undo)
       (t/is (not (:hidden (shape :copy-child))))
       (t/is (empty? (:touched (shape :copy-child)))))))
+
+(t/deftest the-text-of-a-property-changes-its-letters-and-its-automatic-name
+  (let [file  (-> (cthf/sample-file :file1)
+                  (ctho/add-frame :main)
+                  (cths/add-sample-shape :label {:type :text :name "Ok" :parent-label :main
+                                                 :content (txt/change-text nil "Ok")})
+                  (cthc/make-component :component :main)
+                  (cthc/instantiate-component :component :copy :children-labels [:copy-label]))
+        store (ths/setup-store file)
+        label #(cths/get-shape (ths/get-file-from-state @store) :copy-label)]
+    (ptk/emit! store (dwcp/change-text (cthi/id :copy-label) "Save it"))
+    (t/is (= "Save it" (txt/content->text (:content (label)))))
+    (t/is (= "Save it" (:name (label))))
+    (t/is (= #{:content-group :text-content-text} (:touched (label))))
+    (t/is (= 1 (undo-items store)))
+    (ptk/emit! store dwu/undo)
+    (t/is (= ["Ok" "Ok"] ((juxt (comp txt/content->text :content) :name) (label))))
+    (t/is (empty? (:touched (label))))))

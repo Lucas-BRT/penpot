@@ -260,3 +260,49 @@
                  (switch :nested :button-b))]
     (t/is (= {"Show icon" "Moon"} (copy-props file :nested-copy)))
     (t/is (true? (:hidden (copy-layer file :nested-copy "Show icon"))))))
+
+;; ---- Text properties
+
+(defn- type-text [text] #(update % :content txt/change-letters text))
+(defn- text-of [shape] (txt/content->text (:content shape)))
+
+(t/deftest only-a-text-gets-a-text-property
+  (let [file (setup)]
+    (t/is (empty? (:redo-changes (clcp/generate-add-property (changes-of file) (shape-of file :glyph)
+                                                             :text "Label"))))
+    (t/is (= {"Label" "Label"} (copy-props (add-property file :label :text "Label") :copy)))))
+
+(t/deftest a-text-property-changes-the-letters-and-inherits-the-style
+  (let [bold  #(txt/update-text-content % txt/is-text-node? merge {:font-weight "700"})
+        file  (-> (setup)
+                  (add-property :label :text "Label")
+                  (change-from-property :copy "Label" (type-text "Save")))
+        label (copy-layer file :copy "Label")
+        file' (-> file
+                  (tho/change-shape :label bold)
+                  (tho/propagate-component-changes :button))
+        text  (copy-layer file' :copy "Label")]
+    (t/is (= #{:content-group :text-content-text} (:touched label)))
+    (t/is (= "Save" (text-of text)))
+    (t/is (= "700" (-> (txt/node-seq txt/is-text-node? (:content text)) first :font-weight)))))
+
+(t/deftest new-letters-keep-the-styles-of-a-mixed-text
+  (let [content (-> (txt/change-text nil "Hello world")
+                    (assoc-in [:children 0 :children 0 :children]
+                              [{:text "Hello " :font-weight "400"} {:text "world" :font-weight "700"}]))
+        runs    #(map (juxt :text :font-weight) (txt/node-seq txt/is-text-node? %))]
+    (t/is (= [["Hello " "400"] ["worlds" "700"]] (runs (txt/change-letters content "Hello worlds"))))
+    (t/is (= #{:text-content-text} (txt/changed-groups content (txt/change-letters content "Hello worlds"))))
+    (t/is (= content (txt/change-letters content "Hello world")))))
+
+(t/deftest a-switch-keeps-the-text-of-a-property
+  (let [file (-> (setup-variants)
+                 (tho/change-shape :label-b (type-text "Cancel"))
+                 (add-property :label-a :text "Label")
+                 (add-property :label-b :text "Label")
+                 (change-from-property :copy "Label" (type-text "Save"))
+                 (switch :copy :button-b))
+        text (copy-layer file :copy "Label")]
+    (t/is (= "Save" (text-of text)))
+    (t/is (= #{:content-group :text-content-text} (:touched text)))
+    (t/is (= "Save" (text-of (copy-layer (switch file :copy :button-a) :copy "Label"))))))
