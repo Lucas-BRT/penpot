@@ -200,6 +200,34 @@
                                            libraries
                                            current-file-id))))))))
 
+;; The ids of the component instances of each `objects` map, by component id.
+;; A sync cascade reads the same pages once per component it syncs, and most
+;; of them don't change between its passes.
+#?(:cljs (def ^:private instances-by-component (js/WeakMap.)))
+
+(defn- component-instances
+  "The ids of the shapes of `objects` that are instances of `component-id`."
+  [objects component-id]
+  #?(:cljs
+     (when (some? objects)
+       (let [index (or (.get instances-by-component objects)
+                       (let [index (reduce-kv (fn [index id shape]
+                                                (if-let [component-id (:component-id shape)]
+                                                  (update index component-id (fnil conj []) id)
+                                                  index))
+                                              {}
+                                              objects)]
+                         (.set instances-by-component objects index)
+                         index))]
+         (get index component-id)))
+
+     :clj
+     (persistent!
+      (reduce-kv (fn [ids id shape]
+                   (cond-> ids (= component-id (:component-id shape)) (conj! id)))
+                 (transient [])
+                 objects))))
+
 (defn- generate-sync-container
   "Generate changes to synchronize all shapes in a particular container (a page
   or a component) that use assets of the given type in the given library."
@@ -212,16 +240,19 @@
   (let [objects       (:objects container)
         asset-user?   (asset-user? asset-type asset-id library-id)
         ;; Deepest first, so a copy places its swapped children after their own sync
-        linked-shapes (->> (persistent!
-                            (reduce-kv (fn [shapes _ shape]
-                                         (cond-> shapes (asset-user? shape) (conj! shape)))
-                                       (transient [])
-                                       objects))
+        linked-shapes (->> (if (and (= :components asset-type) (some? asset-id))
+                             (into [] (comp (map (d/getf objects)) (filter asset-user?))
+                                   (component-instances objects asset-id))
+                             (persistent!
+                              (reduce-kv (fn [shapes _ shape]
+                                           (cond-> shapes (asset-user? shape) (conj! shape)))
+                                         (transient [])
+                                         objects)))
                            (sort-by #(- (count (cfh/get-parent-ids objects (:id %))))))]
     (loop [shapes (seq linked-shapes)
-           changes (-> changes
-                       (pcb/with-container container)
-                       (pcb/with-objects objects))]
+           changes (cond-> (pcb/with-container changes container)
+                     (seq linked-shapes)
+                     (pcb/with-objects objects))]
       (if-let [shape (first shapes)]
         (recur (next shapes)
                (let [changes  (pcb/apply-changes-local changes)
@@ -1410,6 +1441,19 @@
   (or (when (= :text type) (txt/style-unit-of attr))
       (ctk/resolve-sync-group type attr)))
 
+(def ^:private token-sync-attrs
+  (set (keys token-attrs-by-sync-attr)))
+
+(def ^:private token-attrs-of
+  "The token attributes that set some of the sync attributes `attrs`, or any
+   when there is none. Called with a few sets, once per shape synced."
+  (memoize
+   (fn [attrs]
+     (into #{}
+           (mapcat (fn [[attr token-attrs]]
+                     (when (or (empty? attrs) (contains? attrs attr)) token-attrs)))
+           token-attrs-by-sync-attr))))
+
 (defn- synced-token-attrs
   "The token attributes that set an attribute accepted by `synced?` and none
    accepted by `own?`: a typography token sets several styles, so it does not
@@ -2366,7 +2410,9 @@
           synced? #(and (not (own? %))
                         (or (empty? valid-attrs) (contains? valid-attrs %)))
 
-          applied-tokens (synced-token-attrs synced? own?)]
+          applied-tokens (if (and omit-touched? (seq touched))
+                           (synced-token-attrs synced? own?)
+                           (token-attrs-of valid-attrs))]
       (cond-> changes
         (seq applied-tokens)
         (update-tokens container dest-shape origin-shape applied-tokens oriented held-attrs)))))
@@ -2661,7 +2707,7 @@
         content-only? (and omit-touched?
                            (ctk/swapped? dest-shape)
                            (= (:id dest-shape) (:id dest-root)))
-        token-attrs   (cond-> (set (keys token-attrs-by-sync-attr))
+        token-attrs   (cond-> token-sync-attrs
                         (not layout-item?) (set/difference layout-child-attrs)
                         content-only?      (set/difference placement-attrs))
 
