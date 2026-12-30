@@ -895,6 +895,23 @@
                (:height selrect)
                height)}))
 
+(defn- lay-out
+  "`objects` with `modif-tree`, and the layouts it changes, applied. The
+  texts whose size changes lose their position data."
+  [objects modif-tree]
+  (if (empty? modif-tree)
+    objects
+    (-> (pcb/empty-changes nil uuid/zero)
+        (pcb/with-objects objects)
+        (apply-modif-tree modif-tree nil {:reset-position-data? true})
+        (pcb/lookup-objects))))
+
+(defn reflow-layouts
+  "`objects` with the layouts `ids`, and the ones around them, laid out
+  again. The texts whose size changes lose their position data."
+  [objects ids]
+  (lay-out objects (size-modif-tree objects {} ids)))
+
 (defn resize-texts
   "`objects` with the texts that follow their content resized to `sizes`,
   map of text id to its measured `{:width :height}` (auto-height texts
@@ -915,12 +932,7 @@
                                            (not (mth/close? height (:height selrect) 0.01))))
                               [id {:modifiers (ctm/change-size shape width height)}]))))))
               sizes)]
-    (if (empty? modif-tree)
-      objects
-      (-> (pcb/empty-changes nil uuid/zero)
-          (pcb/with-objects objects)
-          (apply-modif-tree modif-tree nil {:reset-position-data? true})
-          (pcb/lookup-objects)))))
+    (lay-out objects modif-tree)))
 
 (defn dropped-position-data
   "Map of the ids of the texts of `objects` without position data in

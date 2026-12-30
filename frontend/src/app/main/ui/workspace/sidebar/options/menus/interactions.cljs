@@ -9,6 +9,8 @@
   (:require
    [app.common.data :as d]
    [app.common.files.helpers :as cfh]
+   [app.common.logic.variants :as clv]
+   [app.common.types.component :as ctk]
    [app.common.types.page :as ctp]
    [app.common.types.shape-tree :as ctt]
    [app.common.types.shape.interactions :as ctsi]
@@ -36,9 +38,8 @@
 (defn- event-type-names
   []
   {:click       (tr "workspace.options.interaction-on-click")
-   ;; TODO: need more UX research
-   ;; :mouse-over (tr "workspace.options.interaction-while-hovering")
-   ;; :mouse-press (tr "workspace.options.interaction-while-pressing")
+   :mouse-over  (tr "workspace.options.interaction-while-hovering")
+   :mouse-press (tr "workspace.options.interaction-while-pressing")
    :mouse-enter (tr "workspace.options.interaction-mouse-enter")
    :mouse-leave (tr "workspace.options.interaction-mouse-leave")
    :after-delay (tr "workspace.options.interaction-after-delay")})
@@ -46,6 +47,23 @@
 (defn- event-type-name
   [interaction]
   (get (event-type-names) (:event-type interaction) "--"))
+
+(defn- variant-label
+  "The name of a variant, from its main: the values of its properties."
+  [main]
+  (or (not-empty (:variant-name main)) (:name main)))
+
+(defn- get-variants-options
+  "The other variants of the set of the main `main`, in the order of the
+  layers."
+  [objects main]
+  (->> (get-in objects [(:parent-id main) :shapes])
+       (keep (d/getf objects))
+       (filter #(and (ctk/is-variant-main? %) (not= (:id %) (:id main))))
+       (reverse)
+       (map (fn [other]
+              {:value (str (:id other))
+               :label (variant-label other)}))))
 
 (defn- action-summary
   [interaction destination]
@@ -60,6 +78,10 @@
                         (get destination :name (tr "workspace.options.interaction-self")))
     :prev-screen    (tr "workspace.options.interaction-prev-screen")
     :open-url       (tr "workspace.options.interaction-open-url")
+    :change-to-variant (tr "workspace.options.interaction-change-to-variant-dest"
+                           (if (some? destination)
+                             (variant-label destination)
+                             (tr "workspace.options.interaction-none")))
     "--"))
 
 (defn- get-frames-options
@@ -330,40 +352,55 @@
 
 
         is-frame?            (cfh/frame-shape? shape)
+        event-type           (:event-type interaction)
+        change-to-variant?   (ctsi/change-to-variant? interaction)
+
+        variants-opts
+        (mf/with-memo [objects shape]
+          (some->> (clv/find-variant-main objects shape)
+                   (get-variants-options objects)))
+
+        variants?            (or change-to-variant? (some? (seq variants-opts)))
 
         event-type-options
-        (mf/with-memo [is-frame?]
+        (mf/with-memo [is-frame? change-to-variant? event-type]
           (-> [{:id "click"       :label (tr "workspace.options.interaction-on-click")}
-               ;; TODO: need more UX research
-               ;; :mouse-over (tr "workspace.options.interaction-while-hovering")
-               ;; :mouse-press (tr "workspace.options.interaction-while-pressing")
                {:id "mouse-enter" :label (tr "workspace.options.interaction-mouse-enter")}
                {:id "mouse-leave" :label (tr "workspace.options.interaction-mouse-leave")}]
+              ;; The other actions need more UX research for these two
+              (cond-> (or change-to-variant? (= event-type :mouse-over))
+                (conj {:id "mouse-over" :label (tr "workspace.options.interaction-while-hovering")}))
+              (cond-> (or change-to-variant? (= event-type :mouse-press))
+                (conj {:id "mouse-press" :label (tr "workspace.options.interaction-while-pressing")}))
               (cond-> is-frame?
                 (conj {:id "after-delay" :label (tr "workspace.options.interaction-after-delay")}))))
 
         action-type-options
-        (mf/with-memo []
-          [{:id "navigate"       :label (tr "workspace.options.interaction-navigate-to")}
-           {:id "open-overlay"   :label (tr "workspace.options.interaction-open-overlay")}
-           {:id "toggle-overlay" :label (tr "workspace.options.interaction-toggle-overlay")}
-           {:id "close-overlay"  :label (tr "workspace.options.interaction-close-overlay")}
-           {:id "prev-screen"    :label (tr "workspace.options.interaction-prev-screen")}
-           {:id "open-url"       :label (tr "workspace.options.interaction-open-url")}])
+        (mf/with-memo [variants?]
+          (cond->
+           [{:id "navigate"       :label (tr "workspace.options.interaction-navigate-to")}
+            {:id "open-overlay"   :label (tr "workspace.options.interaction-open-overlay")}
+            {:id "toggle-overlay" :label (tr "workspace.options.interaction-toggle-overlay")}
+            {:id "close-overlay"  :label (tr "workspace.options.interaction-close-overlay")}
+            {:id "prev-screen"    :label (tr "workspace.options.interaction-prev-screen")}
+            {:id "open-url"       :label (tr "workspace.options.interaction-open-url")}]
+            variants?
+            (conj {:id "change-to-variant" :label (tr "workspace.options.interaction-change-to-variant")})))
 
-        frames-opts         (get-frames-options frames shape)
+        destination-opts    (if change-to-variant?
+                              variants-opts
+                              (sort-by :label (get-frames-options frames shape)))
 
         default-opts        [(if (= (:action-type interaction) :close-overlay)
                                {:value "" :label (tr "workspace.options.interaction-self")}
                                {:value "" :label (tr "workspace.options.interaction-none")})]
         destination-options
-        (mf/with-memo [frames-opts default-opts]
-          (let [sorted-frames-opts (sort-by :label frames-opts)]
-            ;; "none" stands for the blank value: combobox* shows a blank
-            ;; id as an empty field
-            (mapv (fn [{:keys [value label]}]
-                    {:id (if (= value "") "none" value) :label label})
-                  (d/concat-vec default-opts sorted-frames-opts))))
+        (mf/with-memo [destination-opts default-opts]
+          ;; "none" stands for the blank value: combobox* shows a blank
+          ;; id as an empty field
+          (mapv (fn [{:keys [value label]}]
+                  {:id (if (= value "") "none" value) :label label})
+                (d/concat-vec default-opts destination-opts)))
 
         shape-id   (:id shape)
         shape-name (:name shape)

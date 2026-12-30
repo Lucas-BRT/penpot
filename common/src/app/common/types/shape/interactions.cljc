@@ -42,7 +42,8 @@
     :toggle-overlay
     :close-overlay
     :prev-screen
-    :open-url})
+    :open-url
+    :change-to-variant})
 
 (def overlay-positioning-types
   #{:manual
@@ -179,6 +180,14 @@
    [:event-type [::sm/one-of event-types]]
    [:url :string]])
 
+;; The destination is the main of the variant, among the ones of the
+;; same set as the one that holds the shape
+(def schema:change-to-variant-interaction
+  [:map {:title "ChangeToVariantInteraction"}
+   [:action-type [:= :change-to-variant]]
+   [:event-type [::sm/one-of event-types]]
+   [:destination {:optional true} [:maybe ::sm/uuid]]])
+
 (def schema:interaction
   [:schema {:title "Interaction"
             :gen/gen (sg/one-of (sg/generator schema:navigate-interaction)
@@ -186,7 +195,8 @@
                                 (sg/generator schema:close-overlay-interaction)
                                 (sg/generator schema:toggle-overlay-interaction)
                                 (sg/generator schema:prev-scren-interaction)
-                                (sg/generator schema:open-url-interaction))}
+                                (sg/generator schema:open-url-interaction)
+                                (sg/generator schema:change-to-variant-interaction))}
    [:and
     schema:generic-interaction-attrs
     [:multi {:dispatch :action-type :title "InteractionAttrs"}
@@ -195,7 +205,8 @@
      [:toggle-overlay schema:toggle-overlay-interaction]
      [:close-overlay schema:close-overlay-interaction]
      [:prev-screen schema:prev-scren-interaction]
-     [:open-url schema:open-url-interaction]]]])
+     [:open-url schema:open-url-interaction]
+     [:change-to-variant schema:change-to-variant-interaction]]]])
 
 (def check-interaction
   (sm/check-fn schema:interaction))
@@ -242,6 +253,11 @@
       (assoc interaction
              :event-type event-type))))
 
+(defn change-to-variant?
+  "Whether the interaction changes the copy it is in to other variant."
+  [interaction]
+  (= (:action-type interaction) :change-to-variant))
+
 (defn set-action-type
   [interaction action-type]
   (assert (check-interaction interaction))
@@ -278,7 +294,17 @@
             :open-url
             (assoc interaction
                    :action-type action-type
-                   :url (get interaction :url ""))))]
+                   :url (get interaction :url ""))
+
+            :change-to-variant
+            (assoc interaction
+                   :action-type action-type)))
+
+        ;; The destination is a variant only for this action
+        new-interaction
+        (cond-> new-interaction
+          (not= (change-to-variant? interaction) (change-to-variant? new-interaction))
+          (assoc :destination nil))]
 
     (cond-> new-interaction
       (not (allowed-animation? action-type
@@ -313,7 +339,7 @@
 
 (defn has-destination
   [interaction]
-  (#{:navigate :open-overlay :toggle-overlay :close-overlay}
+  (#{:navigate :open-overlay :toggle-overlay :close-overlay :change-to-variant}
    (:action-type interaction)))
 
 (defn destination?
@@ -784,6 +810,13 @@
                       (map (fn [interaction]
                              (d/update-when interaction :destination #(get ids-map % %)))))]
       (into [] xform interactions))))
+
+(defn remap-variants
+  "The interactions with the variants they change to, the ones in the map,
+  replaced by the new ids."
+  [interactions ids-map]
+  (mapv #(cond-> % (change-to-variant? %) (d/update-when :destination (fn [id] (get ids-map id id))))
+        interactions))
 
 (defn remove-interactions
   "Remove all interactions that the fn returns true."

@@ -21,6 +21,7 @@
    [app.common.types.container :as ctn]
    [app.common.types.file :as ctf]
    [app.common.types.fills :as types.fills]
+   [app.common.types.shape.interactions :as ctsi]
    [app.common.types.shape.layout :as ctsl]
    [app.common.types.text :as txt]
    [app.common.types.variant :as ctv]
@@ -357,7 +358,7 @@
                         old-component new-component))
      new-paths]))
 
-(defn- variant-main
+(defn find-variant-main
   "The main of a variant that holds the shape, or is it."
   [objects shape]
   (let [main (ctn/find-component-main objects shape false)]
@@ -372,7 +373,7 @@
   without an equivalent shape are left out. Empty when some shape is not in
   a variant. Gives an ordered set, with `ids` first."
   [objects ids]
-  (let [main-ids (map #(:id (variant-main objects (get objects %))) ids)]
+  (let [main-ids (map #(:id (find-variant-main objects (get objects %))) ids)]
     (if (some nil? main-ids)
       (d/ordered-set)
       (let [with-paths  (memoize
@@ -1073,6 +1074,84 @@
          (string? val)
          (or (= val (get-in component [:variant-properties pos :value]))
              (some? (find-switch-target libraries shape pos val))))))
+
+;; --- Interactions that change the variant of a copy
+
+(defn- file-variant-actions
+  [{:keys [data]}]
+  (let [variants (filter #(and (ctk/is-variant? %) (not (:deleted %))) (vals (:components data)))
+        by-main  (d/index-by :main-instance-id variants)
+        target   (fn [component {:keys [destination] :as interaction}]
+                   (when (ctsi/change-to-variant? interaction)
+                     (let [other (get by-main destination)]
+                       (when (= (:variant-id other) (:variant-id component))
+                         (assoc interaction :variant {:file-id (:id data)
+                                                      :variant-id (:variant-id other)
+                                                      :component-id (:id other)})))))]
+    (for [component variants
+          :let      [objects (:objects (ctf/get-component-page data component))]
+          shape     (when (contains? objects (:main-instance-id component))
+                      (cfh/get-children-with-self objects (:main-instance-id component)))
+          :let      [interactions (into [] (keep #(target component %)) (:interactions shape))]
+          :when     (seq interactions)]
+      [[(:id data) (:id shape)] interactions])))
+
+(defn find-variant-actions
+  "The interactions that change a copy to other variant set in the mains of
+  the files `libraries`, by the id of the file and of the shape. Each one
+  has the component it changes to in `:variant`; the ones whose variant is
+  gone are left out."
+  [libraries]
+  (into {} (mapcat file-variant-actions) (vals libraries)))
+
+(defn- interaction-sources
+  "The main shapes whose interactions the copy shape `shape` takes: the ones
+  it follows and, for a swapped head, also the ones that hold its place in
+  the mains around it, without the main of the component it replaced."
+  [container libraries shape]
+  (loop [sources [] shape shape container container content? true]
+    (let [swapped? (and content? (ctk/swapped? shape))
+          sources  (cond-> sources
+                     swapped?
+                     (conj (ctf/find-content-ref-shape nil container libraries shape :with-context? true)))
+          content? (and content? (not swapped?))
+          ref      (ctf/find-ref-shape nil container libraries shape :include-deleted? true :with-context? true)]
+      (if (or (nil? ref)
+              (and (not content?) (ctk/main-instance? ref)))
+        sources
+        (recur (conj sources ref) ref (:container (meta ref)) content?)))))
+
+(defn resolve-variant-interactions
+  "The interactions, by id, of the copy shapes `ids` of `page` that change a
+  copy to other variant (`actions`, see `find-variant-actions`): the ones the
+  shapes have, with those of the mains they come from in place of their own.
+  Each one of those has in `:variant-head-id` the copy it changes, the
+  nearest one of the same set that holds the shape."
+  [page libraries actions ids]
+  (let [objects   (:objects page)
+        container (ctn/make-container page :page)
+        find-head (fn [id {:keys [file-id variant-id]}]
+                    (d/seek (fn [{:keys [component-file component-id] :as shape}]
+                              (and (ctk/instance-head? shape)
+                                   (ctk/in-component-copy? shape)
+                                   (= file-id component-file)
+                                   (= variant-id (:variant-id (ctf/get-component libraries file-id component-id
+                                                                                 :include-deleted? true)))))
+                            (cfh/get-parents-with-self objects id)))]
+    (into {}
+          (keep (fn [id]
+                  (let [shape        (get objects id)
+                        interactions (when (ctk/in-component-copy? shape)
+                                       (into []
+                                             (comp
+                                              (mapcat #(get actions [(get-in (meta %) [:file :id]) (:id %)]))
+                                              (keep (fn [interaction]
+                                                      (when-let [head (find-head id (:variant interaction))]
+                                                        (assoc interaction :variant-head-id (:id head))))))
+                                             (interaction-sources container libraries shape)))]
+                    (when (seq interactions)
+                      [id (into (d/removev ctsi/change-to-variant? (:interactions shape)) interactions)]))))
+          (when (seq actions) ids))))
 
 (defn swap-nesting-loop?
   "Whether swapping, or switching, the copy head `shape` of `objects` for a

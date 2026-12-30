@@ -67,13 +67,19 @@
         (mf/with-memo [objects-fixed objects-not-fixed]
           (merge objects-fixed objects-not-fixed))
 
-        wrapper-fixed
-        (mf/with-memo [page frame size]
-          (shapes/frame-container-factory (assoc objects-fixed ::fixed true) all-objects))
+        shown-fixed
+        (mf/with-memo [objects-fixed all-objects]
+          {:objects objects-fixed :all-objects all-objects})
 
-        wrapper-not-fixed
-        (mf/with-memo [objects-not-fixed]
-          (shapes/frame-container-factory objects-not-fixed all-objects))
+        shown-not-fixed
+        (mf/with-memo [objects-not-fixed all-objects]
+          {:objects objects-not-fixed :all-objects all-objects})
+
+        frame-container
+        (mf/with-memo []
+          (shapes/frame-container-factory))
+
+        frame-key (dm/str (:id frame))
 
         ;; Retrieve frames again with correct modifier
         frame   (get all-objects (:id frame))
@@ -99,7 +105,8 @@
                :xmlnsXlink "http://www.w3.org/1999/xlink"
                :xmlns "http://www.w3.org/2000/svg"
                :fill "none"}
-         [:& wrapper-not-fixed {:shape frame :view-box vbox}]]
+         [:& (mf/provider shapes/objects-ctx) {:value shown-not-fixed}
+          [:& frame-container {:key frame-key :shape frame :view-box vbox}]]]
 
         [:*
          ;; We have two different svgs for fixed and not fixed elements so we can emulate the sticky css attribute in svg
@@ -114,7 +121,8 @@
                 :style {:width (:width size)
                         :height (:height size)
                         :z-index 1}}
-          [:& wrapper-fixed {:shape fixed-frame :view-box vbox}]]
+          [:& (mf/provider shapes/objects-ctx) {:value shown-fixed}
+           [:& frame-container {:key frame-key :shape fixed-frame :view-box vbox}]]]
 
          [:svg {:class (stl/css :not-fixed)
                 :view-box vbox
@@ -124,7 +132,8 @@
                 :xmlnsXlink "http://www.w3.org/1999/xlink"
                 :xmlns "http://www.w3.org/2000/svg"
                 :fill "none"}
-          [:& wrapper-not-fixed {:shape frame :view-box vbox}]]])]]))
+          [:& (mf/provider shapes/objects-ctx) {:value shown-not-fixed}
+           [:& frame-container {:key frame-key :shape frame :view-box vbox}]]]])]]))
 
 (mf/defc viewport*
   {::mf/wrap [mf/memo]}

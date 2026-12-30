@@ -4088,6 +4088,14 @@ msgstr "automático"
 msgid "workspace.options.interaction-background"
 msgstr "Adicionar um fundo na sobreposição"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:80
+msgid "workspace.options.interaction-change-to-variant"
+msgstr "Mudar para variante"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:81
+msgid "workspace.options.interaction-change-to-variant-dest"
+msgstr "Mudar para variante: %s"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:600
 msgid "workspace.options.interaction-close-outside"
 msgstr "Fechar quando clicar no fundo"

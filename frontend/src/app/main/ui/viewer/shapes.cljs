@@ -34,6 +34,11 @@
 (def base-frame-ctx (mf/create-context nil))
 (def frame-offset-ctx (mf/create-context nil))
 
+;; Map with the `:objects` that a frame draws, that may be a subset of its
+;; `:all-objects`. The components take them from here, so they stay mounted,
+;; with their timers, when the objects change
+(def objects-ctx (mf/create-context nil))
+
 (def ^:private ref:viewer-show-interactions
   (l/derived :show-interactions refs/viewer-local))
 
@@ -144,6 +149,14 @@
     :open-url
     (st/emit! (dom/open-new-window (:url interaction)))
 
+    ;; Only the interactions resolved for a copy have a variant (see
+    ;; `clv/resolve-variant-interactions`)
+    :change-to-variant
+    (when-let [variant (:variant interaction)]
+      (st/emit! (dv/change-variant (:variant-head-id interaction)
+                                   (:component-id variant)
+                                   (:event-type interaction))))
+
     nil))
 
 ;; Perform the opposite action of an interaction, if possible
@@ -222,6 +235,11 @@
                                    background-overlay
                                    (:animation interaction)
                                    fixed-base?))))
+
+    :change-to-variant
+    (when-let [head-id (:variant-head-id interaction)]
+      (st/emit! (dv/restore-variant head-id (:event-type interaction))))
+
     nil))
 
 (defn- on-pointer-down
@@ -258,7 +276,10 @@
   (let [interactions     (->> (:interactions shape)
                               (filter #(= (:event-type %) :mouse-leave)))
         interactions-inv (->> (:interactions shape)
-                              (filter #(= (:event-type %) :mouse-over)))]
+                              ;; A press ends also when the pointer leaves the copy
+                              (filter #(or (= (:event-type %) :mouse-over)
+                                           (and (= (:event-type %) :mouse-press)
+                                                (ctsi/change-to-variant? %)))))]
     (when (or (seq interactions) (seq interactions-inv))
       (dom/stop-propagation event)
       (doseq [interaction interactions]
@@ -301,7 +322,7 @@
 ;; wired to the same interaction handlers as the regular SVG tree.
 
 (mf/defc hotspot*
-  [{:keys [shape all-objects]}]
+  [{:keys [shape all-objects children]}]
   (let [base-frame   (mf/use-ctx base-frame-ctx)
         frame-offset (mf/use-ctx frame-offset-ctx)
         show-interactions (mf/deref ref:viewer-show-interactions)
@@ -318,7 +339,8 @@
         on-pl (mf/use-fn (mf/deps shape base-frame frame-offset all-objects overlays)
                          #(on-pointer-leave % shape base-frame frame-offset all-objects overlays))]
 
-    (mf/with-effect []
+    ;; A copy that changes to other variant keeps its id
+    (mf/with-effect [(:component-id shape)]
       (let [sems (on-load shape base-frame frame-offset all-objects overlays)]
         (partial run! tm/dispose! sems)))
 
@@ -338,7 +360,8 @@
              ;; This rect is the only hit target, so it must always capture
              ;; pointer events even when fully transparent.
              :pointer-events "all"
-             :transform (gsh/transform-str shape)}]]))
+             :transform (gsh/transform-str shape)}]
+     children]))
 
 (mf/defc frame-hotspots*
   "Renders interaction hotspots for a frame subtree (WASM viewer mode).
@@ -349,18 +372,23 @@
   true when it should be included (used to split fixed-scroll vs normal layers)."
   [{:keys [objects all-objects shape-filter frame]}]
   (let [all-objects (or all-objects objects)
-        frame-id    (:id frame)
-        ids         (cond->> (cons frame-id (cfh/get-children-ids objects frame-id))
-                      shape-filter (filter shape-filter))
-        hotspots    (->> ids
-                         (keep #(get objects %))
-                         (filter (fn [s] (and (not (:hidden s))
-                                              (seq (:interactions s))))))]
+        hotspots
+        (fn hotspots [id]
+          (let [shape (get objects id)]
+            (when (and (some? shape) (not (:hidden shape)))
+              (let [children (mapcat hotspots (:shapes shape))]
+                (if (and (seq (:interactions shape))
+                         (or (nil? shape-filter) (shape-filter id)))
+                  ;; Inside the one of its parent, as the shapes are, so going
+                  ;; to a child doesn't leave the parent
+                  [(mf/html
+                    [:> hotspot* {:key (str id)
+                                  :shape shape
+                                  :all-objects all-objects}
+                     children])]
+                  children)))))]
     [:g {}
-     (for [shape hotspots]
-       [:> hotspot* {:key (str (:id shape))
-                     :shape shape
-                     :all-objects all-objects}])]))
+     (hotspots (:id frame))]))
 
 
 ;; TODO: use-memo use-fn
@@ -404,7 +432,8 @@
           (mf/use-fn (mf/deps shape base-frame frame-offset all-objects)
                      #(on-pointer-leave % shape base-frame frame-offset all-objects overlays))]
 
-      (mf/with-effect []
+      ;; A copy that changes to other variant keeps its id
+      (mf/with-effect [(:component-id shape)]
         (let [sems (on-load shape base-frame frame-offset objects overlays)]
           (partial run! tm/dispose! sems)))
 
@@ -471,15 +500,15 @@
 (declare shape-container-factory)
 
 (defn frame-container-factory
-  [objects all-objects]
-  (let [shape-container (shape-container-factory objects all-objects)
-        frame-wrapper   (frame-wrapper shape-container)
-        lookup-xf       (keep (d/getf objects))]
+  []
+  (let [shape-container (shape-container-factory)
+        frame-wrapper   (frame-wrapper shape-container)]
     (mf/fnc frame-container
       {::mf/wrap-props false}
       [props]
-      (let [shape  (unchecked-get props "shape")
-            childs (into [] lookup-xf (:shapes shape))
+      (let [{:keys [objects all-objects]} (mf/use-ctx objects-ctx)
+            shape  (unchecked-get props "shape")
+            childs (into [] (keep (d/getf objects)) (:shapes shape))
             props  (obj/merge props
                               #js {:childs childs
                                    :objects objects
@@ -487,13 +516,14 @@
         [:> frame-wrapper props]))))
 
 (defn group-container-factory
-  [objects all-objects]
-  (let [shape-container (shape-container-factory objects all-objects)
+  []
+  (let [shape-container (shape-container-factory)
         group-wrapper (group-wrapper shape-container)]
     (mf/fnc group-container
       {::mf/wrap-props false}
       [props]
-      (let [childs   (mapv #(get objects %) (:shapes (unchecked-get props "shape")))
+      (let [{:keys [objects all-objects]} (mf/use-ctx objects-ctx)
+            childs   (mapv #(get objects %) (:shapes (unchecked-get props "shape")))
             props    (obj/merge! #js {} props
                                  #js {:childs childs
                                       :objects objects
@@ -502,13 +532,14 @@
           [:> group-wrapper props])))))
 
 (defn bool-container-factory
-  [objects all-objects]
-  (let [shape-container (shape-container-factory objects all-objects)
+  []
+  (let [shape-container (shape-container-factory)
         bool-wrapper (bool-wrapper shape-container)]
     (mf/fnc bool-container
       {::mf/wrap-props false}
       [props]
-      (let [childs (->> (cfh/get-children-ids objects (:id (unchecked-get props "shape")))
+      (let [{:keys [objects]} (mf/use-ctx objects-ctx)
+            childs (->> (cfh/get-children-ids objects (:id (unchecked-get props "shape")))
                         (select-keys objects))
             props  (obj/merge! #js {} props
                                #js {:childs childs
@@ -516,20 +547,21 @@
         [:> bool-wrapper props]))))
 
 (defn svg-raw-container-factory
-  [objects all-objects]
-  (let [shape-container (shape-container-factory objects all-objects)
+  []
+  (let [shape-container (shape-container-factory)
         svg-raw-wrapper (svg-raw-wrapper shape-container)]
     (mf/fnc svg-raw-container
       {::mf/wrap-props false}
       [props]
-      (let [childs (mapv #(get objects %) (:shapes (unchecked-get props "shape")))
+      (let [{:keys [objects]} (mf/use-ctx objects-ctx)
+            childs (mapv #(get objects %) (:shapes (unchecked-get props "shape")))
             props  (obj/merge! #js {} props
                                #js {:childs childs
                                     :objects objects})]
         [:> svg-raw-wrapper props]))))
 
 (defn shape-container-factory
-  [objects all-objects]
+  []
   (let [path-wrapper   (path-wrapper)
         text-wrapper   (text-wrapper)
         rect-wrapper   (rect-wrapper)
@@ -539,24 +571,26 @@
       {::mf/wrap-props false
        ::mf/wrap [mf/memo]}
       [props]
-      (let [shape   (unchecked-get props "shape")
+      (let [{:keys [objects all-objects]} (mf/use-ctx objects-ctx)
+
+            shape   (unchecked-get props "shape")
             frame   (unchecked-get props "frame")
 
             group-container
-            (mf/with-memo [objects]
-              (group-container-factory objects all-objects))
+            (mf/with-memo []
+              (group-container-factory))
 
             frame-container
-            (mf/with-memo [objects]
-              (frame-container-factory objects all-objects))
+            (mf/with-memo []
+              (frame-container-factory))
 
             bool-container
-            (mf/with-memo [objects]
-              (bool-container-factory objects all-objects))
+            (mf/with-memo []
+              (bool-container-factory))
 
             svg-raw-container
-            (mf/with-memo [objects]
-              (svg-raw-container-factory objects all-objects))]
+            (mf/with-memo []
+              (svg-raw-container-factory))]
         (when (and shape (not (:hidden shape)))
           (let [shape (if frame
                         (gsh/translate-to-frame shape frame)

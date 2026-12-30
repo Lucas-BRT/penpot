@@ -8363,6 +8363,14 @@ msgstr "auto"
 msgid "workspace.options.interaction-background"
 msgstr "Add background overlay"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:80
+msgid "workspace.options.interaction-change-to-variant"
+msgstr "Change to variant"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:81
+msgid "workspace.options.interaction-change-to-variant-dest"
+msgstr "Change to variant: %s"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:600
 msgid "workspace.options.interaction-close-outside"
 msgstr "Close when clicking outside"

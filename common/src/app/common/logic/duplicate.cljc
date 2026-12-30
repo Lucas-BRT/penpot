@@ -204,7 +204,7 @@
             frames)))
 
 (defn- duplicate-variant
-  [changes library component base-pos parent page-id into-new-variant? new-component-file]
+  [changes library component base-pos parent page-id into-new-variant? new-component-file ids-map]
   (let [component-page   (ctpl/get-page (:data library) (:main-instance-page component))
         objects          (:objects component-page)
         component-shape  (get objects (:main-instance-id component))
@@ -219,13 +219,22 @@
                                                         :delta delta
                                                         :new-variant-id (if into-new-variant? nil (:id parent))
                                                         :page-id page-id
-                                                        :new-component-file new-component-file})
+                                                        :new-component-file new-component-file
+                                                        ;; the other variants duplicated along change to it
+                                                        :new-shape-id (when-not into-new-variant?
+                                                                        (get ids-map (:id component-shape)))})
         value             (when into-new-variant?
                             (cfv/new-property-value (:data library) objects (:id parent)
                                                     (-> component :variant-properties count dec)))]
 
     [shape
      (cond-> changes
+       (not into-new-variant?)
+       (as-> $ (pcb/update-shapes $
+                                  (cfh/get-children-ids-with-self (pcb/get-objects $) (:id shape))
+                                  #(d/update-when % :interactions ctsi/remap-variants ids-map)
+                                  {:ignore-touched true}))
+
        into-new-variant?
        (clvp/generate-make-shapes-variant [shape] parent)
 
@@ -289,7 +298,8 @@
                              parent
                              (:id page)
                              false
-                             new-component-file)
+                             new-component-file
+                             ids-map)
 
           (ctk/is-variant-container? parent)
           (duplicate-variant changes
@@ -299,7 +309,8 @@
                              parent
                              (:id page)
                              true
-                             new-component-file)
+                             new-component-file
+                             ids-map)
           :else
           (cli/generate-instantiate-component changes
                                               objects

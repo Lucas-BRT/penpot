@@ -140,6 +140,7 @@
    [common-tests.logic.token-test]
    [common-tests.logic.token-values-test]
    [common-tests.logic.tokens-propagation-test]
+   [common-tests.logic.variant-interactions-test]
    [common-tests.logic.variant-properties-test]
    [common-tests.logic.variants-equivalent-shapes-test]
    [common-tests.logic.variants-paste-test]
@@ -329,6 +330,7 @@
    'common-tests.logic.variants-equivalent-shapes-test
    'common-tests.logic.variants-paste-test
    'common-tests.logic.variants-reparent-test
+   'common-tests.logic.variant-interactions-test
    'common-tests.logic.variant-properties-test
    'common-tests.logic.variants-switch-target-test
    'common-tests.logic.variants-switch-test

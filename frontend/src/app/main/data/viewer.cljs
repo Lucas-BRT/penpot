@@ -10,12 +10,17 @@
    [app.common.data.macros :as dm]
    [app.common.features :as cfeat]
    [app.common.files.changes :as cpc]
+   [app.common.files.changes-builder :as pcb]
    [app.common.files.helpers :as cfh]
    [app.common.geom.point :as gpt]
+   [app.common.geom.shapes :as gsh]
    [app.common.logic.tokens-propagation :as cltp]
    [app.common.logic.tokens-resolution :as ctr]
+   [app.common.logic.variants :as clv]
+   [app.common.math :as mth]
    [app.common.schema :as sm]
    [app.common.transit :as t]
+   [app.common.types.components-list :as ctkl]
    [app.common.types.file :as ctf]
    [app.common.types.page :as ctp]
    [app.common.types.shape-tree :as ctt]
@@ -26,7 +31,6 @@
    [app.main.data.common :as dcm]
    [app.main.data.event :as ev]
    [app.main.data.fonts :as df]
-   [app.main.data.helpers :as dsh]
    [app.main.data.notifications :as ntf]
    [app.main.features :as features]
    [app.main.features.pointer-map :as fpmap]
@@ -217,14 +221,48 @@
 (declare go-to-frame-auto)
 
 (defn- viewer-page
-  "The page `page-id` of `file` with the frames the viewer shows."
-  [file page-id]
+  "The page `page-id` of `file` with the frames the viewer shows, and with
+  `interactions`, by the id of their shape, in place of the stored ones."
+  [file page-id interactions]
   (let [page       (get-in file [:data :pages-index page-id])
+        page       (cond-> page
+                     (seq interactions)
+                     (update :objects (fn [objects]
+                                        (reduce-kv (fn [objects id interactions]
+                                                     (d/update-when objects id assoc :interactions interactions))
+                                                   objects
+                                                   interactions))))
         ;; Sorted once: the frames are the ones not hidden in the viewer
         all-frames (ctt/get-viewer-frames (:objects page) {:all-frames? true})]
     (assoc page
            :frames (into [] (remove :hide-in-viewer) all-frames)
            :all-frames all-frames)))
+
+(defn- set-viewer-page
+  "`state` with the page `page-id` that the viewer shows, and the frames of
+  its overlays, taken from `file`."
+  [state file page-id]
+  (let [page (viewer-page file page-id (dm/get-in state [:viewer :variant-interactions page-id]))]
+    (-> state
+        (assoc-in [:viewer :file] file)
+        (assoc-in [:viewer :pages page-id] page)
+        (d/update-when :viewer-overlays
+                       (partial mapv (fn [overlay]
+                                       (d/update-when overlay :frame #(dm/get-in page [:objects (:id %)] %))))))))
+
+(defn- add-viewer-page
+  "`state` with the page `page-id` of the file of the viewer ready to show,
+  with the interactions that its copies take from their mains."
+  [state page-id]
+  (let [libraries    (:files state)
+        file         (dm/get-in state [:viewer :file])
+        page         (dm/get-in file [:data :pages-index page-id])
+        actions      (clv/find-variant-actions libraries)
+        interactions (clv/resolve-variant-interactions page libraries actions (keys (:objects page)))]
+    (-> state
+        (assoc-in [:viewer :variant-actions] actions)
+        (assoc-in [:viewer :variant-interactions page-id] interactions)
+        (set-viewer-page file page-id))))
 
 (defn- apply-changes-viewer
   "Applies local changes to the current viewer page."
@@ -233,15 +271,11 @@
     ptk/UpdateEvent
     (update [_ state]
       (if (current-page? state)
-        (let [file  (-> (dm/get-in state [:viewer :file])
-                        (update :data cpc/process-changes changes false))
-              pages (reduce (fn [pages page-id]
-                              (update pages page-id merge (viewer-page file page-id)))
-                            (dm/get-in state [:viewer :pages])
-                            (into #{} (keep :page-id) changes))]
-          (-> state
-              (assoc-in [:viewer :file] file)
-              (assoc-in [:viewer :pages] pages)))
+        (let [file (-> (dm/get-in state [:viewer :file])
+                       (update :data cpc/process-changes changes false))]
+          (reduce #(set-viewer-page %1 file %2)
+                  state
+                  (into #{} (keep :page-id) changes)))
         state))))
 
 (defn layout-changes
@@ -294,10 +328,8 @@
     (watch [_ state stream]
       ;; Fallback matches the viewer UI when the URL omits page-id.
       (let [page-id  (or page-id
-                         (-> (dsh/lookup-file-data state file-id)
-                             :pages
-                             first))
-            page     (dsh/lookup-page state file-id page-id)
+                         (first (dm/get-in state [:viewer :file :data :pages])))
+            page     (dm/get-in state [:viewer :file :data :pages-index page-id])
             objects  (:objects page)
             share-id (:current-share-id state)
 
@@ -308,7 +340,7 @@
                      (= share-id (uuid/parse* (rt/get-query-param params :share-id)))
                      (= file-id (uuid/parse* (rt/get-query-param params :file-id)))
                      (= page-id (uuid/parse* (rt/get-query-param params :page-id)))
-                     (identical? objects (dsh/lookup-page-objects state file-id page-id)))))]
+                     (identical? objects (dm/get-in state [:viewer :file :data :pages-index page-id :objects])))))]
 
         (if (d/not-empty? (rtx/texts-without-position-data objects))
           (->> (rtx/layout-reader-texts @wasm.api/module
@@ -325,19 +357,23 @@
                (rx/take-until (rx/filter (ptk/type? ::update-page-position-data) stream)))
           (rx/empty))))))
 
+(defn- set-page-objects
+  "`page` with `objects`. It keeps the position data its texts lose
+  (`cltp/dropped-position-data`), shown when the renderer can't lay them
+  out."
+  [page objects]
+  (let [stale (cltp/dropped-position-data (:objects page) objects)]
+    (cond-> (assoc page :objects objects)
+      (seq stale) (update ::stale-position-data merge stale))))
+
 (defn- set-token-values
   "`data`, the data of the file, with the out of date shapes of `page-id`
-  set to `resolved`, the resolved values of their tokens. The page keeps
-  the position data its texts lose (`cltp/dropped-position-data`)."
+  set to `resolved`, the resolved values of their tokens."
   [data page-id resolved]
   (if (contains? (:pages-index data) page-id)
     (update-in data [:pages-index page-id]
                (fn [page]
-                 (let [objects (cltp/correct-objects page resolved @fonts/fontsdb)
-                       ;; Shown when the renderer can't lay out the texts
-                       stale   (cltp/dropped-position-data (:objects page) objects)]
-                   (cond-> (assoc page :objects objects)
-                     (seq stale) (assoc ::stale-position-data stale)))))
+                 (set-page-objects page (cltp/correct-objects page resolved @fonts/fontsdb))))
     data))
 
 (defn resolve-token-values
@@ -368,8 +404,11 @@
                          (dm/get-in state [:viewer :resolved-tokens]))]
         (-> state
             (assoc-in [:viewer :file] file)
-            (assoc-in [:files (:id file)] file)
-            (assoc-in [:viewer :pages page-id] (viewer-page file page-id)))))))
+            ;; The files keep their mains as they are: only the viewer has
+            ;; the variants its copies change to
+            (d/update-in-when [:files (:id file)] assoc-in [:data :pages-index page-id]
+                              (dm/get-in file [:data :pages-index page-id]))
+            (add-viewer-page page-id))))))
 
 (defn- page-shown
   "Events that follow showing a page: the zoom, the position of its texts
@@ -463,9 +502,7 @@
   file is pointer-mapped, and prepared when they are shown (`show-page`)."
   [{:keys [project file team share-links libraries users permissions thumbnails page-id resolved-tokens] :as bundle}]
   (let [shown-id (or page-id (first (dm/get-in file [:data :pages])))
-        pages    (if (contains? (dm/get-in file [:data :pages-index]) shown-id)
-                   {shown-id (viewer-page file shown-id)}
-                   {})]
+        shown?   (contains? (dm/get-in file [:data :pages-index]) shown-id)]
 
     (ptk/reify ::bundle-fetched
       ptk/UpdateEvent
@@ -482,12 +519,13 @@
                               :users (d/index-by :id users)
                               :permissions permissions
                               :project project
-                              :pages pages
+                              :pages {}
                               ;; The page of the route, nil until it names one
                               :page-id page-id
                               :resolved-tokens resolved-tokens
                               :thumbnails thumbnails
-                              :file file}))))
+                              :file file})
+              (cond-> shown? (add-viewer-page shown-id)))))
 
       ptk/WatchEvent
       (watch [_ state _]
@@ -1056,6 +1094,125 @@
        (close-overlay* state
                        frame-id
                        animation)))))
+
+;; --- Variants
+
+(defn- same-text-position-data
+  "Map of the ids of the texts in the subtree of `head-id` in `objects'`
+  without position data to the one of the text of its subtree in `objects`
+  that has the same content and size, moved with their box."
+  [objects objects' head-id]
+  (let [texts (filter #(and (cfh/text-shape? %) (some? (:position-data %)))
+                      (cfh/get-children-with-self objects head-id))]
+    (into {}
+          (keep (fn [text]
+                  (when (and (cfh/text-shape? text) (nil? (:position-data text)))
+                    (when-let [stored (d/seek #(and (= (:content %) (:content text))
+                                                    (mth/close? (:width %) (:width text))
+                                                    (mth/close? (:height %) (:height text)))
+                                              texts)]
+                      [(:id text)
+                       (gsh/move-position-data (:position-data stored)
+                                               (gpt/subtract (gpt/point (:selrect text))
+                                                             (gpt/point (:selrect stored))))]))))
+          (cfh/get-children-with-self objects' head-id))))
+
+(defn- switch-copy
+  "`state` with the copy head `head-id` of the page `page-id` changed to the
+  variant `component-id`, as a switch in the workspace does. Only the page
+  that the viewer shows changes: neither the file nor its mains do. The copy
+  keeps in `restore` the variants to go back to when the pointer leaves or
+  releases it, by type of event. Unchanged when it can't change to it."
+  [state page-id head-id component-id restore]
+  (let [libraries (:files state)
+        file      (dm/get-in state [:viewer :file])
+        page      (dm/get-in file [:data :pages-index page-id])
+        objects   (:objects page)
+        head      (get objects head-id)
+        ldata     (dm/get-in libraries [(:component-file head) :data])]
+    (if (or (nil? head)
+            (= component-id (:component-id head))
+            (nil? (ctkl/get-component ldata component-id))
+            (clv/swap-nesting-loop? objects head ldata component-id))
+      state
+      (let [[new-head changes layout-ids]
+            (clv/generate-component-swap-in-place (pcb/empty-changes nil page-id)
+                                                  page libraries ldata head component-id true)
+
+            changes      (fonts/fix-font-variants changes)
+            data         (cpc/process-changes (:data file) (:redo-changes changes) false)
+            objects'     (dm/get-in data [:pages-index page-id :objects])
+            children-ids (cfh/get-children-ids-with-self objects' (:id new-head))
+            data         (-> data
+                             (update-in [:pages-index page-id] set-page-objects
+                                        (cltp/reflow-layouts objects' (concat layout-ids children-ids)))
+                             (set-token-values page-id (dm/get-in state [:viewer :resolved-tokens]))
+                             (update-in [:pages-index page-id :objects]
+                                        (fn [objects']
+                                          (cltp/restore-position-data
+                                           objects'
+                                           (same-text-position-data objects objects' (:id new-head))))))
+            page         (dm/get-in data [:pages-index page-id])
+            interactions (clv/resolve-variant-interactions page libraries
+                                                           (dm/get-in state [:viewer :variant-actions])
+                                                           children-ids)
+            ;; The end of the hover or the press on the whole copy
+            restoring    (for [event-type (keys restore)]
+                           {:event-type event-type
+                            :action-type :change-to-variant
+                            :variant-head-id head-id})
+            interactions (cond-> interactions
+                           (seq restoring)
+                           (update head-id #(into (or % (vec (:interactions new-head))) restoring)))]
+        (-> state
+            (assoc-in [:viewer :variants-to-restore head-id] restore)
+            (update-in [:viewer :variant-interactions page-id]
+                       #(merge (reduce dissoc % (cfh/get-children-ids-with-self objects head-id))
+                               interactions))
+            (set-viewer-page (assoc file :data data) page-id))))))
+
+(defn- shown-page-id
+  [state]
+  (some-> (dm/get-in state [:route :query-params :page-id]) uuid/parse))
+
+(defn change-variant
+  "Event that changes the copy head `head-id` of the page shown to the
+  variant `component-id`, in this viewer only. A change on `event-type`
+  while hovering or pressing lasts until `restore-variant`; any other
+  change stays."
+  [head-id component-id event-type]
+  (ptk/reify ::change-variant
+    ptk/UpdateEvent
+    (update [_ state]
+      (let [page-id (shown-page-id state)
+            current (dm/get-in state [:viewer :pages page-id :objects head-id :component-id])
+            restore (when (contains? #{:mouse-over :mouse-press} event-type)
+                      (merge {event-type current}
+                             (dm/get-in state [:viewer :variants-to-restore head-id])))]
+        (switch-copy state page-id head-id component-id restore)))
+
+    ptk/WatchEvent
+    (watch [_ state _]
+      (rx/of (update-page-position-data (dm/get-in state [:viewer :file :id]) (shown-page-id state))))))
+
+(defn restore-variant
+  "Event that changes the copy head `head-id` back to the variant it had
+  before the change made while hovering or pressing (`event-type`), if any."
+  [head-id event-type]
+  (ptk/reify ::restore-variant
+    ptk/UpdateEvent
+    (update [_ state]
+      (let [restore (dm/get-in state [:viewer :variants-to-restore head-id])]
+        (if-let [component-id (get restore event-type)]
+          (switch-copy state (shown-page-id state) head-id component-id
+                       ;; Leaving the copy also ends the press
+                       (when (= event-type :mouse-press)
+                         (not-empty (dissoc restore event-type))))
+          state)))
+
+    ptk/WatchEvent
+    (watch [_ state _]
+      (rx/of (update-page-position-data (dm/get-in state [:viewer :file :id]) (shown-page-id state))))))
 
 ;; --- Objects selection
 

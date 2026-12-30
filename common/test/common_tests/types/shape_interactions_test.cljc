@@ -147,7 +147,21 @@
             new-interaction
             (ctsi/set-action-type interaction :open-url)]
         (t/is (= :open-url (:action-type new-interaction)))
-        (t/is (= "https://example.com" (:url new-interaction)))))))
+        (t/is (= "https://example.com" (:url new-interaction)))))
+
+    (t/testing "Set action type change-to-variant, whose destination is never a board"
+      (let [variant-id (uuid/next)
+            new-interaction
+            (-> (ctsi/set-destination interaction (uuid/next))
+                (ctsi/set-action-type :change-to-variant))]
+        (t/is (= :change-to-variant (:action-type new-interaction)))
+        (t/is (nil? (:destination new-interaction)))
+        (t/is (= variant-id (-> (ctsi/set-destination new-interaction variant-id)
+                                (ctsi/set-action-type :change-to-variant)
+                                (:destination))))
+        (t/is (nil? (-> (ctsi/set-destination new-interaction variant-id)
+                        (ctsi/set-action-type :navigate)
+                        (:destination))))))))
 
 (t/deftest option-delay
   (let [frame (cts/setup-shape {:type :frame})

@@ -8448,6 +8448,14 @@ msgstr "automático"
 msgid "workspace.options.interaction-background"
 msgstr "Añadir sombreado de fondo"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:80
+msgid "workspace.options.interaction-change-to-variant"
+msgstr "Cambiar a variante"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:81
+msgid "workspace.options.interaction-change-to-variant-dest"
+msgstr "Cambiar a variante: %s"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/interactions.cljs:600
 msgid "workspace.options.interaction-close-outside"
 msgstr "Cerrar al pulsar fuera"

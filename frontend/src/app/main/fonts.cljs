@@ -438,6 +438,33 @@
   (cfnt/closest-variant (:variants font []) target-weight target-style))
 
 ;; Font embedding functions
+
+(defn- closest-font-variant
+  "The id of the variant of the family of the text node `node` closest to its
+   weight and style, when its variant is not one of the family's."
+  [node]
+  (when-let [font (get-font-data (:font-id node))]
+    (when-not (d/seek #(= (:id %) (:font-variant-id node)) (:variants font))
+      (:id (find-closest-variant font (:font-weight node) (:font-style node))))))
+
+(defn fix-font-variants
+  "`changes` with each text content they set given variants of its own
+   families: a sync or a variant switch can take a copy text's family from
+   one side and its weight from the other (`mem:common/component-sync-contract`)."
+  [changes]
+  (let [fix-operation
+        (fn [{:keys [type attr val] :as operation}]
+          (if (and (= type :set) (= attr :content) (txt/is-root-node? val))
+            (update operation :val txt/update-font-variants closest-font-variant)
+            operation))]
+    (update changes :redo-changes
+            (fn [redo-changes]
+              (mapv (fn [change]
+                      (cond-> change
+                        (= :mod-obj (:type change))
+                        (update :operations #(mapv fix-operation %))))
+                    redo-changes)))))
+
 (defn get-node-fonts
   "Extracts the fonts used by some node"
   [node]

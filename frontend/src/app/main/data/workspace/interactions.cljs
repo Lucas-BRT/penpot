@@ -222,7 +222,8 @@
                  (update :interactions ctsi/update-interaction index update-fn)))
            options)
 
-          (when (some? (:destination interaction))
+          (when (and (some? (:destination interaction))
+                     (not (ctsi/change-to-variant? interaction)))
             (dwsh/update-shapes [(:destination interaction)] cls/show-in-viewer options))))))))
 
 (defn remove-all-interactions-nav-to
@@ -318,7 +319,9 @@
             change-interaction
             (fn [interaction]
               (cond-> interaction
-                (not (ctsi/has-destination interaction))
+                ;; The handle goes to a board, never to a variant
+                (or (not (ctsi/has-destination interaction))
+                    (ctsi/change-to-variant? interaction))
                 (ctsi/set-action-type :navigate)
 
                 :always

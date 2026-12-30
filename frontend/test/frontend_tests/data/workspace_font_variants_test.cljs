@@ -52,7 +52,7 @@
                                  :id (cthi/new-id! :text)
                                  :operations [{:type :set :attr :content :val (cthtx/content content)}
                                               {:type :set :attr :name :val "Price"}]}]}
-        fixed   (-> (dwl/fix-font-variants changes) :redo-changes first :operations)]
+        fixed   (-> (fonts/fix-font-variants changes) :redo-changes first :operations)]
     (t/is (= [["Price: " "400"] ["$10" "700"] ["!" "bold"]]
              (mapv (juxt :text :font-variant-id)
                    (cttx/node-seq cttx/is-text-node? (:val (first fixed))))))
