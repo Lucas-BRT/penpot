@@ -125,3 +125,24 @@
               "an action without destination is accepted")
         (t/is (throws? #(set! (.-action inter) #js {:type "navigate-to" :destination board2}))
               "navigating to the parent board is still rejected")))))
+
+(t/deftest overlay-position-is-relative-to-the-given-shape
+  (thw/with-wasm-mocks*
+    (fn []
+      (let [store       (ths/setup-store (cthf/sample-file :file1 :page-label :page1))
+            ^js context (api/create-context "00000000-0000-0000-0000-000000000000")
+            _           (set! st/state store)
+            ^js page    (. context -currentPage)
+            file-id     (aget (. context -currentFile) "$id")
+            ^js board1  (.createBoard context)
+            ^js board2  (.createBoard context)
+            stored      #(-> (get-in @store [:files file-id :data :pages-index (aget page "$id")
+                                             :objects (aget board1 "$id") :interactions])
+                             (last))]
+        (doseq [type ["open-overlay" "toggle-overlay"]]
+          (t/testing type
+            (.addInteraction board1 "click" #js {:type type :destination board2 :relativeTo board1})
+            (t/is (= (aget board1 "$id") (:position-relative-to (stored))))
+            (let [^js interactions (. board1 -interactions)
+                  ^js interaction  (aget interactions (dec (.-length interactions)))]
+              (t/is (= (.-id board1) (.. interaction -action -relativeTo -id))))))))))
