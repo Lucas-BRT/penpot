@@ -33,6 +33,7 @@
    [app.main.data.workspace.reflow :as wrf]
    [app.main.data.workspace.reflow.signals :as wrfs]
    [app.main.data.workspace.shapes :as dwsh]
+   [app.main.data.workspace.thumbnails :as dwt]
    [app.main.data.workspace.tokens.page-values :as pv]
    [app.main.data.workspace.transforms :as dwtr]
    [app.main.data.workspace.undo :as dwu]
@@ -276,12 +277,13 @@
   "Apply the token to the shapes and set them to its value, in
   `resolved-tokens`. Reads the shapes when it runs, after the tokens are
   resolved, so it builds on the previous applications."
-  [{:keys [attributes attributes-to-remove token shape-ids prepare-shape events resolved-tokens]}]
+  [{:keys [attributes attributes-to-remove token page-id shape-ids prepare-shape events resolved-tokens]}]
   (ptk/reify ::set-applied-token
     ptk/WatchEvent
     (watch [it state _]
       (let [undo-id (js/Symbol)
-            page    (dsh/lookup-page state)
+            page    (dsh/lookup-page state page-id)
+            other?  (not= page-id (:current-page-id state))
             objects (:objects page)
             selected-shapes (select-keys objects shape-ids)
 
@@ -300,7 +302,7 @@
             type (:type token)
 
             changes
-            (-> (pcb/empty-changes it (:id page))
+            (-> (pcb/empty-changes it page-id)
                 (pcb/with-page page)
                 (cls/generate-update-shapes
                  shape-ids
@@ -323,8 +325,9 @@
                        resolved-tokens
                        targets
                        {:fonts @fonts/fontsdb
-                        :geometry (geometry-mode state (:id page))
+                        :geometry (geometry-mode state page-id)
                         :record-values? (lazy? state)
+                        :reset-position-data? other?
                         :on-variant-mismatch #(vreset! mismatch? true)})]
         (rx/concat
          (rx/of
@@ -337,12 +340,16 @@
                 :from-library from-library}
                (merge (meta it))))
           (dwu/start-undo-transaction undo-id))
-         (commit-token-values state changes (:id page) objects targets false)
+         (commit-token-values state changes page-id objects targets false)
+         ;; Only the thumbnails of the current page follow its changes
+         (when other?
+           (dwt/clear-stale-thumbnails (:id file-data) page-id
+                                       (pv/stale-thumbnail-ids objects (pv/changed-shape-ids changes))))
          (when @mismatch?
            (rx/of (warn-font-variant-not-found)))
          (when (= type :text-decoration)
            (rx/of (ptk/data-event :expand-text-more-options)))
-         (when (and (contains? attributes :rotation) (seq shape-ids))
+         (when (and (contains? attributes :rotation) (seq shape-ids) (not other?))
            (rx/of (dwtr/trigger-bounding-box-cloaking (vec shape-ids))))
          (when (seq events)
            (rx/from events))
@@ -350,7 +357,8 @@
 
 (defn apply-token
   "Apply `attributes` that match `token` for `shape-ids`, and set them to
-  its value.
+  its value. The shapes are in the page `page-id`, by default the one open
+  now, even if another page opens while the tokens resolve.
 
   Optionally remove attributes from `attributes-to-remove`,
   this is useful for applying a single attribute from an attributes set
@@ -358,14 +366,15 @@
 
   `prepare-shape`, a function of a shape and the attributes, changes the
   shapes together with the application. `events` are emitted after it."
-  [{:keys [attributes-to-remove token] :as params}]
+  [{:keys [attributes-to-remove token page-id] :as params}]
   (assert (ctob/token? token) "apply-token event requires a valid token")
   (ptk/reify ::apply-token
     ptk/WatchEvent
     (watch [it state _]
       ;; We do not allow to apply tokens while text editor is open.
       (let [edition       (get-in state [:workspace-local :edition])
-            objects       (dsh/lookup-page-objects state)
+            page-id       (d/nilv page-id (:current-page-id state))
+            objects       (dsh/lookup-page-objects state page-id)
             text-editing? (and (some? edition)
                                (= :text (:type (get objects edition))))]
         (if (and (some? token)
@@ -382,6 +391,7 @@
               (->> (resolve-sets sets (base-font-size state))
                    (rx/map (fn [resolved-tokens]
                              (-> (assoc params
+                                        :page-id page-id
                                         :attributes-to-remove attributes-to-remove
                                         :resolved-tokens resolved-tokens)
                                  (set-applied-token)
@@ -399,11 +409,12 @@
   Splits out `shape-ids` into separate default actions:
   - Layouts take the `default` update function
   - Shapes inside layout will only take margin"
-  [{:keys [token shapes]}]
+  [{:keys [token page-id shapes]}]
   (ptk/reify ::apply-spacing-token-separated
     ptk/WatchEvent
     (watch [it state _]
-      (let [objects (dsh/lookup-page-objects state)
+      (let [page-id (d/nilv page-id (:current-page-id state))
+            objects (dsh/lookup-page-objects state page-id)
 
             {:keys [attributes]}
             (get token-properties (:type token))
@@ -414,11 +425,13 @@
         (rx/of
          (-> (apply-token {:attributes attributes
                            :token token
+                           :page-id page-id
                            :shape-ids (map :id other)})
              (with-meta (meta it)))
 
          (-> (apply-token {:attributes ctt/spacing-margin-keys
                            :token token
+                           :page-id page-id
                            :shape-ids (map :id frame-children)})
              (with-meta (meta it))))))))
 
@@ -493,7 +506,7 @@
       (apply-action token attrs))))
 
 (defn- action->event
-  [{:keys [action attributes]} token shapes shape-ids]
+  [{:keys [action attributes]} token page-id shapes shape-ids]
   (case action
     :unapply
     (unapply-token {:attributes attributes
@@ -502,11 +515,13 @@
 
     :apply-spacing
     (apply-spacing-token-separated {:token token
+                                    :page-id page-id
                                     :shapes shapes})
 
     :apply
     (apply-token {:attributes attributes
                   :token token
+                  :page-id page-id
                   :shape-ids shape-ids})))
 
 (defn toggle-token
@@ -516,7 +531,7 @@
     (watch [it state _]
       (let [shapes (target-shapes (dsh/lookup-page-objects state) shape-ids expand-with-children)
             action (toggle-action token attrs shapes)
-            event  (action->event action token shapes (map :id shapes))]
+            event  (action->event action token (:current-page-id state) shapes (map :id shapes))]
         (rx/of
          (if (= :unapply (:action action))
            event
@@ -525,14 +540,15 @@
 (defn apply-token-from-input
   "Applies the token, also when the shapes already have it: choosing it in
   an input or calling the plugin API never removes it, unlike
-  `toggle-token`."
-  [{:keys [token attrs shape-ids expand-with-children]}]
+  `toggle-token`. The shapes are in `page-id`, by default the current page."
+  [{:keys [token attrs page-id shape-ids expand-with-children]}]
   (ptk/reify ::apply-token-from-input
     ptk/WatchEvent
     (watch [it state _]
-      (let [shapes (target-shapes (dsh/lookup-page-objects state) shape-ids expand-with-children)]
+      (let [page-id (d/nilv page-id (:current-page-id state))
+            shapes  (target-shapes (dsh/lookup-page-objects state page-id) shape-ids expand-with-children)]
         (rx/of
-         (-> (action->event (apply-action token attrs) token shapes shape-ids)
+         (-> (action->event (apply-action token attrs) token page-id shapes shape-ids)
              (with-meta (meta it))))))))
 
 

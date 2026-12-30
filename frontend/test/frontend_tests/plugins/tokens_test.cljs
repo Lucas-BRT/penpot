@@ -6,10 +6,13 @@
 
 (ns frontend-tests.plugins.tokens-test
   (:require
+   [app.common.data :as d]
    [app.common.files.tokens :as cfo]
+   [app.common.math :as mth]
    [app.common.test-helpers.compositions :as ctho]
    [app.common.test-helpers.files :as cthf]
    [app.common.test-helpers.ids-map :as cthi]
+   [app.common.test-helpers.shapes :as cths]
    [app.common.test-helpers.tokens :as ctht]
    [app.common.types.token :as ctt]
    [app.common.types.tokens-lib :as ctob]
@@ -24,6 +27,7 @@
    [app.plugins.api :as api]
    [app.plugins.library :as library]
    [app.plugins.register :as r]
+   [app.plugins.shape :as shape]
    [app.plugins.tokens :as ptok]
    [app.plugins.utils :as u]
    [app.util.object :as obj]
@@ -1031,6 +1035,104 @@
        (let [^js token (first-token (local-tokens-catalog (str uuid/zero)))]
          (await (apply-twice store [:rect2 :rect3]
                              #(.applyToSelected token #js ["fill"]))))))))
+
+;; The API applies tokens to the shapes of any page of the open file.
+
+(defn- two-pages-fixture
+  "Store whose open page, `:page1`, holds a rectangle, and whose other page
+  holds a flex board with two rectangles. The file owns `color.primary` and
+  `spacing.md`."
+  []
+  (let [file   (token-source-file :local)
+        set-id (ctob/get-id (first (ctob/get-sets (ctht/get-tokens-lib file))))
+        file   (-> file
+                   (ctht/update-tokens-lib
+                    #(ctob/add-token % set-id (ctob/make-token :name "spacing.md"
+                                                               :type :spacing
+                                                               :value "16")))
+                   (ctho/add-rect :rect1))
+        page1  (cthf/current-page-id file)
+        file   (-> file
+                   (cthf/add-sample-page :page2)
+                   (ctho/add-frame :board :x 0 :y 0 :width 200 :height 100
+                                   :layout :flex
+                                   :layout-flex-dir :row
+                                   :layout-padding-type :multiple
+                                   :layout-padding {:p1 0 :p2 0 :p3 0 :p4 0}
+                                   :layout-gap {:row-gap 0 :column-gap 0})
+                   (cths/add-sample-shape :child1 :parent-label :board :x 10 :y 0 :width 10 :height 10)
+                   (cths/add-sample-shape :child2 :parent-label :board :x 0 :y 0 :width 10 :height 10)
+                   (vary-meta assoc :current-page-id page1))]
+    {:file file :store (ths/setup-store file) :page1 page1 :page2 (cthi/id :page2)}))
+
+(defn- ^js shape-in-page
+  "Proxy of the shape `label` of the page `page-id` of the open file."
+  [page-id label]
+  (shape/shape-proxy (str uuid/zero) page-id (cthi/id label)))
+
+(defn- ^js token-by-name
+  [name]
+  (let [^js token-set (first-set (local-tokens-catalog (str uuid/zero)))]
+    (d/seek #(= name (.-name ^js %)) (array-seq (.-tokens token-set)))))
+
+(t/deftest ^:async apply-token-to-a-board-of-a-page-that-is-not-open
+  (let [{:keys [store page1 page2]} (two-pages-fixture)
+        page1-before (dsh/lookup-page @store page1)
+        shape        (fn [label]
+                       (get (dsh/lookup-page-objects @store page2) (cthi/id label)))]
+    (await
+     (mock/with-mocks* {st/state store st/stream (ptk/input-stream store)}
+       (.applyToken (shape-in-page page2 :board) (token-by-name "spacing.md") #js ["columnGap"])
+       (await (async/wait-for #(= "spacing.md" (get-in (shape :board) [:applied-tokens :column-gap]))
+                              "token applied to the board of the other page"))
+       (await (async/settle))
+       (t/is (= 16 (get-in (shape :board) [:layout-gap :column-gap])))
+       (t/testing "the board of the other page is laid out again"
+         (t/is (mth/close? 0 (:x (shape :child2))))
+         (t/is (mth/close? 26 (:x (shape :child1)))))
+       (t/is (= page1-before (dsh/lookup-page @store page1)))))))
+
+(t/deftest ^:async apply-token-to-shapes-of-several-pages
+  (let [{:keys [store page1 page2]} (two-pages-fixture)
+        fill (fn [page-id label]
+               (let [shape (get (dsh/lookup-page-objects @store page-id) (cthi/id label))]
+                 [(get-in shape [:applied-tokens :fill])
+                  (get-in shape [:fills 0 :fill-color])]))]
+    (await
+     (mock/with-mocks* {st/state store st/stream (ptk/input-stream store)}
+       (.applyToShapes (token-by-name "color.primary")
+                       #js [(shape-in-page page1 :rect1)
+                            (shape-in-page page2 :child1)
+                            (shape-in-page page2 :child2)]
+                       #js ["fill"])
+       (await (async/wait-for #(= "color.primary" (first (fill page2 :child2)))
+                              "token applied to the shapes of the other page"))
+       (await (async/settle))
+       (t/is (= ["color.primary" "#ff0000"] (fill page1 :rect1)))
+       (t/is (= ["color.primary" "#ff0000"] (fill page2 :child1)))
+       (t/is (= ["color.primary" "#ff0000"] (fill page2 :child2)))))))
+
+(t/deftest ^:async apply-token-rejects-a-shape-of-another-file
+  (let [library   (-> (token-source-file :library)
+                      (ctho/add-rect :library-rect))
+        store     (ths/setup-store (token-source-file :local) {:libraries [library]})
+        plugin-id (str uuid/zero)
+        errors    (atom [])
+        message   "Tokens can only be applied to shapes of the open file"]
+    (await
+     (mock/with-mocks* {st/state store
+                        st/stream (ptk/input-stream store)
+                        u/not-valid (record-not-valid errors)}
+       (let [^js token (first-token (local-tokens-catalog plugin-id))
+             ^js rect  (shape/shape-proxy plugin-id
+                                          (:id library)
+                                          (cthf/current-page-id library)
+                                          (cthi/id :library-rect))]
+         (.applyToken rect token #js ["fill"])
+         (.applyToShapes token #js [rect] #js ["fill"])
+         (t/is (= [[plugin-id :applyToken message]
+                   [plugin-id :applyToShapes message]]
+                  @errors)))))))
 
 (t/deftest ^:async library-tokens-source-requires-content-write-permission
   (let [file         (token-source-file :local)

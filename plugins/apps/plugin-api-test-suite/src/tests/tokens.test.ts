@@ -1,6 +1,7 @@
 import { expect } from '../framework/expect';
 import { describe, test } from '../framework/registry';
 import type {
+  Fill,
   TokenCatalog,
   TokenColor,
   TokenSet,
@@ -407,6 +408,32 @@ describe('Tokens', () => {
       token.applyToShapes([rect], ['fill']);
       await ctx.penpot.waitForLayoutUpdate();
       expect(rect.tokens.fill).toBe(token.name);
+    });
+
+    test('applyToken applies a token to a shape of another page', async (ctx) => {
+      const original = ctx.penpot.currentPage;
+      expect(original).not.toBeNull();
+      if (!original) return;
+
+      const set = activeSet(ctx, unique('set'));
+      const token = set.addToken({
+        type: 'color',
+        name: unique('color.'),
+        value: '#112233',
+      });
+      const rect = ctx.penpot.createRectangle();
+      ctx.board.appendChild(rect);
+      const otherPage = ctx.penpot.createPage();
+      try {
+        await ctx.penpot.openPage(otherPage);
+        rect.applyToken(token, ['fill']);
+        await waitFor(() => rect.tokens.fill === token.name);
+        expect(rect.tokens.fill).toBe(token.name);
+        expect((rect.fills as Fill[])[0].fillColor).toBe('#112233');
+      } finally {
+        await ctx.penpot.openPage(original);
+        otherPage.remove();
+      }
     });
 
     // Community report (forum #10700, issue #9): applyToken with a spacing token

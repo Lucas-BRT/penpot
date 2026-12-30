@@ -4620,7 +4620,8 @@ export interface ShapeBase extends PluginData {
    * @param properties an optional list of property names. If omitted, the
    * default properties will be applied.
    *
-   * Applying a token that the shape already has keeps it.
+   * Applying a token that the shape already has keeps it. The shapes can be in
+   * any page of the open file.
    *
    * NOTE that the tokens application is by name and not by id. If there exist
    * several tokens with the same name in different sets, the actual token applied
@@ -5118,7 +5119,8 @@ export interface TokenBase {
    * @param properties an optional list of property names. If omitted, the
    * default properties will be applied.
    *
-   * Applying a token that the shape already has keeps it.
+   * Applying a token that the shape already has keeps it. The shapes can be in
+   * any page of the open file.
    *
    * NOTE that the tokens application is by name and not by id. If there exist
    * several tokens with the same name in different sets, the actual token applied

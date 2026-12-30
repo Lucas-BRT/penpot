@@ -6,6 +6,7 @@
 
 (ns app.plugins.tokens
   (:require
+   [app.common.data :as d]
    [app.common.data.macros :as dm]
    [app.common.files.helpers :as cfh]
    [app.common.files.tokens :as cfo]
@@ -188,8 +189,7 @@
 (defn per-side-stroke-attrs-restricted?
   "Returns true when `attrs` name an explicit per-side stroke width while some
   target shape on `page-id` does not support independent sides. Only boards and
-  rectangles accept them. Shapes absent from the page are ignored, because
-  token application only touches the active page."
+  rectangles accept them. Shapes absent from the page are ignored."
   [file-id page-id shape-ids attrs]
   (when (per-side-stroke-attrs? attrs)
     (boolean
@@ -199,8 +199,19 @@
                     (not (cto/per-side-stroke-shape? (:type shape))))))
            shape-ids))))
 
+(def shape-of-another-file-message
+  "Tokens can only be applied to shapes of the open file")
+
+(defn shape-of-another-file?
+  "True when the file `file-id` of a shape is not the open one: its changes
+  could not be saved."
+  [file-id]
+  (not= file-id (:current-file-id @st/state)))
+
 (defn- apply-token-to-shapes
-  [plugin-id code file-id set-id id shape-ids attrs]
+  "Applies the token to the shapes `page-shape-ids`, a map of page id to the
+  ids of its shapes."
+  [plugin-id code file-id set-id id page-shape-ids attrs]
   (cond
     (not (r/check-permission plugin-id "content:write"))
     (u/not-valid plugin-id code "Plugin doesn't have 'content:write' permission")
@@ -217,17 +228,20 @@
         (some #(not (token-attr? %)) attrs)
         (u/not-valid plugin-id code attrs)
 
-        (per-side-stroke-attrs-restricted? file-id (:current-page-id @st/state)
-                                           shape-ids attrs)
+        (some (fn [[page-id shape-ids]]
+                (per-side-stroke-attrs-restricted? (:current-file-id @st/state) page-id shape-ids attrs))
+              page-shape-ids)
         (u/not-valid plugin-id code per-side-stroke-widths-message)
 
         :else
-        (st/emit!
-         (-> (dwta/apply-token-from-input {:token token
-                                           :attrs (expand-token-attrs attrs)
-                                           :shape-ids shape-ids
-                                           :expand-with-children false})
-             (se/add-event plugin-id)))))))
+        (doseq [[page-id shape-ids] page-shape-ids]
+          (st/emit!
+           (-> (dwta/apply-token-from-input {:token token
+                                             :attrs (expand-token-attrs attrs)
+                                             :page-id page-id
+                                             :shape-ids shape-ids
+                                             :expand-with-children false})
+               (se/add-event plugin-id))))))))
 
 (defn- typography-resolved-value->js
   "Converts a resolved typography composite (a Clojure map keyed by the
@@ -449,15 +463,24 @@
               [:vector [:fn shape-proxy?]]
               [:maybe [::sm/set [:and ::sm/keyword [:fn token-attr?]]]]]
      :fn (fn [shapes attrs]
-           (apply-token-to-shapes plugin-id :applyToShapes file-id set-id id
-                                  (map #(obj/get % "$id") shapes) attrs))}
+           (doseq [shape shapes]
+             (u/check-shape-located (obj/get shape "$file") (obj/get shape "$page") (obj/get shape "$id")))
+           (if (some #(shape-of-another-file? (obj/get % "$file")) shapes)
+             (u/not-valid plugin-id :applyToShapes shape-of-another-file-message)
+             (apply-token-to-shapes plugin-id :applyToShapes file-id set-id id
+                                    (->> shapes
+                                         (group-by #(obj/get % "$page"))
+                                         (d/mapm (fn [_ shapes] (mapv #(obj/get % "$id") shapes))))
+                                    attrs)))}
 
     :applyToSelected
     {:enumerable false
      :schema [:tuple [:maybe [::sm/set [:and ::sm/keyword [:fn token-attr?]]]]]
      :fn (fn [attrs]
            (let [selected (get-in @st/state [:workspace-local :selected])]
-             (apply-token-to-shapes plugin-id :applyToSelected file-id set-id id selected attrs)))}))
+             (apply-token-to-shapes plugin-id :applyToSelected file-id set-id id
+                                    {(:current-page-id @st/state) selected}
+                                    attrs)))}))
 
 ;; === Token Set
 

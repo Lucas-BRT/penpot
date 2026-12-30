@@ -69,7 +69,7 @@
    [app.plugins.strokes :as strokes]
    [app.plugins.system-events :as se]
    [app.plugins.text :as text]
-   [app.plugins.tokens :refer [applied-tokens-plugin->applied-tokens expand-token-attrs per-side-stroke-attrs-restricted? per-side-stroke-widths-message token-attr? valid-token-resolution?]]
+   [app.plugins.tokens :refer [applied-tokens-plugin->applied-tokens expand-token-attrs per-side-stroke-attrs-restricted? per-side-stroke-widths-message shape-of-another-file-message shape-of-another-file? token-attr? valid-token-resolution?]]
    [app.plugins.utils :as u]
    [app.util.http :as http]
    [app.util.object :as obj]
@@ -1880,6 +1880,9 @@
                       (not (r/check-permission plugin-id "content:write"))
                       (u/not-valid plugin-id :applyToken "Plugin doesn't have 'content:write' permission")
 
+                      (shape-of-another-file? file-id)
+                      (u/not-valid plugin-id :applyToken shape-of-another-file-message)
+
                       (nil? token)
                       (u/not-valid plugin-id :applyToken token-id)
 
@@ -1895,12 +1898,15 @@
                       (u/not-valid plugin-id :applyToken per-side-stroke-widths-message)
 
                       :else
-                      (st/emit!
-                       (-> (dwta/apply-token-from-input {:token token
-                                                         :attrs kw-attrs
-                                                         :shape-ids [id]
-                                                         :expand-with-children false})
-                           (se/add-event plugin-id))))))}
+                      (do
+                        (u/check-shape-located file-id page-id id)
+                        (st/emit!
+                         (-> (dwta/apply-token-from-input {:token token
+                                                           :attrs kw-attrs
+                                                           :page-id page-id
+                                                           :shape-ids [id]
+                                                           :expand-with-children false})
+                             (se/add-event plugin-id)))))))}
 
            :isVariantHead
            (fn []
