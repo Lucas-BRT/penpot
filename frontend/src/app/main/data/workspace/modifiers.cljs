@@ -17,6 +17,7 @@
    [app.common.geom.shapes :as gsh]
    [app.common.logging :as log]
    [app.common.logic.placement :as clp]
+   [app.common.math :as mth]
    [app.common.render-wasm.api.select :as wselect]
    [app.common.types.modifiers :as ctm]
    [app.common.types.shape-tree :as ctst]
@@ -640,6 +641,35 @@
              {}
              transforms))
 
+(def ^:private engine-precision
+  "Relative error of the renderer, which calculates in 32-bit floats: some
+   units in the last place, that add up along its operations."
+  5e-7)
+
+(defn- same-place?
+  [p1 p2]
+  (let [x         (dm/get-prop p1 :x)
+        y         (dm/get-prop p1 :y)
+        tolerance (max mth/float-equal-precision
+                       (* engine-precision (max (mth/abs x) (mth/abs y))))]
+    (and ^boolean (mth/close? x (dm/get-prop p2 :x) tolerance)
+         ^boolean (mth/close? y (dm/get-prop p2 :y) tolerance))))
+
+(defn- remove-engine-noise
+  "Removes the transforms that leave their shapes where they are, but for the
+   rounding of the renderer. A layout or a text that is calculated again
+   without changes gives those, and to commit them would write the shapes,
+   sync their copies and, when they arrive after a later edit, drop it from
+   the undo history."
+  [transforms objects]
+  (into {}
+        (remove (fn [[id mtx]]
+                  (let [points (dm/get-in objects [id :points])]
+                    (and (some? mtx)
+                         (seq points)
+                         (every? #(same-place? % (gpt/transform % mtx)) points)))))
+        transforms))
+
 (defn- get-active-transform-undo-group
   [state]
   (let [{:keys [transaction invalidated-groups]} (:workspace-undo state)
@@ -658,7 +688,9 @@
    & {:keys [page-id undo-transation? translation? clear-local?]
       :or {undo-transation? true clear-local? true}
       :as params}]
-  (let [transforms      (coerce-transforms transforms)
+  (let [transforms      (cond-> (coerce-transforms transforms)
+                          (:derived? params)
+                          (remove-engine-noise objects))
         translation?    (boolean translation?)
         user-ids        (set (keys modif-tree))
         modif-tree      (propagate-structure-modifiers modif-tree objects)
