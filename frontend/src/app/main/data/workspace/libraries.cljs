@@ -881,6 +881,10 @@
                                                                  file))
         (rx/of (dwu/start-undo-transaction undo-id)
                (dch/commit-changes changes)
+               ;; The reset gives the shape the size of the main, but its size and
+               ;; position may depend on the layout it is in
+               (ptk/data-event :layout/update
+                               {:ids (cons id (cfh/get-parent-ids (:objects container) id))})
                (dwu/commit-undo-transaction undo-id))))))
 
 (defn reset-components
