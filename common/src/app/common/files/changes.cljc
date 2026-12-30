@@ -1608,7 +1608,7 @@
     (let [page  (ctpl/get-page file-data page-id)]
       (concat
        (parents-frames parent-id (:objects page))
-       (mapcat #(parents-frames (:parent-id %) (:objects page)) shapes)))))
+       (mapcat #(parents-frames % (:objects page)) shapes)))))
 
 (defmethod frames-changed :add-obj
   [file-data {:keys [parent-id page-id _component-id] :as change}]

@@ -130,6 +130,7 @@
 (declare update-grid-main-attrs)
 (declare update-grid-copy-attrs)
 (declare update-layout-children)
+(declare reparent-copy-children)
 (declare update-swapped-placement)
 
 (defn pretty-file
@@ -432,26 +433,31 @@
                main-container (find-main-container container shape-inst shape-main
                                                    library file libraries component)
                main-container (main-in-parent-orientation main-container shape-main container shape-inst reset?)
-               shape-main (ctn/get-shape main-container (:id shape-main))]
+               shape-main (ctn/get-shape main-container (:id shape-main))
+               ctx        {:container      container
+                           :main-container main-container
+                           :component      component
+                           :library        library
+                           :file           file
+                           :libraries      libraries
+                           ;; Reset also places new children in the main's frame.
+                           :root-inst      (if reset?
+                                             (dissoc shape-inst :touched)
+                                             (framed-root container shape-inst shape-main))
+                           :root-main      shape-main
+                           :reset?         reset?
+                           :subtree        subtree-id
+                           ;; the copy shapes from the root down to the subtree
+                           :path           (when subtree-id
+                                             (into #{subtree-id}
+                                                   (cfh/get-parent-ids (:objects container) subtree-id)))}
+               changes    (cond-> changes
+                            (and (not reset?) (nil? subtree-id))
+                            (reparent-copy-children ctx shape-inst shape-main))
+               container' (assoc container :objects (pcb/get-objects changes))]
            (-> (sync-copy-recursive changes
-                                    {:container      container
-                                     :main-container main-container
-                                     :component      component
-                                     :library        library
-                                     :file           file
-                                     :libraries      libraries
-                                     ;; Reset also places new children in the main's frame.
-                                     :root-inst      (if reset?
-                                                       (dissoc shape-inst :touched)
-                                                       (framed-root container shape-inst shape-main))
-                                     :root-main      shape-main
-                                     :reset?         reset?
-                                     :subtree        subtree-id
-                                     ;; the copy shapes from the root down to the subtree
-                                     :path           (when subtree-id
-                                                       (into #{subtree-id}
-                                                             (cfh/get-parent-ids (:objects container) subtree-id)))}
-                                    shape-inst
+                                    (assoc ctx :container container')
+                                    (ctn/get-shape container' shape-id)
                                     shape-main)
                (cond-> (nil? subtree-id) (reassign-parent-grid-cells container shape-id))))
 
@@ -1633,6 +1639,98 @@
                      ;; the parents are recalculated after the shapes are removed
                      (cons {:type :reg-objects :shapes all-parents}
                            (map (comp del-obj-change :id) new-shapes)))))
+
+(defn- reparent-shape
+  "Move the copy shape `shape` of `container`, with its children, to `index`
+  of `parent-id`."
+  [changes shape parent-id index container]
+  (shape-log :info (:id shape) container
+             :msg (str "REPARENT " (shape-label shape container)))
+  (let [objects        (pcb/get-objects changes)
+        move-to        (fn [parent-id index]
+                         {:type :mov-objects
+                          :parent-id parent-id
+                          :shapes [(:id shape)]
+                          :index index
+                          :ignore-touched true
+                          :allow-altering-copies true})
+        ;; both parents are recalculated once the shape is in its place
+        update-parents {:type :reg-objects :shapes [(:parent-id shape) parent-id]}]
+    (pcb/add-changes changes container
+                     [(move-to parent-id index) update-parents]
+                     [update-parents
+                      (move-to (:parent-id shape) (cfh/get-position-on-parent objects (:id shape)))])))
+
+(defn- reparent-copy-children
+  "Give the shapes of the copy `shape-inst` the parents their main shapes
+  have under `shape-main`, before the walk that pairs the children of each
+  parent: it would take a shape whose main changed its parent for a deleted
+  one and a new one, and lose its overrides. A main shape the copy lacks, but
+  that holds others it has (a new group around them), is added without its
+  children. The children of a swapped head follow their own component."
+  [changes {:keys [container main-container] :as ctx} shape-inst shape-main]
+  (let [objects      (:objects container)
+        main-objects (:objects main-container)
+        copies       (letfn [(descendants [shape]
+                               (mapcat (fn [id]
+                                         (let [child (get objects id)]
+                                           (cons child (when-not (ctk/swapped? child) (descendants child)))))
+                                       (:shapes shape)))]
+                       (into [] (filter #(contains? main-objects (:shape-ref %))) (descendants shape-inst)))
+        main-parent  (fn [{:keys [parent-id]}]
+                       (if (= parent-id (:id shape-inst))
+                         (:id shape-main)
+                         (:shape-ref (get objects parent-id))))]
+    (if (every? #(= (main-parent %) (:parent-id (get main-objects (:shape-ref %)))) copies)
+      changes
+      (let [copies-by-ref (group-by :shape-ref copies)
+            ;; the main shapes that hold one the copy has
+            holders       (into #{} (mapcat #(cfh/get-parent-ids main-objects %)) (keys copies-by-ref))]
+        (letfn [(copy-of [main-id parent-id]
+                  (let [copies (get copies-by-ref main-id)]
+                    (or (d/seek #(= parent-id (:parent-id %)) copies) (first copies))))
+
+                (add-holder [changes parent-id main-shape index]
+                  (let [container (assoc container :objects (pcb/get-objects changes))]
+                    (add-shape-to-instance changes (assoc ctx :container container)
+                                           (ctn/get-shape container parent-id)
+                                           (assoc main-shape :shapes [])
+                                           index)))
+
+                ;; parents first, so none ends inside a shape it holds
+                (follow [changes parent-id main-parent-id]
+                  (reduce-kv
+                   (fn [changes index main-id]
+                     (let [main-shape (get main-objects main-id)
+                           copy       (copy-of main-id parent-id)]
+                       (cond
+                         (some? copy)
+                         (cond-> changes
+                           (not= parent-id (:parent-id copy))
+                           (reparent-shape copy parent-id index container)
+
+                           ;; out of a layout, as moving its main shape does
+                           (and (not= parent-id (:parent-id copy))
+                                (not (ctsl/any-layout? main-objects main-parent-id)))
+                           (pcb/update-shapes [(:id copy)]
+                                              (comp cto/unapply-layout-item-tokens ctsl/remove-layout-item-data)
+                                              {:ignore-touched true})
+
+                           (not (and (ctk/swapped? copy) (ctk/instance-head? main-shape)))
+                           (follow (:id copy) main-id))
+
+                         (contains? holders main-id)
+                         (let [changes (add-holder changes parent-id main-shape index)
+                               objects (pcb/get-objects changes)
+                               holder  (d/seek #(= main-id (:shape-ref (get objects %)))
+                                               (:shapes (get objects parent-id)))]
+                           (follow changes holder main-id))
+
+                         :else
+                         changes)))
+                   changes
+                   (vec (:shapes (get main-objects main-parent-id)))))]
+          (follow changes (:id shape-inst) (:id shape-main)))))))
 
 (defn- rehead-pushed-swap
   "A pushed swap becomes a plain nested copy. Its old position's
