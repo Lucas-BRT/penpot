@@ -727,7 +727,7 @@
 (defn- component-attrs-from-change
   "Build CREATE attrs for `:add-component` (objects are not projected)."
   [{:keys [id name path main-instance-id main-instance-page
-           annotation variant-id variant-properties]}]
+           annotation variant-id variant-properties layer-properties]}]
   (cond-> {:id                 id
            :name               (or name "Component")
            :path               (or path "")
@@ -735,7 +735,8 @@
            :main-instance-page main-instance-page}
     (some? annotation) (assoc :annotation annotation)
     (some? variant-id) (assoc :variant-id variant-id)
-    (seq variant-properties) (assoc :variant-properties variant-properties)))
+    (seq variant-properties) (assoc :variant-properties variant-properties)
+    (seq layer-properties) (assoc :layer-properties layer-properties)))
 
 (defn- apply-add-component
   [index {:keys [id] :as change}]

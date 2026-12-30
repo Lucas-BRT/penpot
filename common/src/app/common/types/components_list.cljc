@@ -33,30 +33,36 @@
   (assoc component :modified-at (dt/now)))
 
 (defn add-component
-  [fdata {:keys [id name path main-instance-id main-instance-page annotation variant-id variant-properties]}]
+  [fdata {:keys [id name path main-instance-id main-instance-page annotation variant-id variant-properties layer-properties]}]
   (let [fdata (update fdata :components assoc id (touch {:id id :name name :path path}))]
     (cond-> (update-in fdata [:components id] assoc :main-instance-id main-instance-id :main-instance-page main-instance-page)
       annotation (update-in [:components id] assoc :annotation annotation)
       variant-id (update-in [:components id] assoc :variant-id variant-id)
-      variant-properties (update-in [:components id] assoc :variant-properties variant-properties))))
+      variant-properties (update-in [:components id] assoc :variant-properties variant-properties)
+      (seq layer-properties) (update-in [:components id] assoc :layer-properties (vec layer-properties)))))
 
 (def removable-attrs
   "The optional component attrs that a `:mod-component` change can remove."
+  [:annotation :variant-id :variant-properties :layer-properties])
+
+(def ^:private attrs-removed-when-absent
+  "Those that a change without `:removed-attrs` removes. The changes from
+  before that list do not know the other ones."
   [:annotation :variant-id :variant-properties])
 
 (defn get-removed-attrs
   "The set of `removable-attrs` that a `:mod-component` change removes. With
   `:removed-attrs`, only the attrs that it names. A change without that list
-  removes every attr that is absent or nil. `:only-modified-at` removes
-  nothing."
+  removes the `attrs-removed-when-absent` that are absent or nil.
+  `:only-modified-at` removes nothing."
   [{:keys [removed-attrs only-modified-at] :as change}]
   (cond
     only-modified-at      #{}
     (some? removed-attrs) (set removed-attrs)
-    :else                 (into #{} (filter #(nil? (get change %))) removable-attrs)))
+    :else                 (into #{} (filter #(nil? (get change %))) attrs-removed-when-absent)))
 
 (defn mod-component
-  [file-data {:keys [id name path main-instance-id main-instance-page objects annotation variant-id variant-properties modified-at] :as change}]
+  [file-data {:keys [id name path main-instance-id main-instance-page objects annotation variant-id variant-properties layer-properties modified-at] :as change}]
   (d/update-in-when file-data [:components id]
                     (fn [component]
                       (let [removed  (get-removed-attrs change)
@@ -102,12 +108,18 @@
                                        (assoc :variant-properties variant-properties)
 
                                        (contains? removed :variant-properties)
-                                       (dissoc :variant-properties))
+                                       (dissoc :variant-properties)
+
+                                       (some? layer-properties)
+                                       (assoc :layer-properties layer-properties)
+
+                                       (contains? removed :layer-properties)
+                                       (dissoc :layer-properties))
 
                             ;; The set of properties that doesn't mark a component as touched
                             diff     (set/difference
                                       (ctk/diff-components component new-comp)
-                                      #{:annotation :modified-at :variant-id :variant-properties})]
+                                      #{:annotation :modified-at :variant-id :variant-properties :layer-properties})]
 
                         (if (empty? diff)
                           new-comp

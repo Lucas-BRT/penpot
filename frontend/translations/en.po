@@ -7885,6 +7885,22 @@ msgstr "Wrap"
 msgid "workspace.options.component.overrides.z-index"
 msgstr "Z-index"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:65, src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:102, src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:150
+msgid "workspace.options.component.properties"
+msgstr "Component properties"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:117
+msgid "workspace.options.component.properties.add-boolean"
+msgstr "Create property to show the layer"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:95
+msgid "workspace.options.component.properties.boolean-name"
+msgstr "Show %s"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:53
+msgid "workspace.options.component.properties.remove"
+msgstr "Remove property %s"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component.cljs:805
 msgid "workspace.options.component.swap"
 msgstr "Swap component"

@@ -7969,6 +7969,22 @@ msgstr "Ajuste de línea"
 msgid "workspace.options.component.overrides.z-index"
 msgstr "Z-index"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:65, src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:102, src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:150
+msgid "workspace.options.component.properties"
+msgstr "Propiedades del componente"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:117
+msgid "workspace.options.component.properties.add-boolean"
+msgstr "Crear propiedad para mostrar la capa"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:95
+msgid "workspace.options.component.properties.boolean-name"
+msgstr "Mostrar %s"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:53
+msgid "workspace.options.component.properties.remove"
+msgstr "Eliminar la propiedad %s"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component.cljs:805
 msgid "workspace.options.component.swap"
 msgstr "Intercambiar componente"

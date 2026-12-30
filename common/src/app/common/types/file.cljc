@@ -846,6 +846,7 @@
                                        :name (:name component)
                                        :path (:path component)
                                        :annotation (:annotation component)
+                                       :layer-properties (:layer-properties component)
                                        :main-instance-id (:id main-instance-shape)
                                        :main-instance-page page-id}))
 

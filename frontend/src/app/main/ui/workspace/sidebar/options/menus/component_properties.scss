@@ -1,0 +1,68 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) KALEIDOS SUBSIDIARY SL
+
+@use "ds/_sizes.scss" as *;
+@use "ds/typography.scss" as t;
+@use "../../../sidebar/common/sidebar.scss" as sidebar;
+
+.layer-properties {
+  @include sidebar.option-grid-structure;
+
+  > * {
+    grid-column: span 8;
+  }
+}
+
+.layer-properties-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+}
+
+.properties {
+  grid-column: span 8;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.property-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-xs);
+}
+
+.add-property {
+  inline-size: 100%;
+}
+
+.copy-property {
+  @include sidebar.option-grid-structure;
+}
+
+.copy-property-name {
+  @include t.use-typography("body-small");
+
+  grid-column: span 3;
+  align-self: center;
+  margin-inline-start: var(--sp-s);
+  color: var(--color-foreground-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy-property-value {
+  grid-column: span 5;
+  display: flex;
+  align-items: center;
+  min-block-size: $sz-32;
+  padding-inline-start: var(--sp-s);
+}

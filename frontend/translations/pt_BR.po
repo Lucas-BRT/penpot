@@ -3832,6 +3832,22 @@ msgstr "Quebra de linha"
 msgid "workspace.options.component.overrides.z-index"
 msgstr "Z-index"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:65, src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:102, src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:150
+msgid "workspace.options.component.properties"
+msgstr "Propriedades do componente"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:117
+msgid "workspace.options.component.properties.add-boolean"
+msgstr "Criar propriedade para mostrar a camada"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:95
+msgid "workspace.options.component.properties.boolean-name"
+msgstr "Mostrar %s"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_properties.cljs:53
+msgid "workspace.options.component.properties.remove"
+msgstr "Remover a propriedade %s"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/constraints.cljs:188
 msgid "workspace.options.constraints"
 msgstr "Ancoragem"

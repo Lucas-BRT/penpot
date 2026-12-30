@@ -992,7 +992,7 @@
    (add-component changes id path name updated-shapes main-instance-id main-instance-page nil nil nil))
   ([changes id path name updated-shapes main-instance-id main-instance-page annotation]
    (add-component changes id path name updated-shapes main-instance-id main-instance-page annotation nil nil))
-  ([changes id path name updated-shapes main-instance-id main-instance-page annotation variant-id variant-properties & {:keys [apply-changes-local-library?]}]
+  ([changes id path name updated-shapes main-instance-id main-instance-page annotation variant-id variant-properties & {:keys [apply-changes-local-library? layer-properties]}]
    (assert-page-id! changes)
    (assert-objects! changes)
    (let [page-id (::page-id (meta changes))
@@ -1034,7 +1034,9 @@
                                (some? variant-id)
                                (assoc :variant-id variant-id)
                                (seq variant-properties)
-                               (assoc :variant-properties variant-properties)))
+                               (assoc :variant-properties variant-properties)
+                               (seq layer-properties)
+                               (assoc :layer-properties layer-properties)))
                        (into (map mk-change) updated-shapes))))
          (update :undo-changes
                  (fn [undo-changes]
@@ -1052,14 +1054,14 @@
          (apply-changes-local {:apply-to-library? apply-changes-local-library?})))))
 
 (defn- optional-fields-change
-  "The `:annotation`, `:variant-id`, `:variant-properties` and `:removed-attrs`
-   entries of a `:mod-component` change that takes `from` to `to`. A field is
-   present when `to` has a value for it. `:removed-attrs` names the fields that
-   only `from` has, and is empty when nothing is removed."
+  "The `ctkl/removable-attrs` and `:removed-attrs` entries of a
+   `:mod-component` change that takes `from` to `to`. A field is present when
+   `to` has a value for it. `:removed-attrs` names the fields that only `from`
+   has, and is empty when nothing is removed."
   [from to]
   (let [field (fn [component k]
                 (cond-> (get component k)
-                  (= k :variant-properties) not-empty))]
+                  (#{:variant-properties :layer-properties} k) not-empty))]
     (reduce (fn [result k]
               (let [value (field to k)]
                 (cond

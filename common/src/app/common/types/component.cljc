@@ -20,12 +20,27 @@
    [app.common.types.plugins :as ctpg]
    [app.common.types.text :as txt]
    [app.common.types.variant :as ctv]
+   [app.common.uuid :as uuid]
    [clojure.walk :as walk]
    [cuerdas.core :as str]))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; SCHEMA
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(def layer-property-types
+  "What a layer property of a component lets its copies change of the layer it
+   is linked to: whether it shows (`:boolean`)."
+  #{:boolean})
+
+(def schema:layer-property
+  "A property of a component linked to a layer of its main. The copies change
+   that layer from the property, as any other override."
+  [:map
+   [:id ::sm/uuid]
+   [:name [:string {:max ctv/property-max-length}]]
+   [:type (into [:enum] layer-property-types)]
+   [:shape-id ::sm/uuid]])
 
 (def schema:component
   [:merge
@@ -37,6 +52,7 @@
     [:objects {:gen/max 10 :optional true} ctp/schema:objects]
     [:main-instance-id ::sm/uuid]
     [:main-instance-page ::sm/uuid]
+    [:layer-properties {:optional true} [:vector schema:layer-property]]
     [:plugin-data {:optional true} ctpg/schema:plugin-data]]
    ctv/schema:variant-component])
 
@@ -336,6 +352,16 @@
   (into #{}
         (filter #(not= (get comp1 %) (get comp2 %)))
         (concat (keys comp1) (keys comp2))))
+
+(defn remap-layer-properties
+  "The layer properties `properties` linked to the new shapes of `ids-map`
+   (old id -> new id), without those of other shapes."
+  [properties ids-map]
+  (into []
+        (keep (fn [{:keys [shape-id] :as property}]
+                (when-let [shape-id (get ids-map shape-id)]
+                  (assoc property :id (uuid/next) :shape-id shape-id))))
+        properties))
 
 (defn allow-duplicate?
   [objects shape]

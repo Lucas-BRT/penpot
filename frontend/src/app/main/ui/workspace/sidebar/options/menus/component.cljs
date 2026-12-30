@@ -44,6 +44,7 @@
    [app.main.ui.hooks :as h]
    [app.main.ui.workspace.sidebar.assets.common :as cmm]
    [app.main.ui.workspace.sidebar.options.menus.component-overrides :refer [component-overrides*]]
+   [app.main.ui.workspace.sidebar.options.menus.component-properties :refer [component-copy-properties* component-main-properties*]]
    [app.main.ui.workspace.sidebar.options.menus.variants-help-modal]
    [app.util.debug :as dbg]
    [app.util.dom :as dom]
@@ -1140,8 +1141,15 @@
                                     :shapes shapes
                                     :data data}])
 
+          (when (and main-instance? (not multi))
+            [:> component-main-properties* {:component component
+                                            :data data}])
+
           (when (and can-swap? (not is-swap-opened) (not multi) (not all-broken?))
-            [:> component-overrides* {:shape-id id}])
+            [:*
+             [:> component-copy-properties* {:shape-id id
+                                             :libraries libraries}]
+             [:> component-overrides* {:shape-id id}]])
 
           (when (and (not is-swap-opened) (not multi))
             [:> component-annotation* {:id id

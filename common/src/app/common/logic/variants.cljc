@@ -303,6 +303,40 @@
       [[] {}]
       shapes))))
 
+(defn- link-properties
+  "`old-paths`, the path of each shape of the main of `old-component` by id,
+   with the layers of its properties at the path, in `new-paths`, of the
+   layer the property with the same name and type has in `new-component`: a
+   switch relates them whatever their names."
+  [old-paths new-paths old-component new-component]
+  (let [by-name (into {} (map (juxt (juxt :type :name) :shape-id)) (:layer-properties new-component))
+        linked  (into {}
+                      (keep (fn [{:keys [type name shape-id]}]
+                              (let [path (get new-paths (get by-name [type name]))]
+                                (when (and (some? path) (contains? old-paths shape-id))
+                                  [shape-id path]))))
+                      (:layer-properties old-component))
+        taken   (set (vals linked))]
+    (into (d/removem #(contains? taken (val %)) old-paths) linked)))
+
+(defn- switch-paths
+  "The paths that relate the shapes of `old-main`, a main found with its
+   context, with those of the main of `new-component` of `new-ldata` (see
+   `add-unique-path`): `[old-paths new-paths]`, by shape id."
+  [libraries old-main new-ldata new-component]
+  (let [paths         (fn [objects root]
+                        (into {} (map (juxt :id :shape-path))
+                              (add-unique-path (reverse (cfh/get-children-with-self objects (:id root)))
+                                               objects (:id root))))
+        old-component (ctf/get-component libraries (:component-file old-main) (:component-id old-main)
+                                         :include-deleted? true)
+        new-paths     (paths (:objects (ctf/get-component-container new-ldata new-component))
+                             (ctf/get-component-root new-ldata new-component))]
+    [(when old-main
+       (link-properties (paths (:objects (:container (meta old-main))) old-main)
+                        new-paths old-component new-component))
+     new-paths]))
+
 (defn- move-to-root-first
   "Adds, before all the `changes` of a switch, a move of `shape` to the root,
    so it is not deleted with the original copy (its undo, run last, puts it
@@ -585,15 +619,10 @@
         ;; Creates a map to quickly find a child of the new-shape by its shape-path
         new-shapes-map     (into {} (map (juxt :shape-path identity)) new-shapes-w-path)
 
-        ;; Adds a :shape-path attribute to the children of the orig-ref-shape,
-        ;; that contains the type of its ancestors and its name
-        o-ref-shapes-wp    (add-unique-path
-                            (reverse (cfh/get-children-with-self orig-ref-objects (:id orig-base-ref-shape)))
-                            orig-ref-objects
-                            (:id orig-base-ref-shape))
-
         ;; Creates a map to quickly find a child of the orig-ref-shape by its shape-path
-        o-ref-shapes-p-map  (into {} (map (juxt :id :shape-path)) o-ref-shapes-wp)
+        new-ldata           (or (get-in libraries [(:component-file new-shape) :data]) ldata)
+        new-component       (ctkl/get-component new-ldata (:component-id new-shape))
+        [o-ref-shapes-p-map] (switch-paths libraries orig-base-ref-shape new-ldata new-component)
 
         ;; Each touched child of the original-shape, with the shape it refers
         ;; to in the main and the child of the new-shape that has the same
@@ -683,8 +712,7 @@
                                                         o-ref-shapes-p-map new-paths counterpart))
                                     changes
                                     grid-pairs)
-        new-ldata           (or (get-in libraries [(:component-file new-shape) :data]) ldata)
-        new-main            (ctf/get-component-root new-ldata (ctkl/get-component new-ldata (:component-id new-shape)))
+        new-main            (ctf/get-component-root new-ldata new-component)
         ;; An authored orientation carries only where both variants share it
         parent              (get page-objects (:parent-id original-shape))
         ref-parent          (get orig-ref-objects (:parent-id orig-base-ref-shape))
@@ -835,19 +863,15 @@
   (let [objects      (:objects page)
         container    (ctn/make-container page :page)
         base-ref     (ctf/find-remote-shape container libraries shape {:with-context? true})
-        ref-objects  (:objects (:container (meta base-ref)))
-        ref-paths    (when base-ref
-                       (into {} (map (juxt :id :shape-path))
-                             (add-unique-path (reverse (cfh/get-children-with-self ref-objects (:id base-ref)))
-                                              ref-objects (:id base-ref))))
         component    (ctkl/get-component ldata component-id)
+        [ref-paths new-paths] (switch-paths libraries base-ref ldata component)
         main         (ctf/get-component-root ldata component)
         main-objects (:objects (ctf/get-component-container ldata component))
         main-ids     (into #{} (map :id) (cfh/get-children-with-self main-objects (:id main)))
         ;; the copies the new main holds, by path
-        new-copies   (into {} (comp (filter ctk/instance-head?) (map (juxt :shape-path identity)))
-                           (add-unique-path (reverse (cfh/get-children-with-self main-objects (:id main)))
-                                            main-objects (:id main)))
+        new-copies   (into {} (comp (map main-objects) (filter ctk/instance-head?)
+                                    (map (juxt (comp new-paths :id) identity)))
+                           main-ids)
         ;; the shapes a swap that takes the place of `place` is inside: the
         ;; ancestors of `place` in the new main, and those of the head
         holders      (fn [place]
@@ -876,16 +900,10 @@
   (let [objects       (:objects page)
         container     (ctn/make-container page :page)
         base-ref      (ctf/find-remote-shape container libraries shape {:with-context? true})
-        with-paths    (fn [objects root]
-                        (add-unique-path (reverse (cfh/get-children-with-self objects (:id root)))
-                                         objects (:id root)))
-        ref-paths     (when base-ref
-                        (into {} (map (juxt :id :shape-path))
-                              (with-paths (:objects (:container (meta base-ref))) base-ref)))
         component     (ctkl/get-component ldata component-id)
-        main          (ctf/get-component-root ldata component)
         main-objects  (:objects (ctf/get-component-container ldata component))
-        new-children  (into {} (map (juxt :shape-path identity)) (with-paths main-objects main))
+        [ref-paths new-paths] (switch-paths libraries base-ref ldata component)
+        new-children  (into {} (map (fn [[id path]] [path (get main-objects id)])) new-paths)
         outer-swapped (clsw/outer-swapped-ids container libraries shape (:id base-ref))]
     (into {}
           (comp (remove #(or (ctk/swapped? %) (contains? outer-swapped (:id %))

@@ -108,7 +108,7 @@
 
         new-instance-shapes (into [] xf-shape new-instance-shapes)]
 
-    [new-instance-shape new-instance-shapes]))
+    [new-instance-shape new-instance-shapes @ids-map]))
 
 (defn generate-duplicate-component
   "Create a new component copied from the one with the given id."
@@ -120,7 +120,7 @@
         ;; Since variants, we can duplicate a component into another page
         target-page-id     (or page-id (:id main-instance-page))
 
-        [new-main-instance-shape new-main-instance-shapes]
+        [new-main-instance-shape new-main-instance-shapes ids-map]
         (duplicate-component component new-component-id new-component-file (:data library) new-shape-id delta new-variant-id)]
 
     [new-main-instance-shape
@@ -137,7 +137,8 @@
                             (:annotation component)
                             (or new-variant-id (:variant-id component))
                             (:variant-properties component)
-                            {:apply-changes-local-library? apply-changes-local-library?})
+                            {:apply-changes-local-library? apply-changes-local-library?
+                             :layer-properties (ctk/remap-layer-properties (:layer-properties component) ids-map)})
          ;; Update grid layout if the new main instance is inside
          (pcb/update-shapes
           [(:frame-id new-main-instance-shape)]

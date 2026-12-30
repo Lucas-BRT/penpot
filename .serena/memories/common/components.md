@@ -31,6 +31,12 @@ Start at `app.common.types.component`, `app.common.types.container` and the comp
 - Switch carry compares the two mains' geometry with `gsh/close-attrs?`, never exact equality: the clean target already has the copy's rotation, which turns 100 into 99.99999999999994. Non-geometry scalars compare exactly. After carrying, the switch syncs its new subtree once from the updated builder objects, so untouched children follow a retained root size through constraints.
 - Duplication checks `cld/allow-duplicate?`: the copy-structure guard plus the component nesting-loop guard at the actual destination. A finite repeated component tree can become an expanding one when a child is added in its main.
 
+## Layer properties
+
+- A component row can carry `:layer-properties` (optional): named controls linked by `:shape-id` to a layer of its main (`:boolean`: whether it shows). They hold no value: a copy changes its layer as any other override, so sync, reset and switch need nothing of their own. Code: `app.common.logic.component-properties` (`clcp`).
+- A property whose layer left the main stays stored and `clcp/get-properties` skips it, so undoing the deletion brings it back. Read through that function, not the raw key.
+- A variant switch pairs the layers of the properties with the same name and type, whatever the names of the layers (`clv/switch-paths`). Duplicating a main remaps `:shape-id` (`ctk/remap-layer-properties`).
+
 ## Referential integrity and repair
 
 - Referential and semantic validation lives in `app.common.files.validate`. Full `validate-file` visits page roots, orphan shapes and component records, and checks that a present tokens library has a `:tokens-status`. Incremental `validate-file-affected` checks affected pages and components but omits that token check. `validate-file!` raises `:validation` / `:referential-integrity` with details. `update-file-v2` uses change-scoped validation; schema validation is separate in `mem:common/changes`.

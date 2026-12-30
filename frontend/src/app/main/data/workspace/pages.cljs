@@ -317,7 +317,9 @@
                                    new-page-id
                                    (:annotation component)
                                    new-variant-id
-                                   (:variant-properties component))))
+                                   (:variant-properties component)
+                                   ;; the layers of the main keep their ids
+                                   {:layer-properties (:layer-properties component)})))
 
             ;; Generate the new page objects from the old page objects
             objects

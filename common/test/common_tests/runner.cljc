@@ -102,6 +102,7 @@
    [common-tests.logic.comp-sync-test]
    [common-tests.logic.comp-token-overrides-test]
    [common-tests.logic.comp-touched-test]
+   [common-tests.logic.component-properties-test]
    [common-tests.logic.composable-gen-test]
    [common-tests.logic.composable-oracle-test]
    [common-tests.logic.composable-runner-test]
@@ -284,6 +285,7 @@
    'common-tests.logic.comp-sync-test
    'common-tests.logic.comp-token-overrides-test
    'common-tests.logic.comp-touched-test
+   'common-tests.logic.component-properties-test
    'common-tests.logic.composable-gen-test
    'common-tests.logic.composable-oracle-test
    'common-tests.logic.composable-runner-test

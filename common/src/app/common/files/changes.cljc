@@ -342,7 +342,8 @@
      [:main-instance-page ::sm/uuid]
      ;; Only used by external processes (like Penpot SDK)
      [:variant-id {:optional true} ::sm/uuid]
-     [:variant-properties {:optional true} [:vector ctv/schema:variant-property]]]]
+     [:variant-properties {:optional true} [:vector ctv/schema:variant-property]]
+     [:layer-properties {:optional true} [:vector ctk/schema:layer-property]]]]
 
    [:mod-component
     [:map {:title "ModComponentChange"}
@@ -352,8 +353,9 @@
      [:path {:optional true} :string]
      [:variant-id {:optional true} ::sm/uuid]
      [:variant-properties {:optional true} [:vector ctv/schema:variant-property]]
+     [:layer-properties {:optional true} [:vector ctk/schema:layer-property]]
      [:removed-attrs {:optional true}
-      [:vector [:enum :annotation :variant-id :variant-properties]]]
+      [:vector [:enum :annotation :variant-id :variant-properties :layer-properties]]]
      [:only-modified-at {:optional true} :boolean]]]
 
    [:del-component
