@@ -3220,6 +3220,29 @@
                   data' file-id (changed-components data sync)
                   libraries current-file-id 1)))
 
+(defn- take-proposed-placement
+  "Give the shape `shape-id` and its children the geometry they have in
+   `placed`, the objects a sync proposes. The sync places the parent before
+   its layout does, so they follow the parent where it is."
+  [changes placed shape-id]
+  (let [objects  (pcb/get-objects changes)
+        parent   (get objects (:parent-id (get objects shape-id)))
+        proposed (get placed (:id parent))
+        offset   (if proposed
+                   (gpt/subtract (first (:points parent)) (first (:points proposed)))
+                   (gpt/point 0 0))]
+    (pcb/update-shapes
+     changes (cfh/get-children-ids-with-self objects shape-id)
+     (fn [shape]
+       (let [expected (cond-> (get placed (:id shape))
+                        (not (gpt/close? offset (gpt/point 0 0))) (gsh/move offset))
+             attrs    (cond-> placement-geometry-attrs
+                        (= :path (:type shape)) (conj :content))]
+         (if (= (:type shape) (:type expected))
+           (merge shape (select-keys expected attrs))
+           shape)))
+     {:ignore-touched true})))
+
 (defn- settle-reset-placement
   "Place a reset nested head as an ordinary copy of its position when its
    geometry was overridden, or a copy between it and the head that owns its
@@ -3250,23 +3273,8 @@
                                                          (pcb/with-container container)
                                                          (pcb/with-objects objects))
                                                      file (assoc libraries (:id file) file)
-                                                     container (:id head) false)
-                placed   (pcb/get-objects proposal)
-                ;; the sync places the parent before its layout does; follow the parent where it is
-                offset   (if-let [proposed (get placed (:id parent))]
-                           (gpt/subtract (first (:points parent)) (first (:points proposed)))
-                           (gpt/point 0 0))]
-            (pcb/update-shapes
-             changes (cfh/get-children-ids-with-self objects shape-id)
-             (fn [shape]
-               (let [expected (cond-> (get placed (:id shape))
-                                (not (gpt/close? offset (gpt/point 0 0))) (gsh/move offset))
-                     attrs    (cond-> placement-geometry-attrs
-                                (= :path (:type shape)) (conj :content))]
-                 (if (= (:type shape) (:type expected))
-                   (merge shape (select-keys expected attrs))
-                   shape)))
-             {:ignore-touched true}))
+                                                     container (:id head) false)]
+            (take-proposed-placement changes (pcb/get-objects proposal) shape-id))
           changes))
       changes)))
 
@@ -3308,3 +3316,73 @@
       (settle-reset-placement file-full libraries container id)
       (reset-layout-item file-full libraries container id)
       (reassign-parent-grid-cells container id)))
+
+(defn generate-reset-override
+  "Reset one override of a copy: the group `group` of the copy shape
+  `shape-id`, one of those `ctn/get-copy-overrides` lists. The shape takes
+  the value and the token a sync gives it without that override, and keeps
+  everything else. The reset of a swap is the one of the swapped head."
+  [changes file libraries container shape-id group]
+  (if (= group :swap-group)
+    (generate-reset-component changes file libraries container shape-id)
+    (let [objects    (:objects container)
+          shape      (get objects shape-id)
+          text?      (cfh/text-shape? shape)
+          text-group (when text? (contains? txt/text-groups group))
+          content?   (and text? (or text-group (= group :content-group)))
+          touched    (cond-> (disj (set (:touched shape)) group)
+                       (and content? (not text-group))
+                       (set/difference txt/text-groups))
+          touched    (cond-> touched
+                       (and text-group (empty? (txt/text-overrides touched))) (disj :content-group))
+          objects'   (assoc-in objects [shape-id :touched] touched)
+          file'      (cond-> file
+                       (= :page (:type container))
+                       (assoc-in [:data :pages-index (:id container) :objects] objects'))
+          libraries' (assoc libraries (:id file) file')
+          container' (assoc container :objects objects')
+          component  (ctf/find-ref-component file' container' libraries' shape :include-deleted? true)
+          owner      (d/seek #(= (:id component) (:component-id %))
+                             (ctn/get-parent-copy-heads objects' shape))
+          ;; the content of a swapped head comes from its own component
+          heads      (cond-> [(:id owner)] (ctk/swapped? shape) (conj shape-id))]
+      (if (nil? owner)
+        changes
+        (let [placed   (reduce (fn [objects head-id]
+                                 (let [container (assoc container' :objects objects)]
+                                   (-> (pcb/empty-changes)
+                                       (pcb/with-container container)
+                                       (pcb/with-objects objects)
+                                       (generate-sync-shape-direct file' libraries' container head-id false)
+                                       (pcb/get-objects))))
+                               objects'
+                               heads)
+              proposed (get placed shape-id)
+              attrs    (if content?
+                         [:content]
+                         (filterv #(= group (ctk/resolve-sync-group (:type shape) %)) (keys ctk/sync-attrs)))
+              ;; the attributes whose tokens go with the group
+              styles   (if content?
+                         (mapcat #(get-in txt/style-units [% :attrs])
+                                 (if text-group [group] (keys txt/style-units)))
+                         attrs)
+              changes  (-> changes
+                           (pcb/with-container container)
+                           (pcb/with-objects objects)
+                           (pcb/update-shapes [shape-id] #(assoc % :touched touched) {:ignore-touched true}))
+              changes  (if (contains? #{:geometry-group :flip-group} group)
+                         (-> changes
+                             (take-proposed-placement placed shape-id)
+                             (pcb/resize-parents [shape-id]))
+                         (pcb/update-shapes changes [shape-id]
+                                            (fn [shape]
+                                              (reduce (fn [shape attr]
+                                                        (if (some? (get proposed attr))
+                                                          (assoc shape attr (get proposed attr))
+                                                          (dissoc shape attr)))
+                                                      shape
+                                                      attrs))
+                                            {:ignore-touched true}))]
+          (cond-> changes
+            (seq styles)
+            (generate-update-tokens container shape proposed #{} false (set styles) proposed)))))))

@@ -7765,6 +7765,210 @@ msgstr "Editar una nota"
 msgid "workspace.options.component.main"
 msgstr "Principal"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:103
+msgid "workspace.options.component.overrides"
+msgstr "Cambios en la copia (%s)"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:59
+msgid "workspace.options.component.overrides.absolute"
+msgstr "Posición absoluta"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:61
+msgid "workspace.options.component.overrides.align-self"
+msgstr "Alineación en el layout"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:31
+msgid "workspace.options.component.overrides.blur"
+msgstr "Desenfoque"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:42
+msgid "workspace.options.component.overrides.clip"
+msgstr "Recortar contenido"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:62
+msgid "workspace.options.component.overrides.component"
+msgstr "Componente intercambiado"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:39
+msgid "workspace.options.component.overrides.constraints"
+msgstr "Restricciones"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:37
+msgid "workspace.options.component.overrides.content"
+msgstr "Contenido"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:40
+msgid "workspace.options.component.overrides.export"
+msgstr "Exportación"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:27
+msgid "workspace.options.component.overrides.fill"
+msgstr "Relleno"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:36
+msgid "workspace.options.component.overrides.flip"
+msgstr "Volteo"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:64
+msgid "workspace.options.component.overrides.font-family"
+msgstr "Familia tipográfica"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:66
+msgid "workspace.options.component.overrides.font-size"
+msgstr "Tamaño de la fuente"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:65
+msgid "workspace.options.component.overrides.font-weight"
+msgstr "Peso de la fuente"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:46
+msgid "workspace.options.component.overrides.gap"
+msgstr "Espacio entre elementos"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:51
+msgid "workspace.options.component.overrides.grid-cells"
+msgstr "Celdas de la cuadrícula"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:50
+msgid "workspace.options.component.overrides.grid-columns"
+msgstr "Columnas de la cuadrícula"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:49
+msgid "workspace.options.component.overrides.grid-rows"
+msgstr "Filas de la cuadrícula"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:41
+msgid "workspace.options.component.overrides.guides"
+msgstr "Guías"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:54
+msgid "workspace.options.component.overrides.height-sizing"
+msgstr "Ajuste del alto"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:43
+msgid "workspace.options.component.overrides.layout"
+msgstr "Layout"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:44
+msgid "workspace.options.component.overrides.layout-align"
+msgstr "Alineación del layout"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:45
+msgid "workspace.options.component.overrides.layout-direction"
+msgstr "Dirección del layout"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:68
+msgid "workspace.options.component.overrides.letter-spacing"
+msgstr "Espaciado entre letras"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:67
+msgid "workspace.options.component.overrides.line-height"
+msgstr "Altura de línea"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:34
+msgid "workspace.options.component.overrides.lock"
+msgstr "Bloqueo"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:52
+msgid "workspace.options.component.overrides.margin"
+msgstr "Margen"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:38
+msgid "workspace.options.component.overrides.mask"
+msgstr "Máscara"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:58
+msgid "workspace.options.component.overrides.max-height"
+msgstr "Alto máx."
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:56
+msgid "workspace.options.component.overrides.max-width"
+msgstr "Ancho máx."
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:57
+msgid "workspace.options.component.overrides.min-height"
+msgstr "Alto mín."
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:55
+msgid "workspace.options.component.overrides.min-width"
+msgstr "Ancho mín."
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:26
+msgid "workspace.options.component.overrides.name"
+msgstr "Nombre"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:32
+msgid "workspace.options.component.overrides.opacity"
+msgstr "Opacidad y modo de fusión"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:48
+msgid "workspace.options.component.overrides.padding"
+msgstr "Padding"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:29
+msgid "workspace.options.component.overrides.radius"
+msgstr "Radio de borde"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:115
+msgid "workspace.options.component.overrides.reset"
+msgstr "Restablecer %s en %s"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:30
+msgid "workspace.options.component.overrides.shadow"
+msgstr "Sombra"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:35
+msgid "workspace.options.component.overrides.size"
+msgstr "Tamaño y posición"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:28
+msgid "workspace.options.component.overrides.stroke"
+msgstr "Borde"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:63
+msgid "workspace.options.component.overrides.text"
+msgstr "Texto"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:72
+msgid "workspace.options.component.overrides.text-align"
+msgstr "Alineación del texto"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:70
+msgid "workspace.options.component.overrides.text-case"
+msgstr "Mayúsculas y minúsculas"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:69
+msgid "workspace.options.component.overrides.text-decoration"
+msgstr "Decoración del texto"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:73
+msgid "workspace.options.component.overrides.text-direction"
+msgstr "Dirección del texto"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:74
+msgid "workspace.options.component.overrides.text-style"
+msgstr "Estilo del texto"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:71
+msgid "workspace.options.component.overrides.typography"
+msgstr "Tipografía"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:33
+msgid "workspace.options.component.overrides.visibility"
+msgstr "Visibilidad"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:53
+msgid "workspace.options.component.overrides.width-sizing"
+msgstr "Ajuste del ancho"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:47
+msgid "workspace.options.component.overrides.wrap"
+msgstr "Ajuste de línea"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/component_overrides.cljs:60
+msgid "workspace.options.component.overrides.z-index"
+msgstr "Z-index"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/component.cljs:805
 msgid "workspace.options.component.swap"
 msgstr "Intercambiar componente"

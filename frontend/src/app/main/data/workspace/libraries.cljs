@@ -868,6 +868,37 @@
                                {:ids (cons id (cfh/get-parent-ids (:objects container) id))})
                (dwu/commit-undo-transaction undo-id))))))
 
+(defn reset-override
+  "Reset one override of a copy in the current page: the group `group` of the
+   shape `shape-id`, as `ctn/get-copy-overrides` lists them."
+  [shape-id group]
+  (dm/assert! (uuid? shape-id))
+  (dm/assert! (keyword? group))
+  (ptk/reify ::reset-override
+    ptk/WatchEvent
+    (watch [it state _]
+      (let [page-id    (:current-page-id state)
+            file       (dsh/lookup-file state)
+            container  (ctn/get-container (:data file) :page page-id)
+            objects    (:objects container)
+            undo-id    (js/Symbol)
+            undo-group (uuid/next)
+            changes    (-> (pcb/empty-changes it)
+                           (pcb/set-undo-group undo-group)
+                           (cll/generate-reset-override file (:files state) container shape-id group))
+            shape      (get (pcb/get-objects changes) shape-id)]
+        (when (seq (:redo-changes changes))
+          (rx/of (dwu/start-undo-transaction undo-id)
+                 (dch/commit-changes changes)
+                 (when (and (features/active-feature? state "render-wasm/v1")
+                            (cfh/text-shape? shape)
+                            (not= :fixed (:grow-type shape)))
+                   (dwwt/resize-wasm-text-all [shape-id] {:undo-group undo-group}))
+                 (ptk/data-event :layout/update
+                                 {:ids (into [shape-id] (cfh/get-parent-ids objects shape-id))
+                                  :undo-group undo-group})
+                 (dwu/commit-undo-transaction undo-id)))))))
+
 (defn reset-components
   "Cancels all modifications in the shapes with the given ids"
   [ids]

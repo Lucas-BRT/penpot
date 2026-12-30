@@ -709,6 +709,32 @@
              [parent-id (get-frame parent-id)]
              (recur (:parent-id parent)))))))))
 
+;; --- COPY OVERRIDES
+
+(def ^:private layout-item-groups
+  (into #{} (keep #(ctk/resolve-sync-group :rect %)) ctk/swap-keep-attrs))
+
+(defn- listed-overrides
+  "The override groups of the copy shape `shape` to list: a text shows the
+   parts of its content it overrides, not the content that holds them."
+  [{:keys [touched] :as shape}]
+  (cond->> touched
+    (and (cfh/text-shape? shape) (some cttx/text-groups touched))
+    (remove #{:content-group})))
+
+(defn get-copy-overrides
+  "The overrides of the copy `head-id` and the layers in it, in tree order:
+   a vector of `{:shape-id :group}`. The layout item values of a copy root
+   belong to the layout it sits in, not to its main, so they are left out."
+  [objects head-id]
+  (into []
+        (mapcat (fn [{:keys [id] :as shape}]
+                  (->> (listed-overrides shape)
+                       (remove #(and (ctk/instance-root? shape) (contains? layout-item-groups %)))
+                       (sort)
+                       (map #(array-map :shape-id id :group %)))))
+        (cfh/get-children-with-self objects head-id)))
+
 ;; --- SHAPE UPDATE
 
 (def token-attr->text-groups

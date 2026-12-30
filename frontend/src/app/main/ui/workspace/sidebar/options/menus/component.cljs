@@ -43,6 +43,7 @@
    [app.main.ui.ds.tooltip.tooltip :refer [tooltip*]]
    [app.main.ui.hooks :as h]
    [app.main.ui.workspace.sidebar.assets.common :as cmm]
+   [app.main.ui.workspace.sidebar.options.menus.component-overrides :refer [component-overrides*]]
    [app.main.ui.workspace.sidebar.options.menus.variants-help-modal]
    [app.util.debug :as dbg]
    [app.util.dom :as dom]
@@ -1138,6 +1139,9 @@
             [:> component-variant* {:components components
                                     :shapes shapes
                                     :data data}])
+
+          (when (and can-swap? (not is-swap-opened) (not multi) (not all-broken?))
+            [:> component-overrides* {:shape-id id}])
 
           (when (and (not is-swap-opened) (not multi))
             [:> component-annotation* {:id id

@@ -1,0 +1,45 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) KALEIDOS SUBSIDIARY SL
+
+@use "ds/typography.scss" as t;
+
+.overrides {
+  grid-column: span 8;
+}
+
+.overrides-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.override {
+  @include t.use-typography("body-small");
+
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: var(--sp-s);
+}
+
+.override-layer,
+.override-property {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.override-layer {
+  margin-inline-start: var(--sp-s);
+  color: var(--color-foreground-secondary);
+}
+
+.override-property {
+  color: var(--color-foreground-primary);
+}
