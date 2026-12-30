@@ -9,6 +9,7 @@
    [app.common.data :as d]
    [app.common.files.changes-builder :as pcb]
    [app.common.files.validate :as cfv]
+   [app.common.geom.point :as gpt]
    [app.common.logic.duplicate :as cld]
    [app.common.logic.instances :as cli]
    [app.common.logic.libraries :as cll]
@@ -152,6 +153,25 @@
     (t/is (= [(thi/id :popup-2)] (targets file :trigger-2)))
     (t/is (= (thi/id :trigger-2) (:position-relative-to (first (:interactions (shape-of file :trigger-2))))))
     (t/is (= [] (overrides file :copy-2)))))
+
+(t/deftest a-new-copy-of-a-main-whose-interactions-were-removed-has-none
+  (let [file    (-> (setup)
+                    (edit :main (navigate-to :home))
+                    (edit :trigger (navigate-to :popup))
+                    (edit :main #(update % :interactions ctsi/remove-interaction 0))
+                    (edit :trigger #(update % :interactions ctsi/remove-interaction 0)))
+        page    (thf/current-page file)
+        [shape changes]
+        (cli/generate-instantiate-component (-> (pcb/empty-changes nil (:id page))
+                                                (pcb/with-page page)
+                                                (pcb/with-objects (:objects page))
+                                                (pcb/with-library-data (:data file)))
+                                            (:objects page) (:id file) (thi/id :card) (gpt/point 500 500)
+                                            page {(:id file) file})
+        objects (:objects (thf/current-page (check file changes)))]
+    (t/is (= [] (:interactions (shape-of file :main))))
+    (t/is (every? #(not (contains? (get objects %) :interactions))
+                  (cons (:id shape) (:shapes (get objects (:id shape))))))))
 
 (t/deftest an-interaction-added-to-the-main-reaches-its-copies
   (let [file (-> (setup)
@@ -331,6 +351,17 @@
                  (swap :copy :card-b true)
                  (label-children))]
     (t/is (= [(thi/id :new-popup)] (targets file :new-trigger)))
+    (t/is (= [] (overrides file :copy)))))
+
+(t/deftest a-switch-to-a-variant-whose-interactions-were-removed-leaves-none
+  (let [file (-> (setup-variants)
+                 (edit :trigger-a (navigate-to :home))
+                 (edit :trigger-b (navigate-to :home))
+                 (edit :trigger-b #(update % :interactions ctsi/remove-interaction 0))
+                 (swap :copy :card-b true)
+                 (label-children))]
+    (t/is (= [] (:interactions (shape-of file :trigger-b))))
+    (t/is (empty? (targets file :new-trigger)))
     (t/is (= [] (overrides file :copy)))))
 
 (t/deftest a-switch-keeps-the-interactions-the-copy-overrides

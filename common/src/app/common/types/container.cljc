@@ -475,8 +475,13 @@
            (update shape :parent-id #(or % (:frame-id shape))))
 
          relink          (if main-instance? ctsi/relink-interactions ctsi/inherit-interactions)
-         fix-shape       #(-> (fix-parent-id %)
-                              (d/update-when :interactions relink @new-ids))]
+         fix-shape
+         (fn [shape]
+           (let [interactions (some-> (:interactions shape) (relink @new-ids))]
+             (cond-> (fix-parent-id shape)
+               (some? interactions) (assoc :interactions interactions)
+               ;; a copy of a main with none has not the attribute
+               (nil? interactions)  (dissoc :interactions))))]
 
      [(fix-shape new-shape)
       (mapv fix-shape new-shapes)])))
