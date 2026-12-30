@@ -19,6 +19,7 @@
    [app.main.data.tokenscript :as ts]
    [app.main.data.workspace.tokens.application :as dwta]
    [app.main.data.workspace.tokens.library-edit :as dwtl]
+   [app.main.data.workspace.tokens.remapping :as dwtr]
    [app.main.store :as st]
    [app.plugins.register :as r]
    [app.plugins.system-events :as se]
@@ -344,10 +345,21 @@
          (do
            (u/check-editable-tokens file-id)
            (let [token (u/locate-token file-id set-id id)]
-             (if (valid-token-candidate? file-id set-id token {:name value})
-               (st/emit! (-> (dwtl/update-token set-id id {:name value})
-                             (se/add-event plugin-id)))
-               (u/not-valid plugin-id :name value))))))}
+             (cond
+               (not (valid-token-candidate? file-id set-id token {:name value}))
+               (u/not-valid plugin-id :name value)
+
+               ;; The shapes and the tokens that use the token follow, as
+               ;; when the interface remaps the references. One undo step
+               ;; reverts it all.
+               (not= value (:name token))
+               (let [undo-group (uuid/next)]
+                 (st/emit! (-> (dwtl/update-token set-id id {:name value} :undo-group undo-group)
+                               (se/add-event plugin-id))
+                           (dwtr/remap-tokens (:name token) value
+                                              :undo-group undo-group
+                                              :scope :all
+                                              :set-id set-id))))))))}
 
     :type
     {:this true

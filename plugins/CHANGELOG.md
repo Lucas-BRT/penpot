@@ -20,6 +20,7 @@
 - **plugin-runtime:** For the open file, `FileVersion.restore()` waits until the restored page and its token values are ready. For a file that is not open, it resolves when the server confirms the restore.
 - **plugin-types, plugin-runtime:** `Shape.applyToken()`, `Token.applyToShapes()` and `Token.applyToSelected()` always apply the token. Given explicit properties, a second call with the same token used to remove it.
 - **plugin-types, plugin-runtime:** `Shape.applyToken()` and `Token.applyToShapes()` also apply the token to shapes of a page that is not open, with its value and the layouts it changes. They used to do nothing there. They reject shapes of another file.
+- **plugin-types, plugin-runtime:** Setting `Token.name` also updates the shapes and the tokens that use the token, in one undo step. They used to keep the old name and lose the token.
 
 ## 1.7.0 (2026-12-03)
 

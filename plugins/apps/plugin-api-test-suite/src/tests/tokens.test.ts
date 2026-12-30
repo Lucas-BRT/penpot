@@ -645,6 +645,30 @@ describe('Tokens', () => {
       dup.remove();
     });
 
+    test('a new token name reaches the shapes and tokens that use it', async (ctx) => {
+      const set = activeSet(ctx, unique('set'));
+      const token = set.addToken({
+        type: 'color',
+        name: unique('color.'),
+        value: '#112233',
+      });
+      const alias = set.addToken({
+        type: 'color',
+        name: unique('alias.'),
+        value: `{${token.name}}`,
+      });
+      const rect = ctx.penpot.createRectangle();
+      ctx.board.appendChild(rect);
+      rect.applyToken(token, ['fill']);
+      await waitFor(() => rect.tokens.fill === token.name);
+
+      const name = unique('renamed.');
+      token.name = name;
+      await waitFor(() => rect.tokens.fill === name);
+      expect(rect.tokens.fill).toBe(name);
+      expect(alias.value).toBe(`{${name}}`);
+    });
+
     test('token edits reject missing, self, cyclic, and dotted-name conflicts', (ctx) => {
       const set = activeSet(ctx, unique('set'));
       const prefix = unique('tree');

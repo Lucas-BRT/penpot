@@ -1134,6 +1134,62 @@
                    [plugin-id :applyToShapes message]]
                   @errors)))))))
 
+;; Shapes and token values refer to a token by its name, so a rename through the
+;; API takes them along, as the remapping of the interface does.
+
+(defn- referenced-token-fixture
+  "Store with the token `color.primary`, the token `color.alias` that refers to
+  it, and a rectangle with each one applied to its fill."
+  []
+  (let [file   (token-source-file :local)
+        set-id (ctob/get-id (first (ctob/get-sets (ctht/get-tokens-lib file))))
+        file   (-> file
+                   (ctht/update-tokens-lib
+                    #(ctob/add-token % set-id (ctob/make-token :name "color.alias"
+                                                               :type :color
+                                                               :value "{color.primary}")))
+                   (ctho/add-rect :rect1)
+                   (ctho/add-rect :rect2)
+                   (ctht/apply-token-to-shape :rect1 "color.primary" [:fill] [:fill] "#ff0000")
+                   (ctht/apply-token-to-shape :rect2 "color.alias" [:fill] [:fill] "#ff0000"))]
+    {:file file :store (ths/setup-store file)}))
+
+(t/deftest ^:async token-rename-updates-the-shapes-and-tokens-that-use-it
+  (let [{:keys [store]} (referenced-token-fixture)]
+    (await
+     (mock/with-mocks* {st/state store st/stream (ptk/input-stream store)}
+       (let [^js token (token-by-name "color.primary")]
+         (st/emit! (tohs/watch-undo-stack))
+         (set! (.-name token) "brand.primary")
+         (await (async/wait-for #(= "brand.primary" (first (fill-of store :rect1)))
+                                "the shape follows the renamed token"))
+         (t/is (= "brand.primary" (.-name token)))
+         (t/is (= ["brand.primary" "#ff0000"] (fill-of store :rect1)))
+         (t/is (= "{brand.primary}" (.-value (token-by-name "color.alias"))))
+         (t/is (= ["color.alias" "#ff0000"] (fill-of store :rect2)))
+
+         (t/testing "a later change of the value reaches the shapes"
+           (set! (.-value token) "#00ff00")
+           (await (async/wait-for #(= ["#00ff00" "#00ff00"]
+                                      [(second (fill-of store :rect1)) (second (fill-of store :rect2))])
+                                  "the shapes take the new value"))))))))
+
+(t/deftest ^:async token-rename-is-one-undo-step
+  (let [{:keys [store]} (referenced-token-fixture)]
+    (await
+     (mock/with-mocks* {st/state store st/stream (ptk/input-stream store)}
+       (let [^js token (token-by-name "color.primary")]
+         (st/emit! (tohs/watch-undo-stack))
+         (set! (.-name token) "brand.primary")
+         (await (async/wait-for #(= "brand.primary" (first (fill-of store :rect1)))
+                                "the shape follows the renamed token"))
+         (await (async/settle))
+         (st/emit! dwu/undo)
+         (await (async/wait-for #(= "color.primary" (.-name token)) "undo of the rename"))
+         (await (async/settle))
+         (t/is (= ["color.primary" "#ff0000"] (fill-of store :rect1)))
+         (t/is (= "{color.primary}" (.-value (token-by-name "color.alias")))))))))
+
 (t/deftest ^:async library-tokens-source-requires-content-write-permission
   (let [file         (token-source-file :local)
         source       (token-source-file :source)
