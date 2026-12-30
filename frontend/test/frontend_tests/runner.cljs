@@ -129,6 +129,7 @@
    [frontend-tests.logic.rename-variant-test]
    [frontend-tests.logic.resize-booleans-test]
    [frontend-tests.logic.scale-selected-test]
+   [frontend-tests.logic.reset-component-layout-test]
    [frontend-tests.logic.sidebar-transform-coalescing-test]
    [frontend-tests.logic.swap-in-main-test]
    [frontend-tests.logic.transform-in-variant-test]
@@ -496,6 +497,7 @@
    'frontend-tests.logic.transform-in-variant-test
    'frontend-tests.main.refs-test
    'frontend-tests.main-errors-test
+   'frontend-tests.logic.reset-component-layout-test
    'frontend-tests.logic.sidebar-transform-coalescing-test
    'frontend-tests.logic.swap-in-main-test
    'frontend-tests.logic.update-position-test
