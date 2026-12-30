@@ -9,7 +9,7 @@ Intended semantics of copies, `:touched` and component sync. This is the spec: w
 - Authored write: a value the user set on that shape: sidebar edit, direct canvas transform of that shape, text content edit, explicit rename, applying a token to it.
 - Derived write: a value computed from other shapes or from measurement: children placed by a transformed parent, constraint resize, layout reflow, text auto-grow, `:position-data`, automatic naming, token value propagation, library color/typography sync, repair, sync itself. Derived writes never touch.
 - Taking a token off a copy shape is an authored write: it touches the groups of the attributes the token set. The values stay, the token stays off on sync, and resetting the overrides brings the main's token back.
-- A token's name travels with the value it sets: sync, update main and switch copy it only for an attribute whose value they copy too. Layout item attributes are not synced at a component root (each root sits in its own layout), so neither are their tokens.
+- A token's name travels with the value it sets: sync, update main and switch copy it only for an attribute whose value they copy too. Layout item attributes are not synced at a component root (each root sits in its own layout), so neither are their tokens. The tokens of a text follow its style units, case and decoration included, which are not sync attrs (`token-sync-group`).
 - Expected geometry of a copy shape: the near main's geometry placed relative to the copy's parent and resized through the shape's constraints (`app.common.geom.shapes.constraints`), with layout-owned and grow-owned dimensions left to layout/measurement.
 
 ## Override rule (holds once sync has settled)

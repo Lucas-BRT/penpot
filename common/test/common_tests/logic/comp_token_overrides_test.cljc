@@ -255,6 +255,50 @@
         (t/is (= (d/index-by identity (constantly "text.lg") token-attrs)
                  (:applied-tokens (ths/get-shape file' :copy-text))))))))
 
+(defn- applied-tokens
+  [file label]
+  (:applied-tokens (ths/get-shape file label)))
+
+(t/deftest test-text-case-token-on-main-reaches-the-copy
+  (let [file' (-> (setup-text)
+                  (apply-token :main-text "case.upper" #{:text-case}
+                               (set-text-attrs {:text-transform "uppercase"}))
+                  (tho/propagate-component-changes :component))]
+    (t/is (= "uppercase" (text-attr file' :copy-text :text-transform)))
+    (t/is (= {:text-case "case.upper"} (applied-tokens file' :copy-text)))))
+
+(t/deftest test-text-decoration-token-on-main-reaches-the-copy
+  (let [file' (-> (setup-text)
+                  (apply-token :main-text "text.underline" #{:text-decoration}
+                               (set-text-attrs {:text-decoration "underline"}))
+                  (tho/propagate-component-changes :component))]
+    (t/is (= "underline" (text-attr file' :copy-text :text-decoration)))
+    (t/is (= {:text-decoration "text.underline"} (applied-tokens file' :copy-text)))))
+
+(t/deftest test-raw-text-case-on-copy-takes-no-token-from-the-main
+  (let [file' (-> (setup-text)
+                  (tho/change-shape :copy-text (set-text-attrs {:text-transform "lowercase"}))
+                  (apply-token :main-text "case.upper" #{:text-case}
+                               (set-text-attrs {:text-transform "uppercase"}))
+                  (tho/propagate-component-changes :component))]
+    (t/is (= "lowercase" (text-attr file' :copy-text :text-transform)))
+    (t/is (empty? (applied-tokens file' :copy-text)))))
+
+(t/deftest test-update-main-pushes-the-text-case-token-of-the-copy
+  (let [file' (-> (setup-text)
+                  (apply-token :copy-text "case.upper" #{:text-case}
+                               (set-text-attrs {:text-transform "uppercase"}))
+                  (update-main :copy))]
+    (t/is (= "uppercase" (text-attr file' :main-text :text-transform)))
+    (t/is (= {:text-case "case.upper"} (applied-tokens file' :main-text)))))
+
+(t/deftest test-update-main-pushes-the-font-size-token-of-the-copy
+  (let [file' (-> (setup-text)
+                  (apply-token :copy-text "size.lg" #{:font-size} (set-text-attrs {:font-size "24"}))
+                  (update-main :copy))]
+    (t/is (= "24" (text-attr file' :main-text :font-size)))
+    (t/is (= {:font-size "size.lg"} (applied-tokens file' :main-text)))))
+
 ;; ---- Variants
 
 (t/deftest test-switch-keeps-the-padding-token-of-the-copy

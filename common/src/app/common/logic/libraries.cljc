@@ -131,7 +131,6 @@
 (declare update-grid-copy-attrs)
 (declare update-layout-children)
 (declare update-swapped-placement)
-(declare token-attrs-by-sync-attr)
 
 (defn pretty-file
   [file-id libraries current-file-id]
@@ -1278,6 +1277,23 @@
       (fix? :layout-item-h-sizing :width) (assoc :layout-item-h-sizing fixed)
       (fix? :layout-item-v-sizing :height) (assoc :layout-item-v-sizing fixed))))
 
+;; The token attributes of each attribute whose tokens sync; the
+;; `layout-grid-cells` are not synced automatically. The case and the
+;; decoration of a text live only in its content, so they are no sync attrs.
+(def ^:private token-attrs-by-sync-attr
+  (into {}
+        (comp (remove #(= :layout-grid-cells %))
+              (map (juxt identity cto/shape-attr->token-attrs)))
+        (into [:text-transform :text-decoration] (keys ctk/sync-attrs))))
+
+(defn- token-sync-group
+  "The touched group that owns the tokens of the attribute `attr` in a shape
+   of `type`. The styles of a text live in its content, so their tokens
+   follow the text override groups."
+  [type attr]
+  (or (when (= :text type) (txt/style-unit-of attr))
+      (ctk/resolve-sync-group type attr)))
+
 (defn- with-main-values
   "`shape-inst`, a copy shape, with the values of `shape-main`, its main
    shape, in the groups it does not override, other than its placement:
@@ -1287,13 +1303,15 @@
   [shape-inst shape-main]
   (let [touched (or (:touched shape-inst) #{})
         type    (:type shape-inst)
-        inherited? (fn [attr]
-                     (let [group (ctk/resolve-sync-group type attr)]
-                       (and (some? group)
-                            (not (contains? touched group))
-                            (not (contains? placement-groups group)))))
-        attrs   (filter inherited? (keys ctk/sync-attrs))
-        tokens  (into #{} (mapcat #(get token-attrs-by-sync-attr %)) attrs)]
+        inherited? (fn [group]
+                     (and (some? group)
+                          (not (contains? touched group))
+                          (not (contains? placement-groups group))))
+        attrs   (filter #(inherited? (ctk/resolve-sync-group type %)) (keys ctk/sync-attrs))
+        tokens  (into #{}
+                      (mapcat (fn [[attr token-attrs]]
+                                (when (inherited? (token-sync-group type attr)) token-attrs)))
+                      token-attrs-by-sync-attr)]
     (cond-> (reduce #(assoc %1 %2 (get shape-main %2)) shape-inst attrs)
       (seq tokens)
       (assoc :applied-tokens (merge (apply dissoc (:applied-tokens shape-inst) tokens)
@@ -2057,14 +2075,6 @@
                        [{:type :mod-obj :id (:id dest-shape) :operations redo-ops}]
                        [{:type :mod-obj :id (:id dest-shape) :operations (operations (:applied-tokens dest-shape) old-values)}]))))
 
-;; The token attributes of each attribute whose tokens sync; the
-;; `layout-grid-cells` are not synced automatically.
-(def ^:private token-attrs-by-sync-attr
-  (into {}
-        (comp (remove #(= :layout-grid-cells %))
-              (map (juxt identity cto/shape-attr->token-attrs)))
-        (keys ctk/sync-attrs)))
-
 (defn generate-update-tokens
   "Copy into `dest-shape` the tokens `origin-shape` applies to the attributes
   it syncs: with `omit-touched?`, only those whose group is not in `touched`;
@@ -2075,17 +2085,13 @@
   (if (and (empty? (:applied-tokens origin-shape))
            (empty? (:applied-tokens dest-shape)))
     changes
-    (let [;; the styles of a text live in its content, so its tokens follow
-          ;; the text override groups
-          text?   (cfh/text-shape? dest-shape)
-          touched (cond-> touched
-                    text? (-> set (into (txt/text-overrides touched))))
+    (let [touched (cond-> touched
+                    (cfh/text-shape? dest-shape) (-> set (into (txt/text-overrides touched))))
 
           applied-tokens
           (reduce-kv (fn [applied-tokens attr token-attrs]
-                       (let [sync-group (or (when text? (txt/style-unit-of attr))
-                                            (ctk/resolve-sync-group (:type origin-shape) attr)
-                                            (ctk/resolve-sync-group (:type dest-shape) attr))]
+                       (let [sync-group (or (token-sync-group (:type dest-shape) attr)
+                                            (ctk/resolve-sync-group (:type origin-shape) attr))]
                          (if (and (or (not omit-touched?) (not (touched sync-group)))
                                   (or (empty? valid-attrs) (contains? valid-attrs attr)))
                            (into applied-tokens token-attrs)
@@ -2384,7 +2390,7 @@
         content-only? (and omit-touched?
                            (ctk/swapped? dest-shape)
                            (= (:id dest-shape) (:id dest-root)))
-        token-attrs   (cond-> (set (keys ctk/sync-attrs))
+        token-attrs   (cond-> (set (keys token-attrs-by-sync-attr))
                         (not layout-item?) (set/difference layout-child-attrs)
                         content-only?      (set/difference placement-attrs))
 
