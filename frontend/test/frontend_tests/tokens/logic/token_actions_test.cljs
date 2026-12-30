@@ -17,6 +17,7 @@
    [app.common.types.tokens-lib :as ctob]
    [app.common.types.tokens-status :as ctos]
    [app.main.data.workspace.colors :as dc]
+   [app.main.data.workspace.shape-layout :as dwsl]
    [app.main.data.workspace.tokens.application :as dwta]
    [app.main.data.workspace.tokens.library-edit :as dwtl]
    [app.main.data.workspace.wasm-text :as dwwt]
@@ -27,7 +28,8 @@
    [frontend-tests.helpers.state :as ths]
    [frontend-tests.helpers.wasm :as thw]
    [frontend-tests.tokens.helpers.state :as tohs]
-   [frontend-tests.tokens.helpers.tokens :as toht]))
+   [frontend-tests.tokens.helpers.tokens :as toht]
+   [potok.v2.core :as ptk]))
 
 (t/use-fixtures :each
   {:before (fn []
@@ -1657,6 +1659,24 @@
                           (cths/get-shape :child))]
            (t/is (= :multiple (:layout-item-margin-type child')))
            (t/is (= [0 0 8 0] (ctl/child-margins child')))))))))
+
+(t/deftest test-raw-gap-detaches-only-the-token-of-its-axis
+  (t/async
+    done
+    (let [file  (setup-file-with-spacing-token
+                 {:layout-gap-type :multiple
+                  :layout-gap {:row-gap 0 :column-gap 0}}
+                 nil)
+          store (ths/setup-store file)
+          id    (cthi/id :frame-layout)]
+      (tohs/run-store-async
+       store done [(toggle-spacing-token file :frame-layout #{:row-gap :column-gap})]
+       (fn [_]
+         (ptk/emit! store (dwsl/update-layout #{id} {:layout-gap {:column-gap 33}}))
+         (let [frame' (-> (ths/get-file-from-state @store)
+                          (cths/get-shape :frame-layout))]
+           (t/is (= {:row-gap 8 :column-gap 33} (:layout-gap frame')))
+           (t/is (= {:row-gap "spacing.md"} (:applied-tokens frame')))))))))
 
 (t/deftest test-detach-styles-color
   (t/testing "applying a color token to a shape with color styles should detach the styles"

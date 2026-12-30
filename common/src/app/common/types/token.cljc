@@ -436,6 +436,9 @@
     :stroke-width-right :strokes
     :stroke-width-bottom :strokes
     :stroke-width-left :strokes
+    (:p1 :p2 :p3 :p4) :layout-padding
+    (:m1 :m2 :m3 :m4) :layout-item-margin
+    (:row-gap :column-gap) :layout-gap
     token-attr))
 
 (defn- shape-attr->token-attrs*
@@ -468,6 +471,11 @@
        changed-sub-attr
        #{:m1 :m2 :m3 :m4})
 
+     (= :layout-gap shape-attr)
+     (if (seq changed-sub-attr)
+       changed-sub-attr
+       spacing-gap-keys)
+
      (font-size-keys shape-attr)       #{shape-attr :typography}
      (letter-spacing-keys shape-attr)  #{shape-attr :typography}
      (font-family-keys shape-attr)     #{shape-attr :typography}
@@ -492,7 +500,8 @@
 (defn shape-attr->token-attrs
   "Returns the token-attr affected when a given attribute in a shape is changed.
    The sub-attr is for attributes that may have multiple values, like strokes
-   (may be width or color) and layout padding & margin (may have 4 edges)."
+   (may be width or color), layout padding & margin (may have 4 edges) and
+   layout gap (may have 2 axes)."
   ([shape-attr]
    (shape-attr->token-attrs-1 shape-attr))
   ([shape-attr changed-sub-attr]

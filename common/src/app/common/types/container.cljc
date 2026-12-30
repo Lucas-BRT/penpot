@@ -608,6 +608,17 @@
 
 ;; --- SHAPE UPDATE
 
+(defn- token-attr->sync-groups
+  "Get the sync groups of the attributes that a token sets in a shape. The tokens
+   that set several text styles, or one that is only synced as part of the text
+   content, give the groups that guard the applied token itself."
+  [shape-type token-attr]
+  (case token-attr
+    :typography                    #{:text-font-group :text-display-group}
+    (:text-case :text-decoration) #{:text-display-group}
+    (some-> (ctk/resolve-sync-group shape-type (ctt/token-attr->shape-attr token-attr))
+            (hash-set))))
+
 (defn- get-token-groups
   "Get the sync attrs groups that are affected by changes in applied tokens.
 
@@ -625,8 +636,7 @@
                                      changed-token-attrs)
 
         changed-groups         (into #{}
-                                     (comp (map ctt/token-attr->shape-attr)
-                                           (keep #(ctk/resolve-sync-group shape-type %)))
+                                     (mapcat #(token-attr->sync-groups shape-type %))
                                      changed-token-attrs)
 
         changed-groups      (if (and text-shape?

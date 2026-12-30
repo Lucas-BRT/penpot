@@ -420,15 +420,14 @@
    (ptk/reify ::update-layout
      ptk/WatchEvent
      (watch [_ _ _]
-       (let [undo-id       (js/Symbol)
-             padding-attrs (-> (get changes :layout-padding)
-                               keys
-                               set)]
+       (let [undo-id   (js/Symbol)
+             ;; The sides or axes that change, so only their tokens are unapplied
+             sub-attrs (into #{} (mapcat #(keys (get changes %))) [:layout-padding :layout-gap])]
          (rx/of (dwu/start-undo-transaction undo-id)
                 (dwsh/update-shapes ids #(update-shape-layout % changes)
                                     (cond-> options
-                                      (seq padding-attrs)
-                                      (assoc :changed-sub-attr padding-attrs)))
+                                      (seq sub-attrs)
+                                      (assoc :changed-sub-attr sub-attrs)))
                 (ptk/data-event :layout/update {:ids ids})
                 (dwu/commit-undo-transaction undo-id)
                 (when (or (:layout-align-content changes) (:layout-justify-content changes))
