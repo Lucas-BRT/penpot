@@ -43,6 +43,7 @@
    [app.render-wasm.reader-texts :as rtx]
    [app.util.globals :as ug]
    [app.util.i18n :refer [tr]]
+   [app.util.timers :as ts]
    [beicon.v2.core :as rx]
    [potok.v2.core :as ptk]
    [promesa.core :as p]))
@@ -117,6 +118,8 @@
       ;; tab.
       (let [name (str "viewer-" file-id)]
         (unchecked-set ug/global "name" name))
+      ;; So the first click that changes a variant doesn't wait for them.
+      (run! #(ts/schedule-on-idle 1000 %) pcb/warm-up-checks)
       ;; Make every `cf/resolve-file-media` call (inspector, code panel,
       ;; image previews, ...) share-link aware for the lifetime of this
       ;; viewer. Cleared by `finalize` below.

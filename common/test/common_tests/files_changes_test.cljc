@@ -2413,3 +2413,7 @@
                     {:type :mov-objects :parent-id parent-id :shapes [id]}]]
       (t/is (= #{component-id}
                (ch/components-changed {} (assoc change :component-id component-id)))))))
+
+(t/deftest warm-up-checks-accept-what-they-check
+  (doseq [check pcb/warm-up-checks]
+    (t/is (some? (check)))))

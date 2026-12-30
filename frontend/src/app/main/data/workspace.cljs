@@ -438,7 +438,12 @@
     ptk/WatchEvent
     (watch [_ _ _]
       (rx/of (dp/check-open-plugin)
-             (fdf/fix-deleted-fonts-for-local-library file-id)))))
+             (fdf/fix-deleted-fonts-for-local-library file-id)))
+
+    ptk/EffectEvent
+    (effect [_ _ _]
+      ;; So the first edit doesn't wait for them.
+      (run! #(tm/schedule-on-idle 1000 %) pcb/warm-up-checks))))
 
 (defn- compute-shape-stats
   "Compute shape statistics in a single pass over pages-index.

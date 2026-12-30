@@ -45,6 +45,13 @@
 (def check-changes
   (sm/check-fn schema:changes))
 
+(def warm-up-checks
+  "Functions that compile the schemas that the first change of a session is
+  checked with. They take about as long as the change itself, so a client
+  can call them, one at a time, while nothing else is going on."
+  [#(cfc/check-changes [])
+   #(cts/check-shape (cts/setup-shape {:type :rect :x 0 :y 0 :width 1 :height 1}))])
+
 (defn empty-changes
   ([origin page-id]
    (let [changes (empty-changes origin)]
