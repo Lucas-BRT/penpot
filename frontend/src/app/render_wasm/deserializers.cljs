@@ -39,7 +39,8 @@
         y         (aget heapf32 (+ offset 5))
         width     (aget heapf32 (+ offset 6))
         height    (aget heapf32 (+ offset 7))
-        direction (aget heapu32 (+ offset 8))]
+        direction (aget heapu32 (+ offset 8))
+        ellipsis  (= 1 (aget heapu32 (+ offset 9)))]
     {:paragraph paragraph
      :span      span
      :start-pos start-pos
@@ -48,7 +49,8 @@
      :y         y
      :width     width
      :height    height
-     :direction direction}))
+     :direction direction
+     :ellipsis  ellipsis}))
 
 (defn translate-direction
   [direction]

@@ -8,6 +8,7 @@
   (:require-macros [app.main.style :as stl])
   (:require
    [app.common.data :as d]
+   [app.common.math :as mth]
    [app.common.types.text :as txt]
    [app.common.uuid :as uuid]
    [app.config :as cf]
@@ -25,6 +26,8 @@
    [app.main.ui.components.title-bar :refer [title-bar*]]
    [app.main.ui.context :as ctx]
    [app.main.ui.ds.buttons.icon-button :refer [icon-button*]]
+   [app.main.ui.ds.controls.checkbox :refer [checkbox*]]
+   [app.main.ui.ds.controls.numeric-input :refer [numeric-input*]]
    [app.main.ui.ds.controls.radio-buttons :refer [radio-buttons*]]
    [app.main.ui.ds.controls.shared.searchable-options-dropdown :refer [searchable-options-dropdown*]]
    [app.main.ui.ds.foundations.assets.icon :as i]
@@ -149,6 +152,20 @@
                          :name      "vertical-align-text-options"
                          :options   options}]]))
 
+(defn- update-text-size-attrs
+  "Changes attrs of the text shapes that can change the size of their box, in
+  one undo step."
+  [ids update-fn]
+  (let [uid (js/Symbol)]
+    (st/emit! (dwu/start-undo-transaction uid))
+    (st/emit! (dwsh/update-shapes ids update-fn))
+
+    (when (features/active-feature? @st/state "render-wasm/v1")
+      (st/emit! (dwwt/resize-wasm-text-all ids)
+                (ptk/data-event :layout/update {:ids ids})))
+    ;; We asynchronously commit so every sychronous event is resolved first and inside the transaction
+    (ts/schedule #(st/emit! (dwu/commit-undo-transaction uid)))))
+
 (mf/defc grow-options*
   [{:keys [ids values on-blur]}]
   (let [grow-type (:grow-type values)
@@ -172,16 +189,8 @@
          (mf/deps ids on-blur)
          (fn [value]
            (on-blur)
-           (let [uid (js/Symbol)
-                 grow-type (keyword value)]
-             (st/emit! (dwu/start-undo-transaction uid))
-             (st/emit! (dwsh/update-shapes ids #(assoc % :grow-type grow-type)))
-
-             (when (features/active-feature? @st/state "render-wasm/v1")
-               (st/emit! (dwwt/resize-wasm-text-all ids)
-                         (ptk/data-event :layout/update {:ids ids})))
-             ;; We asynchronously commit so every sychronous event is resolved first and inside the transaction
-             (ts/schedule #(st/emit! (dwu/commit-undo-transaction uid))))
+           (let [grow-type (keyword value)]
+             (update-text-size-attrs ids #(assoc % :grow-type grow-type)))
            (when (some? on-blur) (on-blur))))]
 
     [:div {:class (stl/css :grow-options)}
@@ -189,6 +198,53 @@
                          :on-change handle-change
                          :name      "grow-text-options"
                          :options   options}]]))
+
+(mf/defc truncate-options*
+  [{:keys [ids values on-blur]}]
+  (let [text-overflow (:text-overflow values)
+        max-lines     (:max-lines values)
+        ;; A mixed selection (:multiple) shows unchecked
+        truncate?     (= :ellipsis text-overflow)
+
+        handle-toggle
+        (mf/use-fn
+         (mf/deps ids on-blur truncate?)
+         (fn []
+           (update-text-size-attrs
+            ids
+            (if truncate?
+              #(dissoc % :text-overflow :max-lines)
+              #(assoc % :text-overflow :ellipsis)))
+           (when (some? on-blur) (on-blur))))
+
+        handle-max-lines-change
+        (mf/use-fn
+         (mf/deps ids)
+         (fn [value]
+           (update-text-size-attrs
+            ids
+            (if (some? value)
+              #(assoc % :max-lines (mth/round value))
+              #(dissoc % :max-lines)))))]
+
+    [:div {:class (stl/css :truncate-options)}
+     [:> checkbox* {:id "truncate-text"
+                    :label (tr "workspace.options.text-options.truncate")
+                    :checked truncate?
+                    :on-change handle-toggle}]
+     (when truncate?
+       [:> numeric-input* {:class (stl/css :max-lines-input)
+                           :min 1
+                           :nillable true
+                           :placeholder (if (= :multiple max-lines)
+                                          (tr "settings.multiple")
+                                          "--")
+                           :text-icon (tr "workspace.options.text-options.max-lines")
+                           :property (tr "workspace.options.text-options.max-lines")
+                           :name "max-lines"
+                           :value max-lines
+                           :on-change handle-max-lines-change
+                           :on-blur on-blur}])]))
 
 (mf/defc text-decoration-options*
   [{:keys [values on-change on-blur token-applied]}]
@@ -299,6 +355,10 @@
                      (get n-values :font-weight))
          (identical? (get o-values :grow-type)
                      (get n-values :grow-type))
+         (identical? (get o-values :text-overflow)
+                     (get n-values :text-overflow))
+         (identical? (get o-values :max-lines)
+                     (get n-values :max-lines))
          (identical? (get o-values :letter-spacing)
                      (get n-values :letter-spacing))
          (identical? (get o-values :list-style-type)
@@ -627,6 +687,9 @@
            [:> vertical-align* common-props]
            [:> text-decoration-options* (mf/spread-props common-props {:token-applied current-token-name})]
            [:> text-direction-options* common-props]])
+
+        (when more-options-open?
+          [:> truncate-options* common-props])
 
         (when (and more-options-open? text-lists-enabled?)
           [:> list-options* common-props])])]))

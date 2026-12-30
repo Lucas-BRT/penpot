@@ -12,6 +12,7 @@
    [app.common.record :as crc]
    [app.common.schema :as sm]
    [app.common.types.fills :as types.fills]
+   [app.common.types.shape :as cts]
    [app.common.types.text :as txt]
    [app.main.data.workspace.shapes :as dwsh]
    [app.main.data.workspace.texts :as dwt]
@@ -496,6 +497,53 @@
             :else
             (do
               (st/emit! (dwsh/update-shapes [id] #(assoc % :grow-type value)))
+              (when (features/active-feature? @st/state "render-wasm/v1")
+                (st/emit! (dwwt/resize-wasm-text-debounce id)))))))}
+
+     {:name "textOverflow"
+      :get #(some-> % u/proxy->shape :text-overflow d/name)
+      :set
+      (fn [self value]
+        (let [id       (obj/get self "$id")
+              overflow (some-> value keyword)]
+          (cond
+            (not (or (nil? value) (contains? cts/text-overflows overflow)))
+            (u/not-valid plugin-id :textOverflow value)
+
+            (not (r/check-permission plugin-id "content:write"))
+            (u/not-valid plugin-id :textOverflow "Plugin doesn't have 'content:write' permission")
+
+            (not (u/page-active? page-id))
+            (u/not-valid plugin-id :textOverflow "Cannot modify a page that is not currently active")
+
+            :else
+            (do
+              (st/emit! (dwsh/update-shapes [id] (if (nil? value)
+                                                   #(dissoc % :text-overflow :max-lines)
+                                                   #(assoc % :text-overflow overflow))))
+              (when (features/active-feature? @st/state "render-wasm/v1")
+                (st/emit! (dwwt/resize-wasm-text-debounce id)))))))}
+
+     {:name "maxLines"
+      :get #(-> % u/proxy->shape :max-lines)
+      :set
+      (fn [self value]
+        (let [id (obj/get self "$id")]
+          (cond
+            (not (or (nil? value) (and (sm/valid-safe-int? value) (pos? value))))
+            (u/not-valid plugin-id :maxLines value)
+
+            (not (r/check-permission plugin-id "content:write"))
+            (u/not-valid plugin-id :maxLines "Plugin doesn't have 'content:write' permission")
+
+            (not (u/page-active? page-id))
+            (u/not-valid plugin-id :maxLines "Cannot modify a page that is not currently active")
+
+            :else
+            (do
+              (st/emit! (dwsh/update-shapes [id] (if (nil? value)
+                                                   #(dissoc % :max-lines)
+                                                   #(assoc % :max-lines value))))
               (when (features/active-feature? @st/state "render-wasm/v1")
                 (st/emit! (dwwt/resize-wasm-text-debounce id)))))))}
 

@@ -40,6 +40,7 @@
 (def ^:const SECTION-FLEX 0x100)
 (def ^:const SECTION-FILLS 0x200)
 (def ^:const SECTION-STROKES 0x400)
+(def ^:const SECTION-TEXT-TRUNCATION 0x800)
 
 ;; Stroke header before RawFillData (must match upload_batch.rs).
 (def ^:const STROKE-HEADER-U8-SIZE 36)
@@ -311,6 +312,7 @@
         masked?    (and (= shape-type :group) (boolean (get shape :masked-group)))
         bool-type  (when (= shape-type :bool) (get shape :bool-type))
         grow-type  (when (= shape-type :text) (get shape :grow-type))
+        truncate?  (and (= shape-type :text) (some? (get shape :text-overflow)))
         flex?      (and include-layout? (ctl/flex-layout? shape))
         layout-item? include-layout?
 
@@ -322,6 +324,7 @@
                (= shape-type :group) (bit-or SECTION-MASKED)
                (some? bool-type) (bit-or SECTION-BOOL-TYPE)
                (some? grow-type) (bit-or SECTION-GROW-TYPE)
+               truncate? (bit-or SECTION-TEXT-TRUNCATION)
                flex? (bit-or SECTION-FLEX)
                layout-item? (bit-or SECTION-LAYOUT-ITEM)
                include-fills-strokes? (bit-or SECTION-FILLS)
@@ -372,6 +375,12 @@
                        (do (buf/write-u8 dview o (sr/translate-grow-type grow-type))
                            (+ o 4))))
 
+        offset (cond-> offset
+                 truncate?
+                 (as-> o
+                       (do (buf/write-u32 dview o (or (get shape :max-lines) 0))
+                           (+ o 4))))
+
         ;; FLEX before LAYOUT-ITEM (Rust clears layout on flex)
         offset (cond-> offset
                  flex?
@@ -412,6 +421,7 @@
        (if (= shape-type :group) 4 0)
        (if (and (= shape-type :bool) (some? (get shape :bool-type))) 4 0)
        (if (and (= shape-type :text) (some? (get shape :grow-type))) 4 0)
+       (if (and (= shape-type :text) (some? (get shape :text-overflow))) 4 0)
        (if flex? 32 0)
        (if include-layout? 40 0)
        fills-size

@@ -124,7 +124,7 @@
 
         text-values
         (d/merge
-         (select-keys shape [:grow-type])
+         (select-keys shape txt/shape-attrs)
          (select-keys shape fill/fill-attrs)
          (dwt/current-root-values
           {:shape shape

@@ -33,6 +33,12 @@ use crate::shapes::{self, merge_fills, Shape, Type, VerticalAlign};
 use crate::utils::{get_fallback_fonts, get_font_collection};
 use crate::Uuid;
 
+const ELLIPSIS: &str = "…";
+
+/// How far a line may stick out of a fixed box and still count as visible. The
+/// SVG renderer uses the same value (`app.util.text-line-limit`).
+const LINE_FIT_TOLERANCE: f32 = 0.5;
+
 // TODO: maybe move this to the wasm module?
 pub type ParagraphBuilderGroup = Vec<ParagraphBuilder>;
 
@@ -52,6 +58,8 @@ pub fn modifier_changes_text_layout(base: &Shape, modifier: &Matrix) -> bool {
         }
         GrowType::AutoHeight | GrowType::Fixed => {
             !crate::math::is_close_to(before.width(), after.width())
+                || (text_content.is_cut_by_height()
+                    && !crate::math::is_close_to(before.height(), after.height()))
         }
     }
 }
@@ -468,6 +476,40 @@ pub struct TextContent {
     /// to the whole box, so a new size must rebuild them.
     layout_paint_size: Option<(f32, f32)>,
     trailing_space_anchors: RefCell<Option<TrailingSpaceAnchors>>,
+    /// Cut the text with an ellipsis at the lines that fit.
+    ellipsis: bool,
+    /// Line limit of a text cut with an ellipsis. `0` means no limit.
+    max_lines: u32,
+    /// The text editor shows the whole text, so nothing is cut meanwhile.
+    editing: bool,
+    cut_paragraphs: RefCell<Option<CutParagraphs>>,
+}
+
+/// Paragraphs left by the line limit, for one content version and box size.
+/// `None` when every line fits.
+#[derive(Debug, Clone)]
+struct CutParagraphs {
+    content_version: u64,
+    size: (f32, f32),
+    paragraphs: Option<Rc<Vec<Paragraph>>>,
+}
+
+/// The paragraphs a text paints: all of them, or the ones left by its line
+/// limit, where the last one ends in an ellipsis.
+pub enum VisibleParagraphs<'a> {
+    All(&'a [Paragraph]),
+    Cut(Rc<Vec<Paragraph>>),
+}
+
+impl std::ops::Deref for VisibleParagraphs<'_> {
+    type Target = [Paragraph];
+
+    fn deref(&self) -> &[Paragraph] {
+        match self {
+            Self::All(paragraphs) => paragraphs,
+            Self::Cut(paragraphs) => paragraphs,
+        }
+    }
 }
 
 /// Which paragraphs get a trailing space anchor, for one content version and width.
@@ -485,6 +527,8 @@ impl PartialEq for TextContent {
             && self.grow_type == other.grow_type
             && self.size == other.size
             && self.layout == other.layout
+            && self.ellipsis == other.ellipsis
+            && self.max_lines == other.max_lines
     }
 }
 
@@ -503,6 +547,10 @@ impl TextContent {
             layout_paint_origin: None,
             layout_paint_size: None,
             trailing_space_anchors: RefCell::new(None),
+            ellipsis: false,
+            max_lines: 0,
+            editing: false,
+            cut_paragraphs: RefCell::new(None),
         }
     }
 
@@ -522,6 +570,10 @@ impl TextContent {
             layout_paint_origin: None,
             layout_paint_size: None,
             trailing_space_anchors: RefCell::new(None),
+            ellipsis: self.ellipsis,
+            max_lines: self.max_lines,
+            editing: self.editing,
+            cut_paragraphs: RefCell::new(None),
         }
     }
 
@@ -622,12 +674,13 @@ impl TextContent {
         let origin_x = selrect.x();
         let mut y_accum = selrect.y() + vertical_offset;
         let mut runs = Vec::new();
+        let visible_paragraphs = self.visible_paragraphs();
 
         for (index, group) in paragraphs.iter().enumerate() {
             let Some(skia_para) = group.first() else {
                 continue;
             };
-            let Some(model_para) = self.paragraphs.get(index) else {
+            let Some(model_para) = visible_paragraphs.get(index) else {
                 continue;
             };
 
@@ -747,6 +800,169 @@ impl TextContent {
         }
     }
 
+    /// Cut the text with an ellipsis at `max_lines` (`0` for no limit) and, in
+    /// a fixed box, at the lines that fit its height.
+    pub fn set_truncation(&mut self, ellipsis: bool, max_lines: u32) {
+        if self.ellipsis != ellipsis || self.max_lines != max_lines {
+            self.ellipsis = ellipsis;
+            self.max_lines = max_lines;
+            self.content_version = self.content_version.wrapping_add(1);
+        }
+    }
+
+    /// An empty text in `bounds` that keeps the settings of `self`.
+    pub fn new_empty(&self, bounds: Rect) -> Self {
+        Self {
+            ellipsis: self.ellipsis,
+            max_lines: self.max_lines,
+            editing: self.editing,
+            ..Self::new(bounds, self.grow_type)
+        }
+    }
+
+    /// Show the whole text while the text editor is open.
+    /// Returns true when that changes what the text paints.
+    pub fn set_editing(&mut self, editing: bool) -> bool {
+        if self.editing == editing {
+            return false;
+        }
+        self.editing = editing;
+        if self.ellipsis {
+            self.content_version = self.content_version.wrapping_add(1);
+        }
+        self.ellipsis
+    }
+
+    /// The text as it looks once the text editor closes, laid out in `selrect`.
+    /// `None` when the text editor changes nothing.
+    pub fn committed_layout(&self, selrect: Rect) -> Option<Self> {
+        if !self.editing || !self.ellipsis {
+            return None;
+        }
+        let mut content = self.new_bounds(selrect);
+        content.editing = false;
+        content.update_layout(selrect);
+        Some(content)
+    }
+
+    /// True when the height of the box limits the lines.
+    fn is_cut_by_height(&self) -> bool {
+        self.ellipsis && !self.editing && self.grow_type == GrowType::Fixed
+    }
+
+    /// Width the lines wrap at.
+    fn wrap_width(&self) -> f32 {
+        if self.grow_type() == GrowType::AutoWidth {
+            f32::MAX
+        } else {
+            self.bounds.width()
+        }
+    }
+
+    /// The paragraphs to paint. A text cut with an ellipsis leaves out the lines
+    /// over its limit and ends in `…`, as real text: decorations, position data
+    /// and the text of a PDF must know about it.
+    pub fn visible_paragraphs(&self) -> VisibleParagraphs<'_> {
+        if !self.ellipsis || self.editing {
+            return VisibleParagraphs::All(&self.paragraphs);
+        }
+        let size = (self.wrap_width(), self.bounds.height());
+        let cached = self
+            .cut_paragraphs
+            .borrow()
+            .as_ref()
+            .filter(|cached| cached.content_version == self.content_version && cached.size == size)
+            .map(|cached| cached.paragraphs.clone());
+        let paragraphs = cached.unwrap_or_else(|| {
+            let paragraphs = self.cut_at_line_limit().map(Rc::new);
+            *self.cut_paragraphs.borrow_mut() = Some(CutParagraphs {
+                content_version: self.content_version,
+                size,
+                paragraphs: paragraphs.clone(),
+            });
+            paragraphs
+        });
+        match paragraphs {
+            Some(paragraphs) => VisibleParagraphs::Cut(paragraphs),
+            None => VisibleParagraphs::All(&self.paragraphs),
+        }
+    }
+
+    /// The paragraphs left by the line limit, or `None` when every line fits.
+    /// The first line always stays.
+    fn cut_at_line_limit(&self) -> Option<Vec<Paragraph>> {
+        let max_lines = match self.max_lines {
+            0 => usize::MAX,
+            max_lines => max_lines as usize,
+        };
+        let max_height = if self.is_cut_by_height() {
+            self.bounds.height() + LINE_FIT_TOLERANCE
+        } else {
+            f32::MAX
+        };
+
+        let mut visible_lines = 0;
+        let mut height = 0.0;
+        // Index and visible lines of the last paragraph with some of them.
+        let mut last_visible = (0, 1);
+        for (index, paragraph) in self.paragraphs.iter().enumerate() {
+            let heights = self.line_heights(paragraph);
+            let fitting = heights
+                .iter()
+                .take_while(|line_height| {
+                    height += **line_height;
+                    let fits =
+                        visible_lines == 0 || (visible_lines < max_lines && height <= max_height);
+                    visible_lines += usize::from(fits);
+                    fits
+                })
+                .count();
+            if fitting > 0 {
+                last_visible = (index, fitting);
+            }
+            if fitting < heights.len() {
+                let (index, lines) = last_visible;
+                let mut paragraphs = self.paragraphs[..=index].to_vec();
+                paragraphs[index] = self.cut_paragraph(&self.paragraphs[index], lines);
+                return Some(paragraphs);
+            }
+        }
+        None
+    }
+
+    /// The longest start of `paragraph` that fits in `lines` lines with an
+    /// ellipsis at its end.
+    fn cut_paragraph(&self, paragraph: &Paragraph, lines: usize) -> Paragraph {
+        let mut fitting = paragraph.with_ellipsis_at(0);
+        let (mut low, mut high) = (0, paragraph.text().graphemes(true).count());
+        while low < high {
+            let middle = (low + high).div_ceil(2);
+            let cut = paragraph.with_ellipsis_at(middle);
+            if self.line_heights(&cut).len() <= lines {
+                fitting = cut;
+                low = middle;
+            } else {
+                high = middle - 1;
+            }
+        }
+        fitting
+    }
+
+    /// Height of each line of `paragraph`, laid out as part of this text.
+    fn line_heights(&self, paragraph: &Paragraph) -> Vec<f32> {
+        let mut content = Self::new(self.bounds, self.grow_type);
+        content.paragraphs.push(paragraph.clone());
+        build_paragraphs_from_paragraph_builders(
+            &mut content.paragraph_builder_group_from_text(None),
+            self.wrap_width(),
+        )
+        .iter()
+        .flatten()
+        .flat_map(|paragraph| paragraph.get_line_metrics())
+        .map(|line| line.height as f32)
+        .collect()
+    }
+
     /// Width auto-width lines are laid out at in a box of `box_width`.
     fn auto_width_line_width(&self, content_width: f32, box_width: f32) -> f32 {
         if self.fill_width {
@@ -853,7 +1069,7 @@ impl TextContent {
 
         list_markers(
             paragraphs.iter().map(|group| group.first()),
-            self.paragraphs(),
+            &self.visible_paragraphs(),
             selrect.x(),
             top,
             self.get_width(selrect.width()),
@@ -885,7 +1101,8 @@ impl TextContent {
 
         let layout_matches_container = self
             .layout_width
-            .is_some_and(|w| w.ceil() == self.get_width(selrect.width()).ceil());
+            .is_some_and(|w| w.ceil() == self.get_width(selrect.width()).ceil())
+            && (!self.is_cut_by_height() || self.layout_size_matches(selrect));
 
         let tight = if !self.layout.paragraphs.is_empty() && layout_matches_container {
             self.rect_from_paragraphs(selrect, valign)
@@ -1151,7 +1368,7 @@ impl TextContent {
         let anchors = self.trailing_space_anchors();
         let mut paragraph_group = Vec::new();
 
-        for (index, paragraph) in self.paragraphs().iter().enumerate() {
+        for (index, paragraph) in self.visible_paragraphs().iter().enumerate() {
             let mut paragraph_style = paragraph.paragraph_to_style();
             if let Some(align) = align_override {
                 paragraph_style.set_text_align(align);
@@ -1246,21 +1463,18 @@ impl TextContent {
     /// Only paragraphs ending in whitespace get one, unless the anchor would wrap onto a
     /// line of its own, which would add an empty line.
     pub fn trailing_space_anchors(&self) -> Rc<Vec<bool>> {
-        let width = if self.grow_type() == GrowType::AutoWidth {
-            f32::MAX
-        } else {
-            self.bounds.width()
-        };
+        let width = self.wrap_width();
+        let paragraphs = self.visible_paragraphs();
         if let Some(cached) = self.trailing_space_anchors.borrow().as_ref() {
             if cached.content_version == self.content_version
                 && cached.width == width
-                && cached.anchored.len() == self.paragraphs.len()
+                && cached.anchored.len() == paragraphs.len()
             {
                 return Rc::clone(&cached.anchored);
             }
         }
         let anchored: Rc<Vec<bool>> = Rc::new(
-            self.paragraphs
+            paragraphs
                 .iter()
                 .map(|paragraph| {
                     ends_with_trailing_space(paragraph)
@@ -1412,7 +1626,14 @@ impl TextContent {
     }
 
     pub fn get_height(&self, width: f32) -> f32 {
-        let mut paragraph_builders = self.paragraph_builder_group_from_text(None);
+        // The lines left by a line limit depend on the width.
+        let content = self.new_bounds(Rect::from_xywh(
+            self.bounds.x(),
+            self.bounds.y(),
+            width,
+            self.bounds.height(),
+        ));
+        let mut paragraph_builders = content.paragraph_builder_group_from_text(None);
         let paragraphs = build_paragraphs_from_paragraph_builders(&mut paragraph_builders, width);
         let paragraph_height = paragraphs
             .iter()
@@ -1446,11 +1667,15 @@ impl TextContent {
         })
     }
 
-    /// True when the cached fill shaders fit a box of `selrect`'s size.
+    /// True when the cached fill shaders and line limit fit a box of `selrect`'s size.
     fn paint_size_matches(&self, selrect: &Rect) -> bool {
-        if !self.has_box_relative_fills() {
+        if !self.has_box_relative_fills() && !self.is_cut_by_height() {
             return true;
         }
+        self.layout_size_matches(selrect)
+    }
+
+    fn layout_size_matches(&self, selrect: &Rect) -> bool {
         self.layout_paint_size.is_some_and(|(width, height)| {
             (width - selrect.width()).abs() < 0.01 && (height - selrect.height()).abs() < 0.01
         })
@@ -1563,8 +1788,25 @@ impl TextContent {
             self.size.max_width = placeholder_width;
         }
 
+        // The box keeps the height of the visible lines while the text editor
+        // shows the whole text.
+        if let Some(committed) = self.committed_layout(selrect) {
+            self.size.height = committed.size.height;
+        }
+
         self.layout_version = self.content_version;
         self.size
+    }
+
+    /// Height of the lines in the cached layout.
+    pub fn layout_height(&self) -> f32 {
+        self.layout
+            .paragraphs
+            .iter()
+            .flatten()
+            .map(|paragraph| paragraph.height())
+            .sum::<f32>()
+            .ceil()
     }
 
     /// Return true when the content represents a freshly created empty text.
@@ -1704,6 +1946,10 @@ impl Default for TextContent {
             layout_paint_origin: None,
             layout_paint_size: None,
             trailing_space_anchors: RefCell::new(None),
+            ellipsis: false,
+            max_lines: 0,
+            editing: false,
+            cut_paragraphs: RefCell::new(None),
         }
     }
 }
@@ -1869,6 +2115,31 @@ impl Paragraph {
             }
         }
         boundary
+    }
+
+    /// This paragraph cut after `graphemes` graphemes, with an ellipsis in the
+    /// style of the last one left. Spaces before the ellipsis are dropped.
+    fn with_ellipsis_at(&self, graphemes: usize) -> Self {
+        let text = self.text();
+        let start: String = text.graphemes(true).take(graphemes).collect();
+        let mut remaining = start.trim_end().len();
+        let mut children = Vec::new();
+        for span in &self.children {
+            if remaining == 0 && !children.is_empty() {
+                break;
+            }
+            let mut span = span.clone();
+            span.text.truncate(remaining);
+            remaining -= span.text.len();
+            children.push(span);
+        }
+        if let Some(span) = children.last_mut() {
+            span.text.push_str(ELLIPSIS);
+        }
+        Self {
+            children,
+            ..self.clone()
+        }
     }
 
     pub fn line_height(&self) -> f32 {
@@ -2270,6 +2541,9 @@ pub struct PositionData {
     pub width: f32,
     pub height: f32,
     pub direction: u32,
+    /// `1` when the last character is the ellipsis of a cut text, which is not
+    /// in the content.
+    pub ellipsis: u32,
 }
 
 #[derive(Debug)]
@@ -2307,7 +2581,8 @@ pub fn calculate_text_layout_data(
     let base_y = shape.selrect.y();
     let mut position_data: Vec<PositionData> = Vec::new();
     let mut previous_line_height = text_content.normalized_line_height();
-    let text_paragraphs = text_content.paragraphs();
+    let text_paragraphs = text_content.visible_paragraphs();
+    let is_cut = matches!(text_paragraphs, VisibleParagraphs::Cut(_));
 
     // 1. Build + layout each paragraph once, recording heights as we go.
     let mut paragraph_heights: Vec<f32> = Vec::new();
@@ -2394,6 +2669,7 @@ pub fn calculate_text_layout_data(
                     span_ranges.push((cur, cur + text_len, span_index));
                     cur += text_len;
                 }
+                let ends_in_ellipsis = is_cut && paragraph_index + 1 == text_paragraphs.len();
                 for (start, end, span_index) in span_ranges {
                     let rects = para_layout.paragraph.get_rects_for_range(
                         start..end,
@@ -2419,6 +2695,9 @@ pub fn calculate_text_layout_data(
                             .position as usize
                             - start;
 
+                        let has_ellipsis =
+                            ends_in_ellipsis && end == cur && start + start_pos.max(end_pos) == end;
+
                         rect.offset((x, current_y));
                         position_data.push(PositionData {
                             paragraph: paragraph_index as u32,
@@ -2430,6 +2709,7 @@ pub fn calculate_text_layout_data(
                             width: rect.width(),
                             height: rect.height(),
                             direction: direction_to_int(direction),
+                            ellipsis: u32::from(has_ellipsis),
                         });
                     }
                 }
@@ -2449,6 +2729,7 @@ pub fn calculate_position_data(
     skip_position_data: bool,
 ) -> Vec<PositionData> {
     let mut text_content = text_content.clone();
+    text_content.set_editing(false);
     text_content.update_layout(shape.selrect);
 
     let mut paragraph_builders = text_content.paragraph_builder_group_from_text(None);
@@ -3660,5 +3941,245 @@ pub(crate) mod tests {
 
         assert!(modifier_changes_text_layout(&fill, &wider));
         assert!(!modifier_changes_text_layout(&fix, &wider));
+    }
+
+    const LONG_TEXT: &str = "one two three four five six seven eight nine ten eleven twelve";
+
+    /// A text cut with an ellipsis, one paragraph per item of `texts`, laid out
+    /// in a box of `width` x `height`. Its lines are 17 high.
+    fn cut_text_shape(
+        grow_type: GrowType,
+        texts: &[&str],
+        max_lines: u32,
+        width: f32,
+        height: f32,
+    ) -> Shape {
+        let mut content = TextContent::new(Rect::from_xywh(0.0, 0.0, width, height), grow_type);
+        content.set_truncation(true, max_lines);
+        for text in texts {
+            content.add_paragraph(test_paragraph(&[text]));
+        }
+        let mut shape = Shape::new(Uuid::nil());
+        shape.set_shape_type(Type::Text(content));
+        shape.set_selrect(0.0, 0.0, width, height);
+        shape
+    }
+
+    fn visible_texts(shape: &Shape) -> Vec<String> {
+        shape
+            .get_text_content()
+            .visible_paragraphs()
+            .iter()
+            .map(Paragraph::text)
+            .collect()
+    }
+
+    fn line_count(shape: &Shape) -> usize {
+        shape
+            .get_text_content()
+            .layout
+            .paragraphs
+            .iter()
+            .flatten()
+            .map(|paragraph| paragraph.get_line_metrics().len())
+            .sum()
+    }
+
+    #[test]
+    fn a_text_without_an_ellipsis_is_never_cut() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let mut shape = cut_text_shape(GrowType::Fixed, &[LONG_TEXT], 1, 80.0, 17.0);
+        if let Type::Text(content) = &mut shape.shape_type {
+            content.set_truncation(false, 1);
+            content.update_layout(shape.selrect);
+        }
+
+        assert_eq!(visible_texts(&shape), [LONG_TEXT]);
+        assert!(line_count(&shape) > 2);
+    }
+
+    #[test]
+    fn a_text_that_fits_gets_no_ellipsis() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let shape = cut_text_shape(GrowType::Fixed, &["one", "two"], 2, 80.0, 34.0);
+
+        assert_eq!(visible_texts(&shape), ["one", "two"]);
+    }
+
+    #[test]
+    fn an_auto_height_text_is_as_high_as_its_visible_lines() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let one = cut_text_shape(GrowType::AutoHeight, &["one"], 0, 80.0, 17.0);
+        let cut = cut_text_shape(GrowType::AutoHeight, &[LONG_TEXT], 2, 80.0, 17.0);
+
+        assert_eq!(line_count(&cut), 2);
+        let visible = &visible_texts(&cut)[0];
+        let start = visible.strip_suffix('…').expect("ends in an ellipsis");
+        assert!(
+            LONG_TEXT.starts_with(start) && start.len() > 10,
+            "{visible}"
+        );
+        let height = |shape: &Shape| shape.get_text_content().layout_height();
+        assert!((height(&cut) - 2.0 * height(&one)).abs() <= 1.0);
+        assert_eq!(cut.get_text_content().size.height, height(&cut));
+    }
+
+    #[test]
+    fn an_auto_height_text_without_a_line_limit_shows_every_line() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let shape = cut_text_shape(GrowType::AutoHeight, &[LONG_TEXT], 0, 80.0, 17.0);
+
+        assert_eq!(visible_texts(&shape), [LONG_TEXT]);
+    }
+
+    #[test]
+    fn a_fixed_text_shows_the_lines_that_fit_its_box() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let lines = |max_lines, height| {
+            line_count(&cut_text_shape(
+                GrowType::Fixed,
+                &[LONG_TEXT],
+                max_lines,
+                80.0,
+                height,
+            ))
+        };
+
+        assert_eq!(lines(0, 60.0), 3);
+        assert_eq!(lines(2, 60.0), 2, "the lower limit wins");
+        assert_eq!(lines(5, 60.0), 3, "the lower limit wins");
+        assert_eq!(lines(0, 5.0), 1, "the first line always stays");
+    }
+
+    #[test]
+    fn resizing_the_height_of_a_fixed_text_cuts_it_again() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let mut shape = cut_text_shape(GrowType::Fixed, &[LONG_TEXT], 0, 80.0, 60.0);
+        let taller = Matrix::scale((1.0, 2.0));
+        assert!(modifier_changes_text_layout(&shape, &taller));
+
+        shape.set_selrect(0.0, 0.0, 80.0, 36.0);
+
+        assert_eq!(line_count(&shape), 2);
+    }
+
+    #[test]
+    fn the_line_limit_counts_the_lines_of_every_paragraph() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let shape = cut_text_shape(
+            GrowType::AutoHeight,
+            &["one", "", "three", "four"],
+            3,
+            80.0,
+            17.0,
+        );
+
+        assert_eq!(visible_texts(&shape), ["one", "", "three…"]);
+    }
+
+    #[test]
+    fn an_auto_width_text_is_cut_by_its_line_limit_only() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let two = cut_text_shape(GrowType::AutoWidth, &[LONG_TEXT, "two"], 0, 10.0, 10.0);
+        let one = cut_text_shape(GrowType::AutoWidth, &["one", LONG_TEXT], 1, 10.0, 10.0);
+
+        assert_eq!(visible_texts(&two), [LONG_TEXT, "two"]);
+        assert_eq!(visible_texts(&one), ["one…"]);
+        assert!(one.get_text_content().width() < 60.0);
+    }
+
+    #[test]
+    fn the_ellipsis_keeps_the_style_of_the_text_before_it() {
+        let mut paragraph = test_paragraph(&["one ", "two"]);
+        paragraph.children_mut()[1].font_size = 30.0;
+
+        let cut = paragraph.with_ellipsis_at(5);
+        assert_eq!(cut.text(), "one t…");
+        assert_eq!(cut.children()[1].font_size, 30.0);
+
+        let cut = paragraph.with_ellipsis_at(4);
+        assert_eq!(cut.text(), "one…", "spaces before the ellipsis are dropped");
+        assert_eq!(cut.children().len(), 1);
+    }
+
+    #[test]
+    fn the_cut_never_splits_an_emoji() {
+        let paragraph = test_paragraph(&["A👨\u{200d}👩\u{200d}👧B"]);
+        assert_eq!(
+            paragraph.with_ellipsis_at(2).text(),
+            "A👨\u{200d}👩\u{200d}👧…"
+        );
+    }
+
+    #[test]
+    fn position_data_marks_the_ellipsis() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let shape = cut_text_shape(GrowType::AutoHeight, &[LONG_TEXT], 2, 80.0, 34.0);
+
+        let data = calculate_position_data(&shape, shape.get_text_content(), false);
+
+        let marks: Vec<u32> = data.iter().map(|entry| entry.ellipsis).collect();
+        assert_eq!(marks, [0, 1]);
+        let visible = visible_texts(&shape)[0].encode_utf16().count();
+        assert_eq!(data[1].end_pos as usize, visible);
+    }
+
+    #[test]
+    fn position_data_of_an_uncut_text_marks_no_ellipsis() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let shape = cut_text_shape(GrowType::AutoHeight, &["one…"], 2, 80.0, 17.0);
+
+        let data = calculate_position_data(&shape, shape.get_text_content(), false);
+
+        assert!(data.iter().all(|entry| entry.ellipsis == 0));
+    }
+
+    #[test]
+    fn the_text_editor_shows_the_whole_text_in_the_box_of_the_cut_one() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let mut shape = cut_text_shape(GrowType::AutoHeight, &[LONG_TEXT], 2, 80.0, 34.0);
+        let selrect = shape.selrect;
+        let Type::Text(content) = &mut shape.shape_type else {
+            unreachable!()
+        };
+        let cut_height = content.size.height;
+
+        assert!(content.set_editing(true));
+        content.update_layout(selrect);
+        assert_eq!(content.size.height, cut_height);
+        assert!(content.layout_height() > cut_height);
+        assert_eq!(visible_texts(&shape), [LONG_TEXT]);
+
+        let Type::Text(content) = &mut shape.shape_type else {
+            unreachable!()
+        };
+        assert!(content.set_editing(false));
+        content.update_layout(selrect);
+        assert_eq!(content.layout_height(), cut_height);
+    }
+
+    #[test]
+    fn a_text_uploaded_again_keeps_its_line_limit() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let mut shape = cut_text_shape(GrowType::AutoHeight, &["one"], 1, 80.0, 17.0);
+
+        shape.clear_text();
+        for text in ["one", "two"] {
+            shape.add_paragraph(test_paragraph(&[text])).unwrap();
+        }
+
+        assert_eq!(visible_texts(&shape), ["one…"]);
     }
 }

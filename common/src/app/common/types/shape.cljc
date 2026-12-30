@@ -135,6 +135,11 @@
     :auto-height
     :fixed})
 
+(def text-overflows
+  "How a text ends when it has more lines than it shows. Without one, every
+  line is shown."
+  #{:ellipsis})
+
 (def schema:points
   [:vector {:gen/max 4 :gen/min 4} ::gpt/point])
 
@@ -332,6 +337,11 @@
    [:background-blur {:optional true} ctsbb/schema:background-blur]
    [:grow-type {:optional true}
     [::sm/one-of grow-types]]
+   [:text-overflow {:optional true}
+    [::sm/one-of text-overflows]]
+   ;; Line limit of a text with a `:text-overflow`
+   [:max-lines {:optional true}
+    [::sm/int {:min 1}]]
    [:applied-tokens {:optional true} cto/schema:applied-tokens]
    ;; The resolved values the shape was set to for its applied tokens
    [:token-values {:optional true}
@@ -646,7 +656,8 @@
     :remote-synced :shape-ref :content-scale :touched :blocked :collapsed :locked
     :hidden :masked-group :fills :proportion :proportion-lock :constraints-h
     :constraints-v :fixed-scroll :r1 :r2 :r3 :r4 :rotation :opacity :grids :exports
-    :strokes :blend-mode :interactions :shadow :blur :background-blur :grow-type :applied-tokens
+    :strokes :blend-mode :interactions :shadow :blur :background-blur :grow-type
+    :text-overflow :max-lines :applied-tokens
     :token-values :plugin-data :flip-x :flip-y
     :layout-item-margin :layout-item-margin-type :layout-item-h-sizing :layout-item-v-sizing
     :layout-item-max-h :layout-item-min-h :layout-item-max-w :layout-item-min-w

@@ -3,6 +3,7 @@
 ### 🚀 Features
 
 - **plugin-types, plugin-runtime:** Comment threads can be attached to a layer. `CommentThread.shape` returns the layer that the user marked, or `null`, and `Page.addCommentThread()` accepts a shape of the page as an optional third argument. `CommentThread.position` follows the layer.
+- **plugin-types, plugin-runtime:** `Text.textOverflow` and `Text.maxLines` cut a text with an ellipsis at a number of lines, or at the lines that fit a text of fixed height.
 
 ### 🩹 Fixes
 

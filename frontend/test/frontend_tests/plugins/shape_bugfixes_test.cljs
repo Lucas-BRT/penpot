@@ -858,3 +858,40 @@
           (t/is (= [[:switchVariant "The switch would create a component nesting loop"]] @errors))
           (done'))
         done))))
+
+(t/deftest text-overflow-and-max-lines-update-the-text
+  (thw/with-wasm-mocks*
+    (fn []
+      (let [store       (ths/setup-store (cthf/sample-file :file1 :page-label :page1))
+            ^js context (api/create-context plugin-id)
+            _           (set! st/state store)
+            ^js text    (.createText context "Label")
+            rejected    (atom [])]
+        (t/is (nil? (.-textOverflow text)))
+        (t/is (nil? (.-maxLines text)))
+
+        (set! (.-textOverflow text) "ellipsis")
+        (set! (.-maxLines text) 2)
+        (t/is (= ["ellipsis" 2] [(.-textOverflow text) (.-maxLines text)]))
+
+        (with-redefs [u/not-valid (mock/stub (fn [_ property value]
+                                               (swap! rejected conj [property value])
+                                               nil))]
+          (set! (.-textOverflow text) "clip")
+          (set! (.-textOverflow text) 5)
+          (set! (.-maxLines text) 0)
+          (set! (.-maxLines text) 1.5)
+          (set! (.-maxLines text) "2"))
+        (t/is (= [[:textOverflow "clip"] [:textOverflow 5]
+                  [:maxLines 0] [:maxLines 1.5] [:maxLines "2"]]
+                 @rejected))
+        (t/is (= ["ellipsis" 2] [(.-textOverflow text) (.-maxLines text)])
+              "a rejected value changes nothing")
+
+        (set! (.-maxLines text) nil)
+        (t/is (= ["ellipsis" nil] [(.-textOverflow text) (.-maxLines text)]))
+
+        (set! (.-maxLines text) 2)
+        (set! (.-textOverflow text) nil)
+        (t/is (= [nil nil] [(.-textOverflow text) (.-maxLines text)])
+              "showing the whole text clears the line limit")))))

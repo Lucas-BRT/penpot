@@ -379,3 +379,38 @@
                              (peer {:width 72 :height 17})
                              nil)
           "a size that did not reach the selrect is measured here")))
+
+(t/deftest line-limit-of-a-cut-text
+  (let [limit (fn [attrs]
+                (@#'vth/line-limit (merge (text :fixed nil) {:height 40} attrs)))]
+    (t/is (nil? (limit {:max-lines 2}))
+          "a line limit does nothing without the ellipsis")
+    (t/is (= {:height 40} (limit {:text-overflow :ellipsis})))
+    (t/is (= {:height 40 :max-lines 2} (limit {:text-overflow :ellipsis :max-lines 2})))
+    (t/is (= {:max-lines 2}
+             (limit {:text-overflow :ellipsis :max-lines 2 :grow-type :auto-height}))
+          "the box of an auto-grow text follows its lines")
+    (t/is (= {} (limit {:text-overflow :ellipsis :grow-type :auto-width})))))
+
+(t/deftest changing-the-line-limit-measures-the-text-again
+  (let [shape (text :auto-height nil)
+        cut   (assoc shape :text-overflow :ellipsis)]
+    (t/is (vth/text-changed? shape cut nil))
+    (t/is (vth/text-changed? cut (assoc cut :max-lines 2) nil))
+    (t/is (not (vth/text-changed? cut cut nil)))))
+
+(t/deftest ^:async a-cut-text-takes-the-size-of-its-visible-lines
+  (let [cut-lines (with-meta [fragment] {::tsp/cut-size {:width 200 :height 40}})
+        sizes     (atom [])]
+    (await
+     (mock/with-mocks*
+       {tsp/calc-position-data   (mock/stub (constantly (p/resolved cut-lines)))
+        dom/query                (mock/stub (constantly #js {}))
+        dom/get-bounding-rect    (mock/stub (constantly {:width 200 :height 100}))
+        dwt/resize-text          (mock/stub (fn [_id width height & _]
+                                              (swap! sizes conj [width height])
+                                              (ptk/data-event ::resize {})))
+        dwt/update-position-data (mock/stub (fn [& _] (ptk/data-event ::position-data {})))
+        st/emit!                 (mock/stub (fn [& _] nil))}
+       (await (measure-text (text :auto-height nil) #js {} nil))))
+    (t/is (= [[200 40]] @sizes))))

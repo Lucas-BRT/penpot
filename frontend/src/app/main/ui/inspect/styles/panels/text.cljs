@@ -201,6 +201,21 @@
                        :font-style (:font-style style)}}
         text]]]]))
 
+(mf/defc text-truncation-rows*
+  [{:keys [shape]}]
+  (let [max-lines (:max-lines shape)]
+    (when (:text-overflow shape)
+      [:*
+       [:> properties-row* {:term "Text Overflow"
+                            :detail "ellipsis"
+                            :property "text-overflow: ellipsis;"
+                            :copiable true}]
+       (when (some? max-lines)
+         [:> properties-row* {:term "Max Lines"
+                              :detail (dm/str max-lines)
+                              :property (dm/str "-webkit-line-clamp: " max-lines ";")
+                              :copiable true}])])))
+
 (mf/defc text-panel*
   [{:keys [shapes resolved-tokens color-space on-font-shorthand]}]
   (let [shorthand* (mf/use-state #(generate-typography-shorthand shapes))
@@ -215,6 +230,7 @@
      (for [shape shapes]
        (let [style-text-blocks (get-style-text shape)]
          [:div {:key (:id shape) :class (stl/css :text-shape)}
+          [:> text-truncation-rows* {:shape shape}]
           (for [[style text] style-text-blocks]
             [:> style-text-block* {:key (:id shape)
                                    :shape shape

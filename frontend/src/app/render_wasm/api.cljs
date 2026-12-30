@@ -1479,26 +1479,39 @@
   (when (initialized?)
     (props/set-shape-grow-type grow-type)))
 
-(defn get-text-dimensions
-  ([id]
-   (wselect/use-shape id)
-   (get-text-dimensions))
-  ([]
-   (if-not (initialized?)
-     {:x 0 :y 0 :width 0 :height 0 :max-width 0}
-     (let [ptr (h/call wasm/internal-module "_get_text_dimensions")]
-       ;; NULL pointer when there is no current shape or it is not a text.
-       (when-not (zero? ptr)
-         (let [offset    (mem/->offset-32 ptr)
-               heapf32   (mem/get-heap-f32)
-               width     (aget heapf32 (+ offset 0))
-               height    (aget heapf32 (+ offset 1))
-               max-width (aget heapf32 (+ offset 2))
+(defn set-shape-text-truncation
+  [text-overflow max-lines]
+  (when (initialized?)
+    (props/set-shape-text-truncation text-overflow max-lines)))
 
-               x (aget heapf32 (+ offset 3))
-               y (aget heapf32 (+ offset 4))]
-           (mem/free)
-           {:x x :y y :width width :height height :max-width max-width}))))))
+(defn- read-text-dimensions
+  [live?]
+  (if-not (initialized?)
+    {:x 0 :y 0 :width 0 :height 0 :max-width 0}
+    (let [ptr (h/call wasm/internal-module "_get_text_dimensions" live?)]
+      ;; NULL pointer when there is no current shape or it is not a text.
+      (when-not (zero? ptr)
+        (let [offset    (mem/->offset-32 ptr)
+              heapf32   (mem/get-heap-f32)
+              width     (aget heapf32 (+ offset 0))
+              height    (aget heapf32 (+ offset 1))
+              max-width (aget heapf32 (+ offset 2))
+
+              x (aget heapf32 (+ offset 3))
+              y (aget heapf32 (+ offset 4))]
+          (mem/free)
+          {:x x :y y :width width :height height :max-width max-width})))))
+
+(defn get-text-dimensions
+  "Size of the text. The text editor shows the whole text of one with a line
+  limit: its hidden lines count only with `live?`."
+  ([]
+   (read-text-dimensions false))
+  ([id]
+   (get-text-dimensions id false))
+  ([id live?]
+   (wselect/use-shape id)
+   (read-text-dimensions live?)))
 
 (defn intersect-position-in-shape
   [id position]
@@ -2924,8 +2937,16 @@
           ;; active would make the next `_start_temp_objects` panic.
           (h/call wasm/internal-module "_end_temp_objects"))))))
 
-(def POSITION-DATA-U8-SIZE 36)
+(def POSITION-DATA-U8-SIZE 40)
 (def POSITION-DATA-U32-SIZE (/ POSITION-DATA-U8-SIZE 4))
+
+(defn position-data-text
+  "Text of a position-data entry. The `…` of a cut text is laid out as its
+  last character, but the content does not have it."
+  [text start-pos end-pos ellipsis]
+  (if ellipsis
+    (str (subs text (min start-pos end-pos) (dec (max start-pos end-pos))) "…")
+    (subs text start-pos end-pos)))
 
 (defn calculate-position-data
   [shape]
@@ -2954,7 +2975,7 @@
 
       (into []
             (keep
-             (fn [{:keys [paragraph span start-pos end-pos direction x y width height]}]
+             (fn [{:keys [paragraph span start-pos end-pos ellipsis direction x y width height]}]
                (let [element (-> content :children
                                  (get 0) :children ;; paragraph-set
                                  (get paragraph) :children ;; paragraph
@@ -2964,7 +2985,7 @@
                  ;; Add comprehensive nil-safety checks
                  ;; Be aware that for RTL texts `start-pos` can be greatert han `end-pos`
                  (when (and element element-text)
-                   (let [text (subs element-text start-pos end-pos)]
+                   (let [text (position-data-text element-text start-pos end-pos ellipsis)]
                      (d/patch-object
                       (txt/get-default-text-attrs)
                       (d/without-nils

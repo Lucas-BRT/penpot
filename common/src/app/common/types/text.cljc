@@ -96,7 +96,7 @@
   [:fills])
 
 (def shape-attrs
-  [:grow-type])
+  [:grow-type :text-overflow :max-lines])
 
 (def root-attrs
   text-valign-attrs)

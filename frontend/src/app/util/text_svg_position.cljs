@@ -12,6 +12,7 @@
    [app.common.types.text :as txt]
    [app.main.fonts :as fonts]
    [app.util.dom :as dom]
+   [app.util.text-line-limit :as tll]
    [app.util.text-position-data :as tpd]
    [cuerdas.core :as str]
    [promesa.core :as p]))
@@ -81,25 +82,23 @@
                 (update-in [:position :y] + shape-y))))
      (seq (.-childNodes parent-node)))))
 
-(defn- calc-text-node-positions
-  [root-node]
-  (let [text-nodes (dom/query-all root-node ".text-node")]
-    (->> (p/all (map resolve-font text-nodes))
-         (p/fmap (fn [fonts]
-                   (cond-> (into [] (mapcat process-text-node) text-nodes)
-                     (some #{::font-failed} fonts)
-                     (with-meta {::font-failed true})))))))
-
 (defn font-failed?
   "True when `position-data` was measured with a font that failed to load."
   [position-data]
   (true? (::font-failed (meta position-data))))
 
+(defn cut-size
+  "Size of the lines in `position-data` when the text was cut at its line
+  limit, nil when it shows every line."
+  [position-data]
+  (::cut-size (meta position-data)))
+
 (defn calc-position-data
   "Measure the position data of the text rendered in `root-node`, the
-  `.text-node-html` element of a text shape. Several renderers can hold an
+  `.text-node-html` element of a text shape, cut at `line-limit` (see
+  `app.util.text-line-limit`) unless it is nil. Several renderers can hold an
   element for the same shape at once, so it is never looked up by id."
-  [root-node]
+  [root-node line-limit]
   (letfn [(get-prop [styles prop]
             (let [value (.getPropertyValue styles prop)]
               (when (and (some? value) (not= value ""))
@@ -120,10 +119,21 @@
                      :font-style      (dm/str (get-prop styles "font-style"))
                      :fills           (or (transit/decode-str (get-prop styles "--fills"))
                                           txt/default-text-fills)
-                     :text            text})))]
+                     :text            text})))
+
+          (measure [node cut?]
+            (with-meta (into []
+                             (comp (mapcat process-text-node)
+                                   (map transform-data))
+                             (dom/query-all node ".text-node"))
+              (when cut?
+                {::cut-size (-> (dom/query node ".paragraph-set")
+                                (dom/get-bounding-rect)
+                                (select-keys [:width :height]))})))]
 
     (when (some? root-node)
-      (->> (calc-text-node-positions root-node)
-           (p/fmap (fn [text-data]
-                     (with-meta (mapv transform-data text-data)
-                       (meta text-data))))))))
+      (->> (p/all (map resolve-font (dom/query-all root-node ".text-node")))
+           (p/fmap (fn [fonts]
+                     (cond-> (tll/measure-visible-text root-node line-limit measure)
+                       (some #{::font-failed} fonts)
+                       (vary-meta assoc ::font-failed true))))))))

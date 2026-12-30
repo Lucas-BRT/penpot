@@ -92,6 +92,7 @@ body {
    :backdrop-filter
    :opacity
    :overflow
+   :text-overflow
    :blend-mode
 
    ;; Flex/grid related properties
@@ -238,9 +239,23 @@ body {
   (and (= "paragraph" (:type node))
        (types.text/list-paragraph? node)))
 
+(defn- get-line-clamp-properties
+  "CSS cuts a text of many lines with an ellipsis only at a number of lines,
+  not at the height of its box. The properties take their vendor prefix."
+  [{:keys [text-overflow max-lines]}]
+  (when (and (some? text-overflow) (some? max-lines))
+    [["display" "-webkit-box"]
+     ["-webkit-box-orient" "vertical"]
+     ["-webkit-line-clamp" max-lines]
+     ["overflow" "hidden"]]))
+
 (defn node->css
   [shape shape-selector node]
-  (let [properties
+  (let [line-clamp
+        (when (contains? #{:paragraph-set "paragraph-set"} (:type node))
+          (get-line-clamp-properties shape))
+
+        properties
         (case (:type node)
           (:root "root")
           (sts/generate-root-styles shape node true)
@@ -257,7 +272,10 @@ body {
     (dm/fmt
      ".% {\n%\n}"
      (dm/str shape-selector " ." (:$id node))
-     (format-js-styles properties nil))))
+     (->> [(format-js-styles properties nil)
+           (format-css-properties line-clamp nil)]
+          (remove nil?)
+          (str/join "\n")))))
 
 (defn- marker-color
   "The bullet takes its span's text color. A `::marker` can't paint a gradient,

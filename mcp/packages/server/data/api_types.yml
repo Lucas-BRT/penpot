@@ -20087,6 +20087,8 @@ Text:
         type: "text";
         characters: string;
         growType: "fixed" | "auto-width" | "auto-height";
+        textOverflow: "ellipsis" | null;
+        maxLines: number | null;
         fontId: string;
         fontFamily: string;
         fontVariantId: string;
@@ -20449,6 +20451,23 @@ Text:
         * 'fixed': Fixed size.
         * 'auto-width': Adjusts width automatically.
         * 'auto-height': Adjusts height automatically.
+      textOverflow: |-
+        ```
+        textOverflow: "ellipsis" | null
+        ```
+
+        How the text ends when it has more lines than it shows. With 'ellipsis',
+        the text is cut at `maxLines` or, when its `growType` is 'fixed', at the
+        lines that fit its height, and its last visible line ends in `…`. With
+        `null` (the default), the whole text is shown. Setting `null` also clears
+        `maxLines`.
+      maxLines: |-
+        ```
+        maxLines: number | null
+        ```
+
+        The maximum number of lines shown while `textOverflow` is 'ellipsis', or
+        `null` for no maximum. It must be a positive integer.
       fontId: |-
         ```
         fontId: string

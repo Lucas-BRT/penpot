@@ -9017,6 +9017,10 @@ msgstr "Bullet list"
 msgid "workspace.options.text-options.list-none"
 msgstr "No list"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:242
+msgid "workspace.options.text-options.max-lines"
+msgstr "Max lines"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:206
 msgid "workspace.options.text-options.strikethrough"
 msgstr "Strikethrough (%s)"
@@ -9052,6 +9056,10 @@ msgstr "Group text"
 #: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:408
 msgid "workspace.options.text-options.title-selection"
 msgstr "Selection text"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:232
+msgid "workspace.options.text-options.truncate"
+msgstr "Truncate with ellipsis"
 
 #: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:201
 msgid "workspace.options.text-options.underline"

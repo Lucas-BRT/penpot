@@ -286,6 +286,10 @@
         :grow-type
         (api/set-shape-grow-type v)
 
+        (:text-overflow :max-lines)
+        (api/set-shape-text-truncation (get shape :text-overflow)
+                                       (get shape :max-lines))
+
         (:layout-item-align-self
          :layout-item-margin
          :layout-item-margin-type

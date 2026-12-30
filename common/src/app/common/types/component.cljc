@@ -87,6 +87,8 @@
    :font-weight             :text-font-group
    :letter-spacing          :text-display-group
    :line-height             :text-display-group
+   :text-overflow           :text-truncate-group
+   :max-lines               :text-truncate-group
    :text-align              :text-display-group
    :strokes                 :stroke-group
 

@@ -49,6 +49,29 @@ describe('Text', () => {
     expect(t.growType).toBe('auto-height');
   });
 
+  test('textOverflow and maxLines round-trip', (ctx) => {
+    const t = text(ctx);
+    expect(t.textOverflow).toBeNull();
+    expect(t.maxLines).toBeNull();
+    t.textOverflow = 'ellipsis';
+    t.maxLines = 2;
+    expect(t.textOverflow).toBe('ellipsis');
+    expect(t.maxLines).toBe(2);
+    t.textOverflow = null;
+    expect(t.textOverflow).toBeNull();
+    expect(t.maxLines).toBeNull();
+  });
+
+  test('maxLines rejects a number that is not a positive integer', (ctx) => {
+    const t = text(ctx);
+    expect(() => {
+      t.maxLines = 0;
+    }).toThrow();
+    expect(() => {
+      t.maxLines = 1.5;
+    }).toThrow();
+  });
+
   test('fontSize round-trips', (ctx) => {
     const t = text(ctx);
     t.fontSize = '24';

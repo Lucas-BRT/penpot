@@ -46,6 +46,26 @@ pub extern "C" fn text_editor_apply_theme(selection_color: u32, cursor_color: u3
     get_text_editor_state().theme.cursor_invert = invert;
 }
 
+/// Tell the text open in the editor to show its whole content (`editing`), or
+/// to cut it again.
+fn set_active_text_editing(state: &mut State, editing: bool) {
+    let Some(shape_id) = get_text_editor_state().active_shape_id else {
+        return;
+    };
+    let Some(shape) = state.shapes.get_mut(&shape_id) else {
+        return;
+    };
+    let selrect = shape.selrect();
+    let Type::Text(text_content) = &mut shape.shape_type else {
+        return;
+    };
+    if text_content.set_editing(editing) {
+        text_content.update_layout(selrect);
+        shape.invalidate_extrect();
+        state.touch_shape(shape_id);
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn text_editor_focus(a: u32, b: u32, c: u32, d: u32) -> bool {
     with_state!(state, {
@@ -59,7 +79,9 @@ pub extern "C" fn text_editor_focus(a: u32, b: u32, c: u32, d: u32) -> bool {
             return false;
         }
 
+        set_active_text_editing(state, false);
         get_text_editor_state().focus(shape_id);
+        set_active_text_editing(state, true);
         true
     })
 }
@@ -69,12 +91,18 @@ pub extern "C" fn text_editor_blur() -> bool {
     if !get_text_editor_state().has_focus {
         return false;
     }
+    with_state!(state, {
+        set_active_text_editing(state, false);
+    });
     get_text_editor_state().blur();
     true
 }
 
 #[no_mangle]
 pub extern "C" fn text_editor_dispose() -> bool {
+    with_state!(state, {
+        set_active_text_editing(state, false);
+    });
     get_text_editor_state().dispose();
     true
 }

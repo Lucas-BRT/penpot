@@ -352,18 +352,42 @@ pub extern "C" fn set_shape_grow_type(grow_type: u8) {
     });
 }
 
+/// Cut the text with an ellipsis at `max_lines` (`0` for no limit) and at the
+/// lines that fit a fixed box.
 #[no_mangle]
-pub extern "C" fn get_text_dimensions() -> *mut u8 {
+pub extern "C" fn set_shape_text_truncation(ellipsis: bool, max_lines: u32) {
+    with_current_shape_mut!(state, |shape: &mut Shape| {
+        if let Type::Text(text_content) = &mut shape.shape_type {
+            text_content.set_truncation(ellipsis, max_lines);
+            update_text_layout(shape, false);
+        }
+        // Not an error if the shape is not a text, as in `set_shape_grow_type`.
+    });
+}
+
+/// Size of the text. While the text editor shows the whole text of a cut one,
+/// this is still the size it has once cut, unless `live`.
+#[no_mangle]
+pub extern "C" fn get_text_dimensions(live: bool) -> *mut u8 {
     let mut ptr = std::ptr::null_mut();
 
     with_current_shape_mut!(state, |shape: &mut Shape| {
         if let Type::Text(content) = &mut shape.shape_type {
             // Always layout: dimensions must update for off-screen edits
             // (design panel, library sync). Paint LOD is a separate path.
-            let text_content_size = content.update_layout(shape.selrect);
+            let mut text_content_size = content.update_layout(shape.selrect);
+            let committed = content.committed_layout(shape.selrect);
+            if committed.is_some() && live {
+                text_content_size.height = content.layout_height();
+            } else if let Some(committed) = &committed {
+                text_content_size = committed.size;
+            }
 
             // Sacar de aqui x, y, width, height
-            let rect = content.content_rect(&shape.selrect, shape.vertical_align);
+            let rect = committed
+                .as_ref()
+                .unwrap_or(content)
+                .content_rect(&shape.selrect, shape.vertical_align);
 
             let mut bytes = vec![0; 20];
             bytes[0..4].clone_from_slice(&text_content_size.width.to_le_bytes());

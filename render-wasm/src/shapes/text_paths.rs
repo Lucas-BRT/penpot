@@ -28,13 +28,14 @@ impl TextPaths {
             })
             .collect();
 
+        let text_paragraphs = self.0.visible_paragraphs();
         let total_height: f32 = paragraphs.iter().map(|p| p.height()).sum();
         let top = self.bounds.y()
             + vertical_align_offset(self.bounds.height(), total_height, vertical_align);
 
         let mut paths: Vec<skia::Path> = list_markers(
             paragraphs.iter().map(Some),
-            self.0.paragraphs(),
+            &text_paragraphs,
             self.bounds.x(),
             top,
             layout_width,
@@ -48,7 +49,7 @@ impl TextPaths {
         .collect();
 
         let mut offset_y = top;
-        for (paragraph, text_paragraph) in paragraphs.iter_mut().zip(self.0.paragraphs()) {
+        for (paragraph, text_paragraph) in paragraphs.iter_mut().zip(text_paragraphs.iter()) {
             let origin = Point::new(self.bounds.x(), offset_y);
             Self::collect_paragraph_paths(paragraph, text_paragraph, origin, &mut paths);
             offset_y += paragraph.height();

@@ -60,6 +60,14 @@
   [grow-type]
   (h/call wasm/internal-module "_set_shape_grow_type" (sr/translate-grow-type grow-type)))
 
+(defn set-shape-text-truncation
+  "Cuts the selected text with an ellipsis at `max-lines`, or at the lines
+  that fit its box. Without a `text-overflow`, the whole text is shown."
+  [text-overflow max-lines]
+  (h/call wasm/internal-module "_set_shape_text_truncation"
+          (some? text-overflow)
+          (or max-lines 0)))
+
 (defn write-shape-fills!
   "Serializes a fill vector into WASM using the shared `common` byte layout.
   Only writes the fill *records*; image fill BYTES are host-specific (the browser

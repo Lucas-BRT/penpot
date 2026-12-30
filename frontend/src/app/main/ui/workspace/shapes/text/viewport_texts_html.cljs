@@ -66,14 +66,27 @@
 
     (update-shape-with-content shape content editor-content)))
 
+(defn- line-limit
+  "Line limit of a text cut with an ellipsis, nil for other texts. In a fixed
+  box, the lines must also fit its height."
+  [{:keys [text-overflow max-lines grow-type height]}]
+  (when (some? text-overflow)
+    (cond-> {}
+      (some? max-lines)
+      (assoc :max-lines max-lines)
+
+      (not (contains? #{:auto-height :auto-width} grow-type))
+      (assoc :height height))))
+
 (defn- measured-auto-size
   "Measured [width height] of an auto-grow text, or nil when there is nothing
   to resize."
-  [{:keys [grow-type migrate]} node]
+  [{:keys [grow-type migrate]} node position-data]
   (when (contains? #{:auto-height :auto-width} grow-type)
     (let [{:keys [width height]}
-          (-> (dom/query node ".paragraph-set")
-              (dom/get-bounding-rect))
+          (or (tsp/cut-size position-data)
+              (-> (dom/query node ".paragraph-set")
+                  (dom/get-bounding-rect)))
 
           width  (mth/ceil width)
           height (mth/ceil height)]
@@ -112,13 +125,13 @@
   "Measure the text and commit its position-data and auto-grow size as
   `text-heal` decides for `phase`. Resolves to the next heal phase, if any."
   [{:keys [id] :as shape} node phase]
-  (->> (tsp/calc-position-data node)
+  (->> (tsp/calc-position-data node (line-limit shape))
        (p/fmap (fn [position-data]
                  (let [;; A page-open check never writes a size laid out
                        ;; with a fallback font
                        size (when-not (and (= :check phase)
                                            (tsp/font-failed? position-data))
-                              (measured-auto-size shape node))
+                              (measured-auto-size shape node position-data))
                        heal (text-heal phase shape size)
                        opts (:opts heal)]
                    (when (some? heal)
@@ -142,11 +155,15 @@
 
 (defn- update-text-modifier
   [{:keys [grow-type id] :as shape} node]
-  (->> (tsp/calc-position-data node)
+  (->> (tsp/calc-position-data node (line-limit shape))
        (p/fmap (fn [position-data]
                  (let [props {:position-data position-data}]
                    (if (contains? #{:auto-height :auto-width} grow-type)
-                     (let [{:keys [width height]} (-> (dom/query node ".paragraph-set") (dom/get-client-size))
+                     (let [{:keys [width height]}
+                           (or (tsp/cut-size position-data)
+                               (-> (dom/query node ".paragraph-set")
+                                   (dom/get-client-size)))
+
                            width (mth/ceil width)
                            height (mth/ceil height)]
                        (if (and (not (mth/almost-zero? width)) (not (mth/almost-zero? height)))
@@ -190,6 +207,8 @@
   (or (identical? shape other)
       (and (= (:grow-type shape) (:grow-type other))
            (= (:content shape) (:content other))
+           (= (:text-overflow shape) (:text-overflow other))
+           (= (:max-lines shape) (:max-lines other))
            ;; Check if the position and size is close. If any of these changes the shape has changed
            ;; and if not there is no geometry relevant change
            (mth/close? (dm/get-prop shape :x) (dm/get-prop other :x))
@@ -344,7 +363,8 @@
         text-modifier
         (mf/deref text-modifier-ref)
 
-        shape (cond-> shape
+        ;; The editor shows the whole text, so its box grows with all of it
+        shape (cond-> (dissoc shape :text-overflow)
                 (some? editor-state)
                 (update-with-editor-state editor-state))
 

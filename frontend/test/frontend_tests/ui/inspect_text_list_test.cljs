@@ -59,3 +59,18 @@
             panel [styles-text/text-panel* attributes-text/text-panel*]]
       (let [markup (render-panel panel [(text-shape paragraph-attrs)])]
         (t/is (not (str/includes? markup "List Style")))))))
+
+(t/deftest text-panels-show-the-line-limit-of-a-cut-text
+  (with-redefs [cf/flags (conj cf/flags :inspect-styles)
+                hooks/use-portal-container (mock/stub (fn [_] nil))]
+    (doseq [panel [styles-text/text-panel* attributes-text/text-panel*]]
+      (let [shape    (text-shape {})
+            whole    (render-panel panel [shape])
+            ellipsis (render-panel panel [(assoc shape :text-overflow :ellipsis)])
+            limited  (render-panel panel [(assoc shape :text-overflow :ellipsis :max-lines 3)])]
+        (t/is (not (str/includes? whole "Text Overflow")))
+        (t/is (str/includes? ellipsis "Text Overflow"))
+        (t/is (not (str/includes? ellipsis "Max Lines")))
+        (t/is (str/includes? limited "Text Overflow"))
+        (t/is (str/includes? limited "Max Lines"))
+        (t/is (str/includes? limited ">3<"))))))

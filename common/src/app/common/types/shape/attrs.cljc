@@ -369,6 +369,8 @@
            :text-transform
 
            :grow-type
+           :text-overflow
+           :max-lines
 
            :exports
 

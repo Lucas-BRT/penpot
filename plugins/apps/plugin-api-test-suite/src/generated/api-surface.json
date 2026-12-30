@@ -560,8 +560,10 @@
       "growType",
       "letterSpacing",
       "lineHeight",
+      "maxLines",
       "textBounds",
       "textDecoration",
+      "textOverflow",
       "textTransform",
       "type",
       "verticalAlign"
@@ -8910,6 +8912,18 @@
         "array": false
       },
       "growType": {
+        "decl": "Text",
+        "kind": "getset",
+        "type": null,
+        "array": false
+      },
+      "textOverflow": {
+        "decl": "Text",
+        "kind": "getset",
+        "type": null,
+        "array": false
+      },
+      "maxLines": {
         "decl": "Text",
         "kind": "getset",
         "type": null,

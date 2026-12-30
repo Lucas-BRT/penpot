@@ -12,3 +12,4 @@
 - Modern text content schema is narrow: root -> paragraph-set -> paragraph -> text nodes.
 - `position-data` is derived layout/geometry/font fragment data. It can be committed to the shape, but is generated state rather than the source of truth and must be regenerable from the content and runtime context.
 - Token propagation and some non-current-page text updates drop `:position-data` so it can be regenerated in the right runtime context.
+- `:max-lines` acts only while the text has a `:text-overflow`. Both renderers cut the text itself (first lines, then a real `…`), not with CSS or Skia, so `position-data` holds the visible text; `app.util.text-line-limit` and `render-wasm/src/shapes/text.rs` must cut alike.

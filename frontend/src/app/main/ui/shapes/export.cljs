@@ -123,6 +123,8 @@
               (add! :width)
               (add! :height)
               (add! :grow-type)
+              (add! :text-overflow)
+              (add! :max-lines)
               (add! :content json/encode)
               (add! :position-data json/encode)))
 

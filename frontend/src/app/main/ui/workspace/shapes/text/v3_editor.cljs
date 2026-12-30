@@ -242,7 +242,7 @@
                                  (font-family-from-font-id (:font-id font))) fallback-fonts)
 
         [{:keys [x y width height]} transform]
-        (let [{:keys [width height]} (wasm.api/get-text-dimensions shape-id)
+        (let [{:keys [width height]} (wasm.api/get-text-dimensions shape-id true)
               selrect-transform (mf/deref refs/workspace-selrect)
               vbox (mf/deref refs/vbox)
               [selrect transform] (dsh/get-selrect selrect-transform shape)

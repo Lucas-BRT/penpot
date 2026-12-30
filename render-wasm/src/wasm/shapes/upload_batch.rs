@@ -58,6 +58,7 @@ const SECTION_LAYOUT_ITEM: u32 = 1 << 7;
 const SECTION_FLEX: u32 = 1 << 8;
 const SECTION_FILLS: u32 = 1 << 9;
 const SECTION_STROKES: u32 = 1 << 10;
+const SECTION_TEXT_TRUNCATION: u32 = 1 << 11;
 
 const STROKE_ALIGN_INNER: u8 = 1;
 const STROKE_ALIGN_OUTER: u8 = 2;
@@ -325,6 +326,17 @@ fn apply_shape_payload(payload: &[u8]) -> Result<()> {
             }
         });
     }
+
+    let max_lines = if mask & SECTION_TEXT_TRUNCATION != 0 {
+        Some(cur.u32()?)
+    } else {
+        None
+    };
+    with_current_shape_mut!(state, |shape: &mut Shape| {
+        if let Type::Text(text_content) = &mut shape.shape_type {
+            text_content.set_truncation(max_lines.is_some(), max_lines.unwrap_or(0));
+        }
+    });
 
     // FLEX before LAYOUT_ITEM: clear_layout must not wipe the item we just set.
     // Only clear when this payload owns layout (workspace cold-load). Exporter /

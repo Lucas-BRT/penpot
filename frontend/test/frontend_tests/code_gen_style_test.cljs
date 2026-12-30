@@ -493,3 +493,25 @@
 (deftest rounded-solid-color-stroke-stays-in-css
   (let [[_ shape] (stroked-shape {:stroke-color "#ff0000"} :r1 8 :r2 8 :r3 8 :r4 8)]
     (is (false? (cgc/svg-markup? shape)))))
+
+(defn- css-of
+  [shape]
+  (css/generate-style (objects shape) [shape] [shape]))
+
+(deftest text-css-cuts-at-a-number-of-lines
+  (let [css (css-of (assoc (text-shape-with [(list-paragraph "a" nil)])
+                           :text-overflow :ellipsis
+                           :max-lines 3))]
+    (is (str/includes? css "text-overflow: ellipsis;"))
+    (is (re-find #"(?s)\.root-0-paragraph-set-0 \{[^}]*display: -webkit-box;\s*-webkit-box-orient: vertical;\s*-webkit-line-clamp: 3;\s*overflow: hidden;\s*\}" css))))
+
+(deftest text-css-cuts-at-the-box-without-a-number-of-lines
+  (let [css (css-of (assoc (text-shape-with [(list-paragraph "a" nil)])
+                           :text-overflow :ellipsis))]
+    (is (re-find #"overflow: hidden;\s*text-overflow: ellipsis;" css))
+    (is (not (str/includes? css "-webkit-line-clamp")))))
+
+(deftest text-css-of-a-whole-text-has-no-limit
+  (let [css (css-of (assoc (text-shape-with [(list-paragraph "a" nil)]) :max-lines 3))]
+    (is (not (re-find #"overflow: |text-overflow" css)))
+    (is (not (str/includes? css "-webkit-line-clamp")))))

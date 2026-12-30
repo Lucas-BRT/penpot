@@ -24,6 +24,17 @@
   []
   (first (sg/sample (sg/generator schema:shape) {:size 20})))
 
+(t/deftest the-line-limit-of-a-text-is-a-positive-integer
+  (let [text   (tsh/setup-shape {:type :text :x 0 :y 0 :width 100 :height 20})
+        valid? (fn [attrs]
+                 (try (some? (tsh/check-shape-attrs (merge text attrs)))
+                      (catch #?(:clj Exception :cljs :default) _ false)))]
+    (t/is (valid? {:text-overflow :ellipsis}))
+    (t/is (valid? {:text-overflow :ellipsis :max-lines 1}))
+    (t/is (not (valid? {:text-overflow :clip})))
+    (t/is (not (valid? {:max-lines 0})))
+    (t/is (not (valid? {:max-lines 1.5})))))
+
 (t/deftest svg-attrs-accepts-kebab-maps
   (let [shape (assoc (sample-shape)
                      :svg-attrs {:fill-rule "evenodd"

@@ -68,3 +68,16 @@
   display: flex;
   gap: var(--sp-xs);
 }
+
+.truncate-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-xs);
+  min-block-size: $sz-32;
+  padding-inline-start: var(--sp-s);
+}
+
+.max-lines-input {
+  flex: 0 1 $sz-120;
+}

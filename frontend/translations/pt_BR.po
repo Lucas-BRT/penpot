@@ -4561,6 +4561,10 @@ msgstr "Espaçamento entre letras"
 msgid "workspace.options.text-options.line-height"
 msgstr "Altura de linha"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:242
+msgid "workspace.options.text-options.max-lines"
+msgstr "Máx. de linhas"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:206
 msgid "workspace.options.text-options.strikethrough"
 msgstr "Rasurado (%s)"
@@ -4592,6 +4596,10 @@ msgstr "Texto do grupo"
 #: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:408
 msgid "workspace.options.text-options.title-selection"
 msgstr "Texto de seleção"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:232
+msgid "workspace.options.text-options.truncate"
+msgstr "Truncar com reticências"
 
 #: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:201
 msgid "workspace.options.text-options.underline"

@@ -9104,6 +9104,10 @@ msgstr "Lista con viñetas"
 msgid "workspace.options.text-options.list-none"
 msgstr "Sin lista"
 
+#: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:242
+msgid "workspace.options.text-options.max-lines"
+msgstr "Máx. de líneas"
+
 #: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:206
 msgid "workspace.options.text-options.strikethrough"
 msgstr "Tachado (%s)"
@@ -9139,6 +9143,10 @@ msgstr "Texto de grupo"
 #: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:408
 msgid "workspace.options.text-options.title-selection"
 msgstr "Texto de selección"
+
+#: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:232
+msgid "workspace.options.text-options.truncate"
+msgstr "Truncar con puntos suspensivos"
 
 #: src/app/main/ui/workspace/sidebar/options/menus/text.cljs:201
 msgid "workspace.options.text-options.underline"

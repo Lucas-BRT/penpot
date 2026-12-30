@@ -145,6 +145,23 @@
                       :font-style (:font-style style)}}
        (str/trim text)]]]))
 
+(mf/defc truncation-block*
+  [{:keys [shape]}]
+  (let [max-lines (:max-lines shape)]
+    (when (:text-overflow shape)
+      [:div {:class (stl/css :attributes-content)}
+       [:div {:class (stl/css :text-row)}
+        [:div {:class (stl/css :global/attr-label)} "Text Overflow"]
+        [:div {:class (stl/css :global/attr-value)}
+         [:> copy-button* {:data "text-overflow: ellipsis;"}
+          [:div {:class (stl/css :button-children)} "ellipsis"]]]]
+
+       (when (some? max-lines)
+         [:div {:class (stl/css :text-row)}
+          [:div {:class (stl/css :global/attr-label)} "Max Lines"]
+          [:div {:class (stl/css :global/attr-value)}
+           [:> copy-button* {:data (dm/str "-webkit-line-clamp: " max-lines ";")}
+            [:div {:class (stl/css :button-children)} (dm/str max-lines)]]]])])))
 
 (mf/defc text-block* [{:keys [shape]}]
   (let [style-text-blocks (->> (:content shape)
@@ -168,5 +185,6 @@
        :title-class (stl/css :text-atrr-title)}]
 
      (for [shape shapes]
-       [:> text-block* {:shape shape
-                        :key (dm/str "text-block" (:id shape))}])]))
+       [:* {:key (dm/str "text-block" (:id shape))}
+        [:> truncation-block* {:shape shape}]
+        [:> text-block* {:shape shape}]])]))

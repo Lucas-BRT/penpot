@@ -378,6 +378,8 @@
                                       (>= zoom 8)
                                       (not page-transition?))
         show-text-editor?        (and editing-shape (= :text (:type editing-shape)) (not page-transition?))
+        text-overflow            (:text-overflow editing-shape)
+        max-lines                (:max-lines editing-shape)
 
         has-grid?                (and (some? @hover-top-frame-id)
                                       (ctl/grid-layout? objects @hover-top-frame-id))
@@ -534,17 +536,28 @@
               (js/clearTimeout timeout-id))
             (wasm.api/clear-canvas)))))
 
-    (with-wasm-effect [show-text-editor? workspace-editor-state edition @canvas-init? @initialized?]
+    (with-wasm-effect [show-text-editor? workspace-editor-state edition @canvas-init? @initialized? text-overflow max-lines]
       (let [active-editor-state (get workspace-editor-state edition)]
         (when (and show-text-editor? active-editor-state @canvas-init? @initialized?)
           (let [content (-> active-editor-state
                             (ted/get-editor-current-content)
                             (ted/export-content))]
             (wselect/use-shape edition)
+            (when (some? text-overflow)
+              (wasm.api/set-shape-text-truncation text-overflow max-lines))
             (wasm.api/set-shape-text-content edition content)
             (let [dimension (wasm.api/get-text-dimensions)]
+              ;; The text has the box of its visible lines, but all of them
+              ;; are shown while it is edited.
+              (when (some? text-overflow)
+                (wasm.api/set-shape-text-truncation nil nil))
               (st/emit! (dwt/resize-text-editor edition dimension))
-              (wasm.api/request-render "content"))))))
+              (wasm.api/request-render "content"))
+            (when (some? text-overflow)
+              (fn []
+                (wselect/use-shape edition)
+                (wasm.api/set-shape-text-truncation text-overflow max-lines)
+                (wasm.api/request-render "content")))))))
 
     (mf/with-effect [@canvas-init?]
       (when @canvas-init?

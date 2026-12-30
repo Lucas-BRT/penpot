@@ -32,7 +32,7 @@ pub fn stroke_paragraph_builder_group_from_text(
     let mut group_layer_opacity: Option<f32> = None;
     let anchors = text_content.trailing_space_anchors();
 
-    for (index, paragraph) in text_content.paragraphs().iter().enumerate() {
+    for (index, paragraph) in text_content.visible_paragraphs().iter().enumerate() {
         let mut stroke_paragraphs_map: FxHashMap<usize, ParagraphBuilder> = FxHashMap::default();
 
         for span in paragraph.children().iter() {
@@ -459,6 +459,7 @@ fn paint_from_cached_layout(canvas: &Canvas, shape: &Shape, text_content: &TextC
     let layout_width = text_content.get_width(selrect.width());
     let paragraphs = &text_content.layout.paragraphs;
     let draw_decorations = text_content.has_text_decorations();
+    let text_paragraphs = text_content.visible_paragraphs();
 
     let total_text_height: f32 = paragraphs
         .iter()
@@ -476,7 +477,7 @@ fn paint_from_cached_layout(canvas: &Canvas, shape: &Shape, text_content: &TextC
         };
         paragraph.paint(canvas, (x, y_accum));
         if draw_decorations {
-            if let Some(text_paragraph) = text_content.paragraphs().get(index) {
+            if let Some(text_paragraph) = text_paragraphs.get(index) {
                 for deco in decoration_segments(paragraph, text_paragraph, x, y_accum) {
                     draw_decoration_segment(canvas, &deco);
                 }
@@ -487,7 +488,7 @@ fn paint_from_cached_layout(canvas: &Canvas, shape: &Shape, text_content: &TextC
 
     for marker in list_markers(
         paragraphs.iter().map(|group| group.first()),
-        text_content.paragraphs(),
+        &text_paragraphs,
         x,
         top,
         layout_width,

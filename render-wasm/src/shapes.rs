@@ -1582,7 +1582,7 @@ impl Shape {
     pub fn clear_text(&mut self) {
         self.invalidate_extrect();
         if let Type::Text(old_text_content) = &self.shape_type {
-            let new_text_content = TextContent::new(self.selrect, old_text_content.grow_type());
+            let new_text_content = old_text_content.new_empty(self.selrect);
             self.shape_type = Type::Text(new_text_content);
             self.sync_text_fill_width();
         }

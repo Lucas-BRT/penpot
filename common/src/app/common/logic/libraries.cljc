@@ -2263,14 +2263,15 @@
 
 (defn- reset-stale-position-data
   "`roperations` and `uoperations`, plus a reset of the text's
-  :position-data when they change its geometry but not its
-  position-data. That happens when the copy overrides its content, which
-  holds the position-data. The reset makes the renderer measure it again
-  at the new place."
+  :position-data when they change its geometry or its line limit but not
+  its position-data. That happens when the copy overrides its content, which
+  holds the position-data. The reset makes the renderer measure it again."
   [roperations uoperations dest-shape]
   (if (and (cfh/text-shape? dest-shape)
            (some? (:position-data dest-shape))
-           (some #(= :geometry-group (ctk/resolve-sync-group :text (:attr %))) roperations)
+           (some #(#{:geometry-group :text-truncate-group}
+                   (ctk/resolve-sync-group :text (:attr %)))
+                 roperations)
            (not-any? #(= :position-data (:attr %)) roperations))
     (add-update-attr-operations :position-data dest-shape roperations uoperations nil)
     [roperations uoperations]))
@@ -2369,15 +2370,16 @@
             (ctk/resolve-sync-group (:type dest-shape) attr))
 
         ;; position-data is a special case because can be affected by
-        ;; :geometry-group and :content-group so, if the
-        ;; position-data changes but the geometry is touched
-        ;; we need to reset the position-data so it's
+        ;; :geometry-group, :text-truncate-group and :content-group
+        ;; so, if the position-data changes but the geometry or the
+        ;; line limit is touched we need to reset the position-data so it's
         ;; calculated again
         reset-pos-data?
         (and (cfh/text-shape? origin-shape)
              (= attr :position-data)
              (not (ctk/attr-equal? :position-data origin-shape dest-shape))
-             (touched :geometry-group))
+             (or (touched :geometry-group)
+                 (touched :text-truncate-group)))
 
         ;; On texts, when we want to omit the touched attrs, both text (the actual letters)
         ;; and attrs (bold, font, etc) are in the same attr :content.
@@ -2409,8 +2411,8 @@
         attr-val
         (when-not skip?
           (cond
-            ;; If position data changes and the geometry group is touched
-            ;; we need to put to nil so we can regenerate it
+            ;; If position data changes and the geometry group or the line
+            ;; limit is touched we need to put to nil so we can regenerate it
             reset-pos-data?
             nil
 

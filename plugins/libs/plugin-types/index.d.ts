@@ -4837,6 +4837,21 @@ export interface Text extends ShapeBase {
   growType: 'fixed' | 'auto-width' | 'auto-height';
 
   /**
+   * How the text ends when it has more lines than it shows. With 'ellipsis',
+   * the text is cut at `maxLines` or, when its `growType` is 'fixed', at the
+   * lines that fit its height, and its last visible line ends in `…`. With
+   * `null` (the default), the whole text is shown. Setting `null` also clears
+   * `maxLines`.
+   */
+  textOverflow: 'ellipsis' | null;
+
+  /**
+   * The maximum number of lines shown while `textOverflow` is 'ellipsis', or
+   * `null` for no maximum. It must be a positive integer.
+   */
+  maxLines: number | null;
+
+  /**
    * The font ID used in the text shape, or 'mixed' if multiple fonts are used.
    */
   fontId: string | 'mixed';

@@ -26,10 +26,10 @@
 
 ;; Text attrs that can start async renderer work.
 (def ^:private text-reflow-attr?
-  #{:content :grow-type :x :y :width :height})
+  #{:content :grow-type :text-overflow :max-lines :x :y :width :height})
 
 (def ^:private wasm-text-reflow-attr?
-  #{:content :grow-type})
+  #{:content :grow-type :text-overflow :max-lines})
 
 (def ^:private dom-text-geometry-reflow-attr?
   #{:x :y :width :height})

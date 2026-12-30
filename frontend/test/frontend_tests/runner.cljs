@@ -315,6 +315,7 @@
    [frontend-tests.ui.text-attrs-multiple-test]
    [frontend-tests.ui.text-editor-v3-input-test]
    [frontend-tests.ui.text-styles-test]
+   [frontend-tests.ui.text-truncate-options-test]
    [frontend-tests.ui.truncated-text-test]
    [frontend-tests.ui.variant-interaction-options-test]
    [frontend-tests.ui.viewport-texts-html-test]
@@ -345,6 +346,7 @@
    [frontend-tests.util.dom.dnd-test]
    [frontend-tests.util.dom.foreign-changes-test]
    [frontend-tests.util.dom.pointer-test]
+   [frontend-tests.util.text-line-limit-test]
    [frontend-tests.worker-index-test]
    [frontend-tests.worker-snap-test]
    [frontend-tests.worker.component-thumbnails-test]
@@ -687,6 +689,7 @@
    'frontend-tests.ui.text-attrs-multiple-test
    'frontend-tests.ui.text-editor-v3-input-test
    'frontend-tests.ui.text-styles-test
+   'frontend-tests.ui.text-truncate-options-test
    'frontend-tests.ui.truncated-text-test
    'frontend-tests.ui.variant-interaction-options-test
    'frontend-tests.ui.viewport-texts-html-test
@@ -716,6 +719,7 @@
    'frontend-tests.util.dom.dnd-test
    'frontend-tests.util.dom.foreign-changes-test
    'frontend-tests.util.dom.pointer-test
+   'frontend-tests.util.text-line-limit-test
    'frontend-tests.util-zip-test
    'frontend-tests.worker-index-test
    'frontend-tests.worker-snap-test])

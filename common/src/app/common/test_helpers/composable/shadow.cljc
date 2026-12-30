@@ -68,6 +68,7 @@
    :flip-group [:flip-x :flip-y]
    :text-font-group [:grow-type :font-family :font-size :font-style :font-weight]
    :text-display-group [:letter-spacing :line-height :text-align]
+   :text-truncate-group [:text-overflow :max-lines]
    :constraints-group [:constraints-h :constraints-v :fixed-scroll]
    :layout-container [:layout]
    :layout-grid-dir [:layout-grid-dir]

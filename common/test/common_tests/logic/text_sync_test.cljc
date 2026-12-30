@@ -1189,3 +1189,69 @@
                       (type-letters :copy-child [[["copy text"]]])
                       (sync-component1))]
         (t/is (= "copy text" (:name (ths/get-shape file' :copy-child))))))))
+
+(defn- update-text
+  "Applies `f` to the text `label` as an edit of the user does."
+  [file label f]
+  (let [page (thf/current-page file)]
+    (thf/apply-changes file (cls/generate-update-shapes (pcb/empty-changes nil (:id page))
+                                                        #{(thi/id label)}
+                                                        f
+                                                        (:objects page)
+                                                        {}))))
+
+(def ^:private position-data
+  [{:x 0 :y 17 :width 100 :height 17 :fills [] :text "hello world"}])
+
+(defn- text-with-copy
+  []
+  (-> (thf/sample-file :file1)
+      (tho/add-frame-with-text :main-root :main-child "hello world")
+      (ths/update-shape :main-child :position-data position-data)
+      (thc/make-component :component1 :main-root)
+      (thc/instantiate-component :component1 :copy-root {:children-labels [:copy-child]})))
+
+(t/deftest the-line-limit-of-a-main-text-syncs-to-its-copy
+  (let [file  (-> (text-with-copy)
+                  (update-text :main-child #(assoc % :text-overflow :ellipsis :max-lines 2))
+                  (sync-component1))
+        copy  (ths/get-shape file :copy-child)
+        file' (-> file
+                  (update-text :main-child #(dissoc % :text-overflow :max-lines))
+                  (sync-component1))
+        copy' (ths/get-shape file' :copy-child)]
+    (t/is (= [:ellipsis 2] ((juxt :text-overflow :max-lines) copy)))
+    (t/is (nil? (:touched copy)))
+    (t/is (= [nil nil] ((juxt :text-overflow :max-lines) copy'))
+          "turning it off syncs too")))
+
+(t/deftest a-copy-keeps-its-own-line-limit-and-takes-the-rest
+  (let [file (-> (text-with-copy)
+                 (update-text :copy-child #(assoc % :text-overflow :ellipsis :max-lines 1))
+                 (type-letters :main-child [[["bye"]]])
+                 (update-text :main-child #(assoc % :text-overflow :ellipsis :max-lines 3))
+                 (sync-component1))
+        copy (ths/get-shape file :copy-child)]
+    (t/is (= #{:text-truncate-group} (:touched copy)))
+    (t/is (= [:ellipsis 1] ((juxt :text-overflow :max-lines) copy)))
+    (t/is (= "bye" (txt/content->text (:content copy))))))
+
+(t/deftest a-copy-with-its-own-line-limit-does-not-take-the-lines-of-the-main
+  (let [lines (assoc-in position-data [0 :text] "hello w…")
+        file  (-> (text-with-copy)
+                  (update-text :copy-child #(assoc % :text-overflow :ellipsis :max-lines 1))
+                  (ths/update-shape :main-child :position-data lines)
+                  (sync-component1))]
+    (t/is (nil? (:position-data (ths/get-shape file :copy-child)))
+          "it is measured again with its own limit")))
+
+(t/deftest a-copy-with-its-own-letters-is-measured-again-for-a-new-line-limit
+  (let [file (-> (text-with-copy)
+                 (type-letters :copy-child [[["own text"]]])
+                 (ths/update-shape :copy-child :position-data position-data)
+                 (update-text :main-child #(assoc % :text-overflow :ellipsis :max-lines 1))
+                 (sync-component1))
+        copy (ths/get-shape file :copy-child)]
+    (t/is (= 1 (:max-lines copy)))
+    (t/is (= "own text" (txt/content->text (:content copy))))
+    (t/is (nil? (:position-data copy)))))

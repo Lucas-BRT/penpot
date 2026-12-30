@@ -1258,7 +1258,8 @@
 
 (def ^:private text-size-attrs
   "Shape attributes whose change can change the size of an auto-grow text."
-  #{:grow-type :width :height :layout-item-h-sizing :layout-item-v-sizing})
+  #{:grow-type :text-overflow :max-lines :width :height
+    :layout-item-h-sizing :layout-item-v-sizing})
 
 (defn- without-fills
   "Text `content` without its fills, which do not change its layout."

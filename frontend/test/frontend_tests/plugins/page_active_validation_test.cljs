@@ -153,6 +153,8 @@
    ["ShapeProxy.verticalSizing"          #(set! (.-verticalSizing board) "fix")]
    ;; text shape props (added via add-text-props)
    ["ShapeProxy.growType"                #(set! (.-growType text) "fixed")]
+   ["ShapeProxy.textOverflow"            #(set! (.-textOverflow text) "ellipsis")]
+   ["ShapeProxy.maxLines"                #(set! (.-maxLines text) 2)]
    ["ShapeProxy.verticalAlign"           #(set! (.-verticalAlign text) "center")]
 
    ;; ---- FlexLayoutProxy ----

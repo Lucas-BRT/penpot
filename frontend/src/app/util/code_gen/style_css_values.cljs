@@ -338,9 +338,11 @@
 
 (defn- get-overflow
   [shape]
-  (when (and (cfh/frame-shape? shape)
-             (not (cgc/svg-markup? shape))
-             (not (:show-content shape)))
+  (when (and (not (cgc/svg-markup? shape))
+             (or (and (cfh/frame-shape? shape)
+                      (not (:show-content shape)))
+                 (and (cfh/text-shape? shape)
+                      (some? (:text-overflow shape)))))
     "hidden"))
 
 (defn- get-flex-direction

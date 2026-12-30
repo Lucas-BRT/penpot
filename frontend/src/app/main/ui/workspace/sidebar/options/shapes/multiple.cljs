@@ -375,7 +375,11 @@
                  new-token-acc])
 
               :text
-              (let [shape-attrs (select-keys shape attrs)
+              (let [;; A text that is not cut has no truncation attrs. With
+                    ;; value nil, a selection that mixes both is `:multiple`.
+                    shape-attrs (cond->> (select-keys shape attrs)
+                                  (= attr-group :text)
+                                  (merge {:text-overflow nil :max-lines nil}))
 
                     content-attrs
                     (get-content-attrs shape attrs)

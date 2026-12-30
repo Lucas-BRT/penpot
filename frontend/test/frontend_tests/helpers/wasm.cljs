@@ -87,6 +87,11 @@
   (track! :set-shape-grow-type)
   nil)
 
+(defn- mock-set-shape-text-truncation
+  [_text-overflow _max-lines]
+  (track! :set-shape-text-truncation)
+  nil)
+
 (defn- mock-set-modifiers-start
   []
   (track! :set-modifiers-start)
@@ -144,6 +149,9 @@
    (track! :get-text-dimensions)
    {:x 0 :y 0 :width 100 :height 20 :max-width 100})
   ([_id]
+   (track! :get-text-dimensions)
+   {:x 0 :y 0 :width 100 :height 20 :max-width 100})
+  ([_id _live?]
    (track! :get-text-dimensions)
    {:x 0 :y 0 :width 100 :height 20 :max-width 100}))
 
@@ -207,6 +215,7 @@
            :propagate-modifiers     wasm.api/propagate-modifiers
            :set-modifiers           wasm.api/set-modifiers
            :set-shape-grow-type     wasm.api/set-shape-grow-type
+           :set-shape-text-truncation wasm.api/set-shape-text-truncation
            :set-shape-text-content  wasm.api/set-shape-text-content
            :set-shape-text-images   wasm.api/set-shape-text-images
            :get-text-dimensions     wasm.api/get-text-dimensions
@@ -226,6 +235,7 @@
   (set! wasm.api/propagate-modifiers     mock-propagate-modifiers)
   (set! wasm.api/set-modifiers           mock-set-modifiers)
   (set! wasm.api/set-shape-grow-type     mock-set-shape-grow-type)
+  (set! wasm.api/set-shape-text-truncation mock-set-shape-text-truncation)
   (set! wasm.api/set-shape-text-content  mock-set-shape-text-content)
   (set! wasm.api/set-shape-text-images   mock-set-shape-text-images)
   (set! wasm.api/get-text-dimensions     mock-get-text-dimensions)
@@ -257,6 +267,7 @@
     (set! wasm.api/propagate-modifiers     (:propagate-modifiers orig))
     (set! wasm.api/set-modifiers           (:set-modifiers orig))
     (set! wasm.api/set-shape-grow-type     (:set-shape-grow-type orig))
+    (set! wasm.api/set-shape-text-truncation (:set-shape-text-truncation orig))
     (set! wasm.api/set-shape-text-content  (:set-shape-text-content orig))
     (set! wasm.api/set-shape-text-images   (:set-shape-text-images orig))
     (set! wasm.api/get-text-dimensions     (:get-text-dimensions orig))
