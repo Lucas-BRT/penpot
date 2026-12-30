@@ -543,8 +543,9 @@
                             (ted/get-editor-current-content)
                             (ted/export-content))]
             (wselect/use-shape edition)
-            (when (some? text-overflow)
-              (wasm.api/set-shape-text-truncation text-overflow max-lines))
+            ;; Also without an overflow: the cleanup below sets the previous
+            ;; one again when it is turned off while the text is edited.
+            (wasm.api/set-shape-text-truncation text-overflow max-lines)
             (wasm.api/set-shape-text-content edition content)
             (let [dimension (wasm.api/get-text-dimensions)]
               ;; The text has the box of its visible lines, but all of them
