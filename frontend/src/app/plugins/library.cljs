@@ -705,16 +705,6 @@
 (def ^:private not-in-current-file
   "The variant is not in the current file")
 
-(defn- on-current-page?
-  "Whether the main of `component`, of the file `file-id`, is on the page the
-  workspace shows, where a new variant is added."
-  [file-id component]
-  (and (current-file? file-id)
-       (u/page-active? (:main-instance-page component))))
-
-(def ^:private not-on-current-page
-  "The variant is not on the current page")
-
 (declare lib-component-proxy)
 
 (defn variant-proxy
@@ -761,13 +751,14 @@
         (not (r/check-permission plugin-id "library:write"))
         (u/not-valid plugin-id :addVariant "Plugin doesn't have 'library:write' permission")
 
-        (not (on-current-page? file-id (first (get-variant-components file-id id))))
-        (u/not-valid plugin-id :addVariant not-on-current-page)
+        (not (current-file? file-id))
+        (u/not-valid plugin-id :addVariant not-in-current-file)
 
         :else
-        (st/emit!
-         (se/event plugin-id "add-new-variant")
-         (dwv/add-new-variant id))))
+        (let [page-id (:main-instance-page (first (get-variant-components file-id id)))]
+          (st/emit!
+           (se/event plugin-id "add-new-variant")
+           (dwv/add-new-variant id false page-id)))))
 
     :addProperty
     (fn []
@@ -1107,10 +1098,15 @@
           (not (r/check-permission plugin-id "library:write"))
           (u/not-valid plugin-id :transformInVariant "Plugin doesn't have 'library:write' permission")
 
+          (not (current-file? file-id))
+          (u/not-valid plugin-id :transformInVariant "The component is not in the current file")
+
           :else
           (st/emit!
            (se/event plugin-id "transform-in-variant")
-           (dwv/transform-in-variant (:main-instance-id component))))))
+           (dwv/transform-in-variant (:main-instance-id component)
+                                     (uuid/next)
+                                     (:main-instance-page component))))))
 
     :addVariant
     (fn []
@@ -1123,13 +1119,13 @@
           (not (r/check-permission plugin-id "library:write"))
           (u/not-valid plugin-id :addVariant "Plugin doesn't have 'library:write' permission")
 
-          (not (on-current-page? file-id component))
-          (u/not-valid plugin-id :addVariant not-on-current-page)
+          (not (current-file? file-id))
+          (u/not-valid plugin-id :addVariant not-in-current-file)
 
           :else
           (st/emit!
            (se/event plugin-id "add-new-variant")
-           (dwv/add-new-variant (:main-instance-id component))))))
+           (dwv/add-new-variant (:main-instance-id component) false (:main-instance-page component))))))
 
     :setVariantProperty
     (fn [pos value]

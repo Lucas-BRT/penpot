@@ -567,6 +567,25 @@ describe('Variants', () => {
     }
   });
 
+  test('transformInVariant works from another page', async (ctx) => {
+    const original = ctx.penpot.currentPage;
+    expect(original).not.toBeNull();
+    if (!original) return;
+
+    const { comp } = componentWithMain(ctx);
+    const otherPage = ctx.penpot.createPage();
+    try {
+      await ctx.penpot.openPage(otherPage);
+      comp.transformInVariant();
+      await waitFor(() => comp.isVariant());
+      expect(comp.isVariant()).toBe(true);
+      expect((otherPage.root as Board).children).toHaveLength(0);
+    } finally {
+      await ctx.penpot.openPage(original);
+      otherPage.remove();
+    }
+  });
+
   test('variant properties can be edited from another page', async (ctx) => {
     const original = ctx.penpot.currentPage;
     expect(original).not.toBeNull();
@@ -595,7 +614,11 @@ describe('Variants', () => {
       await waitFor(() => v.properties.length === before);
       expect(v.properties).toHaveLength(before);
 
-      expect(() => vc.addVariant()).toThrow();
+      const count = v.variantComponents().length;
+      vc.addVariant();
+      await waitFor(() => v.variantComponents().length === count + 1);
+      expect(v.variantComponents()).toHaveLength(count + 1);
+      expect((otherPage.root as Board).children).toHaveLength(0);
     } finally {
       await ctx.penpot.openPage(original);
       otherPage.remove();

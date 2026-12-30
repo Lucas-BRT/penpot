@@ -9,9 +9,11 @@
    [app.common.files.changes-builder :as pcb]
    [app.common.logic.shapes :as cls]
    [app.common.test-helpers.components :as cthc]
+   [app.common.test-helpers.compositions :as ctho]
    [app.common.test-helpers.files :as cthf]
    [app.common.test-helpers.ids-map :as thi]
    [app.common.test-helpers.shapes :as cths]
+   [app.common.test-helpers.variants :as cthv]
    [app.common.types.component :as ctk]
    [app.common.uuid :as uuid]
    [app.main.data.event :as ev]
@@ -548,13 +550,94 @@
         (t/testing "with the variant on the current page"
           (t/is (accepted? (edit call file-id page-id))))
         (t/testing "with the variant on another page of the file"
-          (let [result (edit call file-id (uuid/next))]
-            ;; the new variant is a duplicate made on the page shown
-            (if (= prop :addVariant)
-              (refused prop result)
-              (t/is (accepted? result)))))
+          (t/is (accepted? (edit call file-id (uuid/next)))))
         (t/testing "with the variant in another file"
           (refused prop (edit call (uuid/next) (uuid/next))))))))
+
+;; ---------------------------------------------------------------------------
+;; New variants of a main in a page that is not open
+;; ---------------------------------------------------------------------------
+
+(defn- ^:async edit-main-of-other-page
+  "Runs `call` with the proxies of the file and of the component `:c01` whose
+  main is in the page `:main-page`, while `:open-page` is the open one.
+  Returns the file before and after."
+  [add-main call]
+  (let [file  (-> (cthf/sample-file :file1 :page-label :main-page)
+                  (add-main)
+                  (cthf/add-sample-page :open-page))
+        store (ths/setup-store file)]
+    (ptk/emit! store #(assoc-in % [:plugins :flags plugin-id :throw-validation-errors] true))
+    (await
+     (mock/with-mocks*
+       {st/state store
+        st/emit! (mock/stub (fn [& events] (apply ptk/emit! store events)))}
+       (call (library/lib-component-proxy plugin-id (:id file) (thi/id :c01)))
+       (await (async/settle))
+       (await (async/settle))))
+    {:file     file
+     :file'    (get-in @store [:files (:id file)])
+     :selected (get-in @store [:workspace-local :selected])}))
+
+(defn- page-objects
+  [file label]
+  (get-in file [:data :pages-index (thi/id label) :objects]))
+
+(defn- variant-containers
+  [file label]
+  (filter ctk/is-variant-container? (vals (page-objects file label))))
+
+(defn- check-new-member
+  "Asserts that the variant set of the main page has the members `expected`,
+  each one the main of a component there, and that the open page is the same."
+  [{:keys [file file' selected]} expected]
+  (let [objects   (page-objects file' :main-page)
+        container (first (variant-containers file' :main-page))
+        members   (map objects (:shapes container))]
+    (t/is (= expected (count members)))
+    (t/is (every? ctk/main-instance? members))
+    (t/is (= #{[(thi/id :main-page) (:id container)]}
+             (into #{}
+                   (map (fn [{:keys [component-id]}]
+                          (-> (get-in file' [:data :components component-id])
+                              ((juxt :main-instance-page :variant-id)))))
+                   members)))
+    (t/is (= (page-objects file :open-page) (page-objects file' :open-page)))
+    (t/is (empty? selected) "the shapes of the open page stay selected")
+    (cthf/validate-file! file')))
+
+(t/deftest ^:async transform-in-variant-uses-the-page-of-the-main
+  (check-new-member
+   (await (edit-main-of-other-page
+           #(ctho/add-simple-component % :c01 :m01 :child01)
+           #(.transformInVariant ^js %)))
+   2))
+
+(t/deftest ^:async add-variant-uses-the-page-of-the-variant
+  (doseq [[target call] {"component" #(.addVariant ^js %)
+                         "set"       (fn [^js component] (.addVariant ^js (.-variants component)))}]
+    (t/testing target
+      (let [{:keys [file'] :as result}
+            (await (edit-main-of-other-page
+                    #(cthv/add-variant-with-child % :v01 :c01 :m01 :c02 :m02 :r01 :r02)
+                    call))
+            container (first (variant-containers file' :main-page))
+            objects   (page-objects file' :main-page)]
+        (check-new-member result 3)
+        (t/testing "the set grows to hold the new variant"
+          (t/is (> (:width container)
+                   (:width (get (page-objects (:file result) :main-page) (:id container)))))
+          (t/is (every? #(<= (+ (:x %) (:width %)) (+ (:x container) (:width container)))
+                        (map objects (:shapes container)))))))))
+
+(t/deftest transform-in-variant-rejects-a-component-of-another-file
+  (let [{:keys [errors emitted]}
+        (with-redefs [ctk/is-variant? (constantly false)]
+          (variant-edit-errors {:file-id (uuid/next) :page-id (uuid/next)
+                                :current-file (uuid/next) :current-page (uuid/next)}
+                               #(.transformInVariant ^js %2)))]
+    (t/is (= [[:transformInVariant "The component is not in the current file"]] errors))
+    (t/is (empty? emitted))))
 
 ;; ---------------------------------------------------------------------------
 ;; connectLibrary

@@ -217,33 +217,48 @@
                 (dom/focus!))))))
 
 (defn- resposition-and-resize-variant
-  "Resize the variant container, and move the shape (that is a variant) to the right"
-  [shape-id]
+  "Resize the variant container, and move the shape (that is a variant) of the
+  page `page-id` to the right"
+  [page-id shape-id]
   (ptk/reify ::resposition-and-resize-variant
     ptk/WatchEvent
     (watch [_ state _]
-      (let [page-id   (:current-page-id state)
-            objects   (dsh/lookup-page-objects state page-id)
+      (let [objects   (dsh/lookup-page-objects state page-id)
             shape     (get objects shape-id)
-            container (get objects (:parent-id shape))]
+            container (get objects (:parent-id shape))
+            ;; The renderer only holds the shapes of the current page
+            options   (when (not= page-id (:current-page-id state))
+                        {:page-id page-id :no-wasm? true})]
         (when (and (some? shape) (some? container))
           (let [width (+ (:width container) (:width shape) 20) ;; 20 is the default gap for variants
                 x     (- width (+ (:width shape) 30))]         ;; 30 is the default margin for variants
             (rx/of
-             (dwt/update-dimensions [(:parent-id shape)] :width width)
+             (dwt/update-dimensions [(:parent-id shape)] :width width options)
              (dwt/update-position shape-id
                                   {:x x}
-                                  {:absolute? false}))))))))
+                                  (assoc options :absolute? false)))))))))
+
+(defn- layout-update
+  "Lays out the shape `id` of the page `page-id`. Only the updates of the
+  pages other than the current one carry their page."
+  [current? page-id id]
+  (ptk/data-event :layout/update (cond-> {:ids [id]}
+                                   (not current?) (assoc :page-id page-id))))
 
 (defn add-new-variant
-  "Create a new variant and add it to the variant-container"
+  "Create a new variant and add it to the variant-container. The shape is in
+  the page `page-id`, by default the current one; the new variant is only
+  selected there."
   ([shape-id]
    (add-new-variant shape-id false))
   ([shape-id multiselect?]
+   (add-new-variant shape-id multiselect? nil))
+  ([shape-id multiselect? page-id]
    (ptk/reify ::add-new-variant
      ptk/WatchEvent
      (watch [it state _]
-       (let [page-id             (:current-page-id state)
+       (let [page-id             (d/nilv page-id (:current-page-id state))
+             current?            (= page-id (:current-page-id state))
              data                (dsh/lookup-file-data state)
              objects             (-> (dsh/get-page data page-id)
                                      (get :objects))
@@ -276,37 +291,47 @@
                (dwu/start-undo-transaction undo-id)
                (dch/commit-changes changes)
                (when-not has-layout?
-                 (resposition-and-resize-variant new-shape-id))
+                 (resposition-and-resize-variant page-id new-shape-id))
                (dwu/commit-undo-transaction undo-id)
-               (ptk/data-event :layout/update {:ids [(:parent-id shape)]})
-               (if multiselect?
-                 (dws/shift-select-shapes new-shape-id)
-                 (dws/select-shape new-shape-id)))
-              (->> (rx/of (focus-property (:id variant-container)))
-                   (rx/delay 250))))))))))
+               (layout-update current? page-id (:parent-id shape)))
+              (when current?
+                (rx/concat
+                 (rx/of (if multiselect?
+                          (dws/shift-select-shapes new-shape-id)
+                          (dws/select-shape new-shape-id)))
+                 (->> (rx/of (focus-property (:id variant-container)))
+                      (rx/delay 250))))))))))))
 
 (defn transform-in-variant
   "Given the id of a main shape of a component, creates a variant structure for
    that component, with a second member (`clv/generate-transform-in-variant`).
-   The variant set takes `variant-id`, or a new id."
+   The variant set takes `variant-id`, or a new id. The main is in the page
+   `page-id`, by default the current one; the new member is only selected
+   there."
   ([main-instance-id]
    (transform-in-variant main-instance-id (uuid/next)))
   ([main-instance-id variant-id]
+   (transform-in-variant main-instance-id variant-id nil))
+  ([main-instance-id variant-id page-id]
    (ptk/reify ::transform-in-variant
      ptk/WatchEvent
      (watch [it state _]
-       (let [new-shape-id (uuid/next)
-             changes      (-> (variant-changes it state)
+       (let [page-id      (d/nilv page-id (:current-page-id state))
+             current?     (= page-id (:current-page-id state))
+             new-shape-id (uuid/next)
+             changes      (-> (variant-changes it state :page-id page-id)
                               (clv/generate-transform-in-variant main-instance-id variant-id
                                                                  {:layout?          true
                                                                   :new-component-id (uuid/next)
                                                                   :new-shape-id     new-shape-id}))]
          (rx/concat
           (rx/of (dch/commit-changes changes)
-                 (ptk/data-event :layout/update {:ids [variant-id]})
-                 (dws/select-shape new-shape-id))
-          (->> (rx/of (focus-property variant-id))
-               (rx/delay 250))))))))
+                 (layout-update current? page-id variant-id))
+          (when current?
+            (rx/concat
+             (rx/of (dws/select-shape new-shape-id))
+             (->> (rx/of (focus-property variant-id))
+                  (rx/delay 250))))))))))
 
 (defn add-component-or-variant
   "Manage the shared shortcut, and do the pertinent action"

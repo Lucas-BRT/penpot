@@ -13,7 +13,7 @@
 - **plugin-runtime:** `Shape.detach()` rejects a shape that is not a component copy or that is inside another copy. Detach the outer copy first.
 - **plugin-runtime:** `Shape.switchVariant()` rejects a switch that would nest a component inside itself.
 - **plugin-runtime:** `Shape.isVariantHead()` returns `true` for a copy of a variant from a linked library. It used to look for the component in the file of the copy.
-- **plugin-runtime:** `addProperty()`, `removeProperty()`, `renameProperty()` and `setVariantProperty()` reject a variant of another file. `addVariant()` also needs the variant to be on the current page.
+- **plugin-runtime:** `addProperty()`, `removeProperty()`, `renameProperty()` and `setVariantProperty()` reject a variant of another file. `addVariant()` and `transformInVariant()` do too, and create the new variant on the page of the main component, which does not have to be the open one.
 - **plugin-types, plugin-runtime:** For a copy that was swapped for another component, `Shape.componentRefShape()` returns the shape of the main instance that it replaces.
 - **plugins-runtime:** `File.saveVersion()` returns the existing manual version when the file has not changed since that version was saved. It keeps the original label. If the snapshot for that revision cannot be reused, the promise rejects.
 - **plugin-runtime:** Plugin writes to a file being restored from History fail with a read-only error instead of being silently discarded. Reads remain available. If the restore command succeeds but the new version fails to load, the file stays locked for edits.

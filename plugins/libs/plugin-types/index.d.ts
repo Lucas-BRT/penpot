@@ -3260,7 +3260,8 @@ export interface LibraryVariantComponent extends LibraryComponent {
 
   /**
    * Creates a duplicate of the current VariantComponent on its Variant.
-   * The Variant must be on the current page.
+   * The new VariantComponent is created on the page of the Variant, which does
+   * not have to be the current one.
    */
   addVariant(): void;
 
@@ -6296,7 +6297,8 @@ export interface Variants {
 
   /**
    * Creates a duplicate of the main VariantComponent of this Variant.
-   * The Variant must be on the current page.
+   * The new VariantComponent is created on the page of the Variant, which does
+   * not have to be the current one.
    */
   addVariant(): void;
 
