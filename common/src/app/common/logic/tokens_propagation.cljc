@@ -409,10 +409,34 @@
           :else
           (dissoc shape' :position-data))))))
 
+(defn- single-side?
+  "True when `values` has only one side of the vertical (`top`, `bottom`) or
+  of the horizontal (`right`, `left`) pair."
+  [values [top right bottom left]]
+  (or (not= (contains? values top) (contains? values bottom))
+      (not= (contains? values right) (contains? values left))))
+
+(defn- update-spacing-types
+  "Switch the padding or margin of `shape` to `:multiple` when setting
+  `values` leaves opposite sides with different values. With `:simple`,
+  layouts read only the top and right values, so the other two would be
+  ignored. It never goes back to `:simple`: independent sides are a user
+  choice."
+  [shape values]
+  (cond-> shape
+    (and (single-side? values [:p1 :p2 :p3 :p4])
+         (= :multiple (ctl/padding-type-for (:layout-padding shape))))
+    (assoc :layout-padding-type :multiple)
+
+    (and (single-side? values [:m1 :m2 :m3 :m4])
+         (= :multiple (ctl/margin-type-for (:layout-item-margin shape))))
+    (assoc :layout-item-margin-type :multiple)))
+
 (defn- set-values
   [shape values layout-child? opts]
   (as-> shape $
     (reduce-kv (fn [shape attr value] (set-attr shape attr value layout-child?)) $ values)
+    (update-spacing-types $ values)
     (cond-> $
       (cfh/text-shape? $) (set-text-values values opts))))
 

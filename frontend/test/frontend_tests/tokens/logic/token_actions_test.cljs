@@ -11,12 +11,14 @@
    [app.common.test-helpers.ids-map :as cthi]
    [app.common.test-helpers.shapes :as cths]
    [app.common.test-helpers.tokens :as ctht]
+   [app.common.types.shape.layout :as ctl]
    [app.common.types.text :as txt]
    [app.common.types.token :as ctt]
    [app.common.types.tokens-lib :as ctob]
    [app.common.types.tokens-status :as ctos]
    [app.main.data.notifications :as ntf]
    [app.main.data.workspace.colors :as dc]
+   [app.main.data.workspace.shape-layout :as dwsl]
    [app.main.data.workspace.tokens.application :as dwta]
    [app.main.data.workspace.tokens.library-edit :as dwtl]
    [app.main.data.workspace.tokens.propagation :as dwtp]
@@ -1919,6 +1921,121 @@
                (t/is (= {:fill "color.primary"} (:applied-tokens text-1'))))
              (t/testing "shadows take no color token"
                (t/is (nil? (:applied-tokens rect-3')))))))))))
+(defn- setup-file-with-spacing-token
+  "A flex board with one child, and a `spacing.md` token with value 8."
+  [frame-params child-params]
+  (-> (setup-file-with-tokens)
+      (ctho/add-frame-with-child :frame-layout :child
+                                 {:frame-params (merge {:layout :flex} frame-params)
+                                  :child-params child-params})
+      (update-in [:data :tokens-lib]
+                 #(ctob/add-token % (cthi/id :set-a)
+                                  (ctob/make-token {:name "spacing.md"
+                                                    :value "8"
+                                                    :type :spacing})))))
+
+(defn- toggle-spacing-token
+  [file shape-label attrs]
+  (dwta/toggle-token {:token (toht/get-token file "spacing.md")
+                      :attrs attrs
+                      :shape-ids [(cthi/id shape-label)]}))
+
+(t/deftest test-single-side-padding-token-makes-padding-independent
+  (t/async
+    done
+    (let [file  (setup-file-with-spacing-token
+                 {:layout-padding-type :simple
+                  :layout-padding {:p1 0 :p2 2 :p3 0 :p4 2}}
+                 nil)
+          store (ths/setup-store file)]
+      (tohs/run-store-async
+       store done [(toggle-spacing-token file :frame-layout #{:p4})]
+       (fn [new-state]
+         (let [frame' (-> (ths/get-file-from-state new-state)
+                          (cths/get-shape :frame-layout))]
+           (t/is (= {:p1 0 :p2 2 :p3 0 :p4 8} (:layout-padding frame')))
+           (t/is (= :multiple (:layout-padding-type frame')))
+           (t/is (= [0 2 0 8] (ctl/paddings frame')))))))))
+
+(t/deftest test-single-side-padding-token-equal-to-opposite-side-stays-simple
+  (t/async
+    done
+    (let [file  (setup-file-with-spacing-token
+                 {:layout-padding-type :simple
+                  :layout-padding {:p1 0 :p2 8 :p3 0 :p4 8}}
+                 nil)
+          store (ths/setup-store file)]
+      (tohs/run-store-async
+       store done [(toggle-spacing-token file :frame-layout #{:p4})]
+       (fn [new-state]
+         (let [frame' (-> (ths/get-file-from-state new-state)
+                          (cths/get-shape :frame-layout))]
+           (t/is (= :simple (:layout-padding-type frame')))
+           (t/is (= [0 8 0 8] (ctl/paddings frame')))))))))
+
+(t/deftest test-paired-sides-padding-token-stays-simple
+  (t/async
+    done
+    ;; The bottom side is not in use while the padding is simple, so its
+    ;; leftover value must not come into effect.
+    (let [file  (setup-file-with-spacing-token
+                 {:layout-padding-type :simple
+                  :layout-padding {:p1 4 :p2 2 :p3 0 :p4 2}}
+                 nil)
+          store (ths/setup-store file)]
+      (tohs/run-store-async
+       store done [(toggle-spacing-token file :frame-layout #{:p2 :p4})]
+       (fn [new-state]
+         (let [frame' (-> (ths/get-file-from-state new-state)
+                          (cths/get-shape :frame-layout))]
+           (t/is (= :simple (:layout-padding-type frame')))
+           (t/is (= [4 8 4 8] (ctl/paddings frame')))))))))
+
+(t/deftest test-single-side-padding-token-keeps-independent-padding
+  (t/async
+    done
+    (let [file  (setup-file-with-spacing-token
+                 {:layout-padding-type :multiple
+                  :layout-padding {:p1 0 :p2 8 :p3 0 :p4 2}}
+                 nil)
+          store (ths/setup-store file)]
+      (tohs/run-store-async
+       store done [(toggle-spacing-token file :frame-layout #{:p4})]
+       (fn [new-state]
+         (let [frame' (-> (ths/get-file-from-state new-state)
+                          (cths/get-shape :frame-layout))]
+           (t/is (= :multiple (:layout-padding-type frame')))
+           (t/is (= [0 8 0 8] (ctl/paddings frame')))))))))
+
+(t/deftest test-single-side-margin-token-makes-margin-independent
+  (t/async
+    done
+    (let [file  (setup-file-with-spacing-token
+                 nil
+                 {:layout-item-margin-type :simple
+                  :layout-item-margin {:m1 0 :m2 2 :m3 0 :m4 2}})
+          store (ths/setup-store file)]
+      (tohs/run-store-async
+       store done [(toggle-spacing-token file :child #{:m4})]
+       (fn [new-state]
+         (let [child' (-> (ths/get-file-from-state new-state)
+                          (cths/get-shape :child))]
+           (t/is (= {:m1 0 :m2 2 :m3 0 :m4 8} (:layout-item-margin child')))
+           (t/is (= :multiple (:layout-item-margin-type child')))
+           (t/is (= [0 2 0 8] (ctl/child-margins child')))))))))
+
+(t/deftest test-single-side-margin-token-on-child-without-margin
+  (t/async
+    done
+    (let [file  (setup-file-with-spacing-token nil nil)
+          store (ths/setup-store file)]
+      (tohs/run-store-async
+       store done [(toggle-spacing-token file :child #{:m3})]
+       (fn [new-state]
+         (let [child' (-> (ths/get-file-from-state new-state)
+                          (cths/get-shape :child))]
+           (t/is (= :multiple (:layout-item-margin-type child')))
+           (t/is (= [0 0 8 0] (ctl/child-margins child')))))))))
 
 (t/deftest test-detach-styles-color
   (t/testing "applying a color token to a shape with color styles should detach the styles"
