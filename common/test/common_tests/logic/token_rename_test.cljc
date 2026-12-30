@@ -307,6 +307,64 @@
       (let [file' (rename-tokens file {"size" "space"} {:update-references true :scope :all})]
         (t/is (= "{space} / 2" (value file' "dark" "half")))))))
 
+;; The same name in several sets is one token with a value per set, as with
+;; light and dark themes. Shapes follow a rename, so the other sets have to
+;; follow it too: a set left behind would no longer give them its value.
+
+(defn- file-with-themes
+  "The token `background` in the sets `core` and `dark`, applied to a
+  rectangle and referenced by a token of each set."
+  []
+  (-> (sample-file [["background" :color "#ffffff"]
+                    ["panel" :color "{background}"]
+                    ["accent" :color "#ff0000"]]
+                   [["background" :color "#222222"]
+                    ["header" :color "{background}"]])
+      (tho/add-rect :rect)
+      (tht/apply-token-to-shape :rect "background" [:fill] [:fill] "#ffffff")))
+
+(t/deftest rename-token-in-other-sets-test
+  (let [file    (file-with-themes)
+        renamed (rename-in-core file {"background" "surface"})]
+    (t/testing "every set that has the token takes the new name"
+      (let [file' (rename renamed {"background" "surface"} :all (thi/id :core))]
+        (t/is (= "surface" (get-in (ths/get-shape file' :rect) [:applied-tokens :fill])))
+        (t/is (= #{"surface" "header"} (names file' "dark")))
+        (t/is (= "#222222" (value file' "dark" "surface")) "with its own value")
+        (t/is (= "{surface}" (value file' "dark" "header")))
+        (t/is (= "{surface}" (value file' "core" "panel")))))
+    (t/testing "only in the sets the rename reaches"
+      (let [file' (rename renamed {"background" "surface"} :active (thi/id :core))]
+        (t/is (= #{"background" "header"} (names file' "dark")) "the set is inactive")
+        (t/is (= "{background}" (value file' "dark" "header")) "which still finds its token"))
+      (let [file' (rename renamed {"background" "surface"} :set (thi/id :core))]
+        (t/is (= #{"background" "header"} (names file' "dark")))))
+    (t/testing "a set that already has the new name keeps both tokens"
+      (let [file' (-> (sample-file [["background" :color "#ffffff"]]
+                                   [["background" :color "#222222"] ["surface" :color "#333333"]])
+                      (rename-in-core {"background" "surface"})
+                      (rename {"background" "surface"} :all (thi/id :core)))]
+        (t/is (= "#222222" (value file' "dark" "background")))
+        (t/is (= "#333333" (value file' "dark" "surface")))))))
+
+(t/deftest rename-token-group-in-other-sets-test
+  (let [file    (-> (sample-file [["color.background" :color "#ffffff"]
+                                  ["color.text" :color "#000000"]]
+                                 [["color.background" :color "#222222"]
+                                  ["color.border" :color "{color.background}"]])
+                    (tho/add-rect :rect)
+                    (tht/apply-token-to-shape :rect "color.background" [:fill] [:fill] "#ffffff"))
+        renames {"color.background" "theme.background" "color.text" "theme.text"}]
+    (t/testing "the renamed tokens change in every set, the others of the group stay"
+      (let [file' (rename-tokens file renames {:update-references true})]
+        (t/is (= #{"theme.background" "theme.text"} (names file' "core")))
+        (t/is (= #{"theme.background" "color.border"} (names file' "dark")))
+        (t/is (= "{theme.background}" (value file' "dark" "color.border")))))
+    (t/testing "without references the other sets stay: they still give the shapes a value"
+      (let [file' (rename-tokens file renames {})]
+        (t/is (= "color.background" (get-in (ths/get-shape file' :rect) [:applied-tokens :fill])))
+        (t/is (= #{"color.background" "color.border"} (names file' "dark")))))))
+
 (t/deftest group-name-schema-test
   (let [file   (sample-file [["x.a" :color "#f00"] ["x.b" :color "#0f0"] ["y.a" :color "#00f"] ["z" :color "#000"]]
                             [["w" :color "#fff"]])
@@ -343,7 +401,10 @@
     (t/is (not (choice? ["color.unused"])) "no token refers to it")
     (t/is (choice? ["color.unused" "color.primary"]) "one token of a group")
     (t/is (not (choice? [nil])) "a token that is being created")
-    (t/is (not (choice? nil)) "no renamed tokens")))
+    (t/is (not (choice? nil)) "no renamed tokens"))
+  (let [lib (tht/get-tokens-lib (sample-file [["background" :color "#ffffff"]]
+                                             [["background" :color "#222222"]]))]
+    (t/is (cfo/rename-scope-choice? lib (thi/id :core) ["background"]) "another set has the same token")))
 
 (t/deftest rename-scope-test
   (let [file (sample-file [] [])]

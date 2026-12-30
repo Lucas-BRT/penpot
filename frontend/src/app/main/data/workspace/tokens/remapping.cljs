@@ -109,10 +109,12 @@
 (defn build-remap-changes
   "Build the pending changes required to rename a token from `old-token-name`
    to `new-token-name`, covering applied-token references on shapes and alias
-   references in other tokens. Updates to copy shapes are committed with
+   references in other tokens. With the `set-id` of the token already
+   renamed, the tokens with the same name in the other sets follow too (see
+   `cft/get-same-name-renames`). Updates to copy shapes are committed with
    `:ignore-touched true` so the rename does not flip sync groups into the
    :touched set and silently break later main→copy propagation."
-  [file-data old-token-name new-token-name & {:keys [undo-group]}]
+  [file-data old-token-name new-token-name & {:keys [undo-group set-id]}]
   (let [scan-results     (scan-workspace-token-references file-data old-token-name)
         tokens-lib       (:tokens-lib file-data)
         sets             (ctob/get-sets tokens-lib)
@@ -163,7 +165,18 @@
                  (pcb/set-token changes (ctob/get-id set) (:id token)
                                 (assoc token :value new-value))))))
          shape-changes
-         (:token-aliases scan-results))]
+         (:token-aliases scan-results))
+
+        ;; Create changes for the tokens with the same name in other sets
+        token-changes
+        (reduce-kv
+         (fn [changes [other-set-id _] _]
+           (let [token (ctob/get-token-by-name tokens-lib (ctob/get-name (ctob/get-set tokens-lib other-set-id)) old-token-name)]
+             (pcb/set-token changes other-set-id (:id token)
+                            (assoc token :name new-token-name))))
+         token-changes
+         (when (and (some? tokens-lib) (some? set-id))
+           (cft/get-same-name-renames tokens-lib set-id {old-token-name new-token-name} :all)))]
 
     (cond-> token-changes
       (some? undo-group)
@@ -181,7 +194,9 @@
                                         (clo/generate-rename-token-references {old-token-name new-token-name}
                                                                               {:scope scope :set-id set-id}))
                               (some? undo-group) (assoc :undo-group undo-group))
-                            (build-remap-changes file-data old-token-name new-token-name :undo-group undo-group))]
+                            (build-remap-changes file-data old-token-name new-token-name
+                                                 :undo-group undo-group
+                                                 :set-id set-id))]
         (log/info :hint "token-remapping"
                   :old-name old-token-name
                   :new-name new-token-name)
@@ -210,15 +225,16 @@
                  {:undo-group undo-group :scope scope :set-id set-id}))))
 
 (defn bulk-remap-tokens
-  "Helper function to remap a batch of tokens, used for node renaming"
-  [tokens-in-path new-tokens & {:keys [undo-group]}]
+  "Helper function to remap a batch of tokens of the set `set-id`, used for
+  node renaming"
+  [tokens-in-path new-tokens & {:keys [undo-group set-id]}]
   (ptk/reify ::bulk-remap-tokens
     ptk/WatchEvent
     (watch [_ _ _]
       (remap-all (map (fn [old-token new-token] [(:name old-token) (:name new-token)])
                       tokens-in-path
                       new-tokens)
-                 {:undo-group undo-group}))))
+                 {:undo-group undo-group :set-id set-id}))))
 
 (defn validate-token-remapping
   "Validate that a token remapping operation is safe to perform"

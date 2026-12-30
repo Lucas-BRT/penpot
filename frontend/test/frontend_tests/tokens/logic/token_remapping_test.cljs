@@ -14,8 +14,13 @@
    [app.common.types.token :as cto]
    [app.common.types.tokens-lib :as ctob]
    [app.common.types.tokens-status :as ctos]
+   [app.common.uuid :as uuid]
+   [app.config :as cf]
+   [app.main.data.workspace.tokens.library-edit :as dwtl]
    [app.main.data.workspace.tokens.remapping :as dwtr]
-   [cljs.test :as t :include-macros true]))
+   [cljs.test :as t :include-macros true]
+   [frontend-tests.helpers.state :as ths]
+   [potok.v2.core :as ptk]))
 
 (defn setup-file-with-tokens
   "Setup a test file with tokens and shapes that use those tokens"
@@ -261,3 +266,67 @@
       ;; subsequent sync silently skips :applied-tokens and the copy is left
       ;; pointing at colors.primary.
       (t/is (= "colors.secondary" (get-in copy-child' [:applied-tokens :fill]))))))
+
+(defn- setup-file-with-themes
+  "The token `background` in a light and a dark set, both active, applied to
+  a rectangle that shows the dark value. The other set, `:other`, is not
+  active and has both the old and the new name."
+  []
+  (-> (ctht/sample-file-with-tokens
+       :lib-fn #(-> %
+                    (ctob/add-set (ctob/make-token-set :id (cthi/new-id! :light) :name "light"))
+                    (ctob/add-set (ctob/make-token-set :id (cthi/new-id! :dark) :name "dark"))
+                    (ctob/add-set (ctob/make-token-set :id (cthi/new-id! :other) :name "other"))
+                    (ctob/add-token (cthi/id :light) (ctob/make-token :id (cthi/new-id! :background)
+                                                                      :name "background"
+                                                                      :type :color
+                                                                      :value "#ffffff"))
+                    (ctob/add-token (cthi/id :dark) (ctob/make-token :name "background"
+                                                                     :type :color
+                                                                     :value "#222222"))
+                    (ctob/add-token (cthi/id :other) (ctob/make-token :name "background"
+                                                                      :type :color
+                                                                      :value "#333333"))
+                    (ctob/add-token (cthi/id :other) (ctob/make-token :name "surface"
+                                                                      :type :color
+                                                                      :value "#444444")))
+       :status-fn #(ctos/set-tokens-status % #{} #{(cthi/id :light) (cthi/id :dark)}))
+      (ctho/add-rect :rect-1)
+      (ctht/apply-token-to-shape :rect-1 "background" [:fill] [:fill] "#222222")))
+
+(defn- rename-background
+  "Renames `background` of the light set to `surface` with its references, as
+  the token form does, and returns the resulting file."
+  []
+  (let [file       (setup-file-with-themes)
+        store      (ths/setup-store file)
+        undo-group (uuid/next)]
+    (ptk/emit! store
+               (dwtl/update-token (cthi/id :light) (cthi/id :background) {:name "surface"} :undo-group undo-group)
+               (dwtr/remap-tokens "background" "surface"
+                                  :undo-group undo-group
+                                  :scope :all
+                                  :set-id (cthi/id :light)))
+    (get-in @store [:files (:id file)])))
+
+(defn- check-renamed-background
+  [file]
+  (let [token (fn [set-name token-name]
+                (:value (ctob/get-token-by-name (ctht/get-tokens-lib file) set-name token-name)))]
+    (t/is (= "surface" (get-in (cths/get-shape file :rect-1) [:applied-tokens :fill])))
+    (t/is (= "#ffffff" (token "light" "surface")))
+    (t/is (= "#222222" (token "dark" "surface")) "the dark set keeps giving its value")
+    (t/is (nil? (token "dark" "background")))
+    (t/testing "a set with both names keeps its tokens"
+      (t/is (= "#333333" (token "other" "background")))
+      (t/is (= "#444444" (token "other" "surface"))))))
+
+(t/deftest remap-renames-the-token-in-every-set
+  (check-renamed-background
+   (with-redefs [cf/flags (disj cf/flags :tokenscript)]
+     (rename-background))))
+
+(t/deftest remap-renames-the-token-in-every-set-with-tokenscript
+  (check-renamed-background
+   (with-redefs [cf/flags (conj cf/flags :tokenscript)]
+     (rename-background))))

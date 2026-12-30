@@ -230,7 +230,9 @@
                    undo-group (uuid/next)]
                (st/emit!
                 (dwtl/bulk-update-tokens selected-token-set-id tokens-in-path-ids type old-path new-node-path :undo-group undo-group)
-                (remap/bulk-remap-tokens tokens-in-path new-tokens :undo-group undo-group)
+                (remap/bulk-remap-tokens tokens-in-path new-tokens
+                                         :undo-group undo-group
+                                         :set-id selected-token-set-id)
                 (modal/hide))))))
 
         on-remap-node-warning

@@ -21,6 +21,7 @@
 - **plugin-types, plugin-runtime:** `Shape.applyToken()`, `Token.applyToShapes()` and `Token.applyToSelected()` always apply the token. Given explicit properties, a second call with the same token used to remove it.
 - **plugin-types, plugin-runtime:** `Shape.applyToken()` and `Token.applyToShapes()` also apply the token to shapes of a page that is not open, with its value and the layouts it changes. They used to do nothing there. They reject shapes of another file.
 - **plugin-types, plugin-runtime:** Setting `Token.name` also updates the shapes and the tokens that use the token, in one undo step. They used to keep the old name and lose the token.
+- **plugin-types, plugin-runtime:** Setting `Token.name` also renames the tokens with the same name in the other sets, which give the token its value when they are active. A set where the new name is taken keeps its token.
 
 ## 1.7.0 (2026-12-03)
 

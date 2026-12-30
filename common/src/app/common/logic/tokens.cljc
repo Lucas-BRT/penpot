@@ -243,24 +243,42 @@
                                       {:scope scope :token-value :value})
                (fn [value] #(assoc % :value value))))
 
+(defn- token-name-updates
+  "Sets the new names of `renames`, `{[set-id old-name] new-name}`."
+  [renames]
+  (update-vals renames (fn [new-name] #(assoc % :name new-name))))
+
+(defn- reference-updates
+  "The updates of the tokens that follow a rename of tokens of the set
+  `set-id`, in the sets of `scope`: the values that reference them and the
+  tokens of other sets with the same name."
+  [tokens-lib set-id renames scope]
+  (merge-with comp
+              (when (some? set-id)
+                (token-name-updates (cfo/get-same-name-renames tokens-lib set-id renames scope)))
+              (token-value-updates tokens-lib renames scope)))
+
 (defn generate-rename-token-references
   "Makes the tokens and shapes that use the tokens of `renames`, old name
   to new name, use the new names. Token values follow in the sets the
   rename reaches (`:scope`, see `cfo/rename-scope`, all by default);
-  shapes always follow. A copy keeps its sync with its main."
+  shapes always follow. With the `:set-id` of the tokens already renamed,
+  the tokens with the same name in the other sets follow too (see
+  `cfo/get-same-name-renames`). A copy keeps its sync with its main."
   [changes renames {:keys [scope set-id]}]
   (let [file-data  (pcb/get-library-data changes)
         tokens-lib (cfo/get-tokens-lib file-data)]
     (cond-> (generate-rename-applied-tokens changes file-data renames)
       tokens-lib
-      (generate-update-tokens tokens-lib (token-value-updates tokens-lib renames (cfo/rename-scope file-data scope set-id))))))
+      (generate-update-tokens tokens-lib (reference-updates tokens-lib set-id renames (cfo/rename-scope file-data scope set-id))))))
 
 (defn generate-rename-tokens
   "Renames the tokens of the set `set-id`, `renames` old name to new name.
   With `update-references`, the shapes that use the tokens follow, and
   the tokens of the sets the rename reaches (`:scope`, see
-  `cfo/rename-scope`, all by default). Throws when a new name collides
-  with a token of any set."
+  `cfo/rename-scope`, all by default): the ones that reference them and
+  the ones with the same name. Throws when a new name collides with a
+  token of any set."
   [changes set-id renames {:keys [update-references scope]}]
   (let [file-data  (pcb/get-library-data changes)
         tokens-lib (cfo/get-tokens-lib file-data)
@@ -271,12 +289,10 @@
                        :errors (vec errors)})))
     ;; The library data of `changes` is not updated by the changes, so a
     ;; token both renamed and referencing a renamed one is set once.
-    (let [name-updates (into {}
-                             (map (fn [[old-name new-name]] [[set-id old-name] #(assoc % :name new-name)]))
-                             renames)
+    (let [name-updates (token-name-updates (update-keys renames #(vector set-id %)))
           updates      (if update-references
                          (merge-with comp name-updates
-                                     (token-value-updates tokens-lib renames (cfo/rename-scope file-data scope set-id)))
+                                     (reference-updates tokens-lib set-id renames (cfo/rename-scope file-data scope set-id)))
                          name-updates)]
       (cond-> (generate-update-tokens changes tokens-lib updates)
         update-references

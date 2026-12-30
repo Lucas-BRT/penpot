@@ -818,15 +818,19 @@
 (defn rename-scope-choice?
   "Whether a rename of the tokens `names` of the set `set-id` leaves the
   user a choice of the sets it reaches: only when a token of another set
-  refers to one of them."
+  refers to one of them, or has the name of one."
   [tokens-lib set-id names]
   (let [names (into #{} (remove nil?) names)]
     (boolean
      (and (some? tokens-lib)
           (seq names)
-          (some (fn [[referring-set-id _]] (not= referring-set-id set-id))
-                (tsp/referencing-tokens (get-token-sets tokens-lib) names
-                                        {:scope :all :token-value :value}))))))
+          (or (some (fn [[referring-set-id _]] (not= referring-set-id set-id))
+                    (tsp/referencing-tokens (get-token-sets tokens-lib) names
+                                            {:scope :all :token-value :value}))
+              (some (fn [token-set]
+                      (and (not= set-id (ctob/get-id token-set))
+                           (some names (keys (ctob/get-tokens tokens-lib (ctob/get-id token-set))))))
+                    (ctob/get-sets tokens-lib)))))))
 
 (defn token-rename-collisions
   "Why tokens of the set `set-id` can not take the new names of `renames`:
@@ -834,6 +838,27 @@
   `sets`, every set for `:all`."
   [tokens-lib set-id renames sets]
   (tsp/rename-collisions (get-token-sets tokens-lib) renames {:set set-id :scope sets}))
+
+(defn get-same-name-renames
+  "The tokens of the other sets that have to follow when the references to
+  the tokens of the set `set-id` take the new names of `renames`, as
+  `{[set-id old-name] new-name}`.
+
+  Shapes and token values refer to a token by its name, so the same name
+  in several sets is one token with a value per set, like a light and a
+  dark one. A set left with the old name would stop giving its value to
+  the references. Only the sets of `scope` (see `rename-scope`) follow.
+  A set where the new name collides with another of its tokens keeps its
+  token."
+  [tokens-lib set-id renames scope]
+  (into {}
+        (for [token-set           (ctob/get-sets tokens-lib)
+              :let                [id (ctob/get-id token-set)]
+              :when               (and (not= id set-id)
+                                       (or (= :all scope) (contains? scope id)))
+              [old-name new-name] (select-keys renames (keys (ctob/get-tokens tokens-lib id)))
+              :when               (empty? (token-rename-collisions tokens-lib id {old-name new-name} #{id}))]
+          [[id old-name] new-name])))
 
 (defn with-token-rename-check
   "`schema` of the token form, refusing also a new name for the token

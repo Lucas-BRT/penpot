@@ -5083,7 +5083,9 @@ export interface TokenBase {
   /**
    * The name of the token. It may include a group path separated by `.`.
    *
-   * The shapes and the tokens that use the token follow a new name.
+   * The shapes and the tokens that use the token follow a new name, and so do
+   * the tokens with the same name in the other sets, unless the new name is
+   * already taken there.
    */
   name: string;
 

@@ -1190,6 +1190,30 @@
          (t/is (= ["color.primary" "#ff0000"] (fill-of store :rect1)))
          (t/is (= "{color.primary}" (.-value (token-by-name "color.alias")))))))))
 
+(t/deftest ^:async token-rename-keeps-the-value-of-the-dark-set
+  (let [light (uuid/next)
+        dark  (uuid/next)
+        file  (-> (ctht/sample-file-with-tokens
+                   :file-id :local
+                   :lib-fn #(-> %
+                                (ctob/add-set (ctob/make-token-set :id light :name "light"))
+                                (ctob/add-set (ctob/make-token-set :id dark :name "dark"))
+                                (ctob/add-token light (ctob/make-token :name "background" :type :color :value "#ffffff"))
+                                (ctob/add-token dark (ctob/make-token :name "background" :type :color :value "#222222")))
+                   :status-fn #(ctos/set-tokens-status % #{} #{light dark}))
+                  (ctho/add-rect :rect1)
+                  (ctht/apply-token-to-shape :rect1 "background" [:fill] [:fill] "#222222"))
+        store (ths/setup-store file)]
+    (await
+     (mock/with-mocks* {st/state store st/stream (ptk/input-stream store)}
+       (set! (.-name (token-by-name "background")) "surface")
+       (await (async/wait-for #(= "surface" (first (fill-of store :rect1)))
+                              "the shape follows the renamed token"))
+       (await (async/settle))
+       (await (async/settle))
+       (t/is (= ["surface" "#222222"] (fill-of store :rect1)))
+       (t/is (some? (ctob/get-token-by-name (dsh/lookup-tokens-lib @store) "dark" "surface")))))))
+
 (t/deftest ^:async library-tokens-source-requires-content-write-permission
   (let [file         (token-source-file :local)
         source       (token-source-file :source)
