@@ -2717,6 +2717,30 @@
        (reset! parked-timeout (js/setTimeout release-parked-canvas ttl)))
      cleared?)))
 
+;; How long an idle GPU context waits for the next offscreen job.
+(def ^:private ^:const offscreen-ttl 60000)
+
+(defn offscreen-canvas
+  "An offscreen canvas of the given size for `init-canvas-context`: the one of
+  the parked renderer when there is one, whose context is ready to use."
+  [width height]
+  (if-let [canvas (parked-canvas js/OffscreenCanvas)]
+    (do
+      (set! (.-width ^js canvas) width)
+      (set! (.-height ^js canvas) height)
+      canvas)
+    (js/OffscreenCanvas. width height)))
+
+(defn release-offscreen-canvas
+  "Ends a job on an `offscreen-canvas`, keeping its GPU context for the next
+  one, unless it `failed?`. Does nothing if the job has already ended."
+  ([] (release-offscreen-canvas false))
+  ([failed?]
+   (when (some? wasm/canvas)
+     (if failed?
+       (clear-canvas)
+       (park-canvas offscreen-ttl)))))
+
 (defn reload-renderer!
   [{:keys [canvas
            base-objects

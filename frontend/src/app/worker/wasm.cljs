@@ -8,7 +8,7 @@
   "Shared render-wasm loader and serial work queue for the web worker.
 
   Thumbnails and local multi-export share one WASM module instance. Jobs that
-  touch that module (initialize-viewport, render, clear-canvas) must run through
+  touch that module (initialize-viewport, render, release its canvas) must run through
   `submit` so they never interleave."
   (:require
    [app.common.render-wasm.wasm :as wasm]

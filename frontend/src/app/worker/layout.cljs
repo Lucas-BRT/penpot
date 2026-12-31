@@ -48,7 +48,7 @@
                    complete
                    (fn [payload]
                      (when (compare-and-set! done? false true)
-                       (try (wasm.api/clear-canvas) (catch :default _))
+                       (try (wasm.api/release-offscreen-canvas (some? (:error payload))) (catch :default _))
                        (rx/push! subs payload)
                        (rx/end! subs)))
 
@@ -59,7 +59,7 @@
                                 :error hint
                                 :data data}))
 
-                   canvas (js/OffscreenCanvas. canvas-size canvas-size)
+                   canvas (wasm.api/offscreen-canvas canvas-size canvas-size)
                    init?  (wasm.api/init-canvas-context canvas)]
                (cond
                  (not init?)
@@ -104,7 +104,7 @@
                    (catch :default cause
                      (empty-result (ex-message cause) (ex-data cause)))))
                (fn []
-                 (try (wasm.api/clear-canvas) (catch :default _))))))))
+                 (try (wasm.api/release-offscreen-canvas) (catch :default _))))))))
        (rx/catch
         (fn [cause]
           (log/warn :hint "worker wasm module failed for layout"

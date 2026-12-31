@@ -119,13 +119,13 @@
   [layout]
   ;; Positive size required: OffscreenCanvas(0, 0) crashes
   ;; `_set_render_options` on some browsers.
-  (if (wasm.api/init-canvas-context (js/OffscreenCanvas. 64 64))
+  (if (wasm.api/init-canvas-context (wasm.api/offscreen-canvas 64 64))
     (->> (layout)
          (rx/map (fn [objects]
-                   (wasm.api/clear-canvas)
+                   (wasm.api/release-offscreen-canvas)
                    objects))
          (rx/catch (fn [cause]
-                     (wasm.api/clear-canvas)
+                     (wasm.api/release-offscreen-canvas true)
                      (rx/throw cause))))
     (rx/of nil)))
 

@@ -191,3 +191,34 @@
         (t/is (true? (wasm.api/park-canvas)))
         (t/is (= #{[:park] [:clean] [:lose] [:delete 7]} (set @calls)))
         (t/is (nil? (wasm.api/parked-canvas js/Object)))))))
+
+(t/deftest offscreen-canvas-keeps-its-context-until-a-job-fails
+  (let [{:keys [canvas calls] :as env} (fake-env {})
+        original (unchecked-get js/globalThis "OffscreenCanvas")
+        fake     (fn [width height]
+                   (this-as this
+                            (set! (.-width ^js this) width)
+                            (set! (.-height ^js this) height)
+                            this))]
+    (unchecked-set js/globalThis "OffscreenCanvas" fake)
+    (js/Object.setPrototypeOf canvas (.-prototype fake))
+    (try
+      (t/is (not (identical? canvas (wasm.api/offscreen-canvas 4 4))) "nothing is parked yet")
+      (with-renderer env
+        (fn []
+          (wasm.api/release-offscreen-canvas)
+          (wasm.api/release-offscreen-canvas)
+          (t/is (= [[:park]] @calls) "ending a job twice keeps the context")
+          (let [^js reused (wasm.api/offscreen-canvas 30 20)]
+            (t/is (identical? canvas reused))
+            (t/is (= [30 20] [(.-width reused) (.-height reused)])))
+          (wasm.api/release-parked-canvas)))
+      (reset! calls [])
+      (with-renderer env
+        (fn []
+          (wasm.api/release-offscreen-canvas true)
+          (t/is (= #{[:clean] [:lose] [:delete 7]} (set @calls)) "a failed job leaves nothing")
+          (t/is (not (identical? canvas (wasm.api/offscreen-canvas 4 4))))))
+      (finally
+        (wasm.api/release-parked-canvas)
+        (unchecked-set js/globalThis "OffscreenCanvas" original)))))

@@ -152,7 +152,7 @@
                      (fn [result cause]
                        (when-not @done?
                          (vreset! done? true)
-                         (try (wasm.api/clear-canvas) (catch :default _))
+                         (try (wasm.api/release-offscreen-canvas (some? cause)) (catch :default _))
                          (wwasm/clear-cancel job-id)
                          (cond
                            (or (wwasm/cancelled? job-id)
@@ -210,7 +210,7 @@
                            (catch :default cause
                              (finish! nil cause)))))
 
-                     canvas (js/OffscreenCanvas. canvas-size canvas-size)
+                     canvas (wasm.api/offscreen-canvas canvas-size canvas-size)
                      init?  (wasm.api/init-canvas-context canvas)]
                  (cond
                    (not init?)
@@ -246,7 +246,7 @@
                  (fn []
                    (wwasm/cancel-job job-id)
                    (try (wasm.api/pdf-export-abort!) (catch :default _))
-                   (try (wasm.api/clear-canvas) (catch :default _)))))))))))
+                   (try (wasm.api/release-offscreen-canvas) (catch :default _)))))))))))
 
 (defmethod impl/handler :exports/run-local
   [message _]

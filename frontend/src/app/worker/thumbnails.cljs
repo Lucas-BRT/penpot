@@ -164,7 +164,7 @@
            (fn [subs]
              (let [bgcolor (or (:background page) cc/canvas)
                    height  (* width thumbnail-aspect-ratio)
-                   canvas  (js/OffscreenCanvas. width height)
+                   canvas  (wasm.api/offscreen-canvas width height)
                    init?   (wasm.api/init-canvas-context canvas)]
                (if init?
                  (let [objects (:objects page)
@@ -188,7 +188,7 @@
 
                       (->> (.convertToBlob ^js canvas #js {:type "image/png"})
                            (p/fnly (fn [blob cause]
-                                     (wasm.api/clear-canvas)
+                                     (wasm.api/release-offscreen-canvas (some? cause))
                                      (if cause
                                        (rx/error! subs cause)
                                        (rx/push! subs

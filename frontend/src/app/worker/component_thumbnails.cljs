@@ -71,7 +71,7 @@
           (fn [objects]
             (rx/create
              (fn [subs]
-               (let [canvas (js/OffscreenCanvas. canvas-size canvas-size)
+               (let [canvas (wasm.api/offscreen-canvas canvas-size canvas-size)
                      vbox   {:x 0 :y 0 :width canvas-size :height canvas-size}]
                  (if (wasm.api/init-canvas-context canvas)
                    (try
@@ -88,11 +88,12 @@
                               (rx/push! subs (assoc request :blob blob))))
                           (rx/end! subs)
                           (catch :default cause
+                            (wasm.api/release-offscreen-canvas true)
                             (rx/error! subs cause))
                           (finally
-                            (wasm.api/clear-canvas)))))
+                            (wasm.api/release-offscreen-canvas)))))
                      (catch :default cause
-                       (wasm.api/clear-canvas)
+                       (wasm.api/release-offscreen-canvas true)
                        (rx/error! subs cause)))
                    (rx/error! subs (ex-info "unable to init wasm canvas" {:roots (count requests)})))
                  nil)))))

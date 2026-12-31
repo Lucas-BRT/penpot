@@ -59,11 +59,7 @@
   [width height]
   (release-viewer-renderer)
   (when (nil? wasm/canvas)
-    (let [canvas (or (when-let [canvas (wasm.api/parked-canvas js/OffscreenCanvas)]
-                       (set! (.-width ^js canvas) width)
-                       (set! (.-height ^js canvas) height)
-                       canvas)
-                     (js/OffscreenCanvas. width height))]
+    (let [canvas (wasm.api/offscreen-canvas width height)]
       (try
         (when (wasm.api/init-canvas-context canvas)
           (reset! viewer-snapshot {:os-canvas canvas})
