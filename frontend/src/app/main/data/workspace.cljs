@@ -71,6 +71,7 @@
    [app.main.data.workspace.thumbnails-wasm :as dwth.wasm]
    [app.main.data.workspace.tokens.board-themes :as dwtbt]
    [app.main.data.workspace.tokens.correction :as dwtc]
+   [app.main.data.workspace.tokens.lookup :as tlookup]
    [app.main.data.workspace.tokens.progress :as dwtpr]
    [app.main.data.workspace.tokens.propagation :as dwtp]
    [app.main.data.workspace.transforms :as dwt]
@@ -1161,7 +1162,12 @@
         (if (and (= file-id (:current-file-id state))
                  (some? page-id)
                  (not (dm/get-in state [:workspace-global :preview-id])))
-          (dsh/update-page state file-id page-id #(update % :objects ctst/update-page-index))
+          (dsh/update-page state file-id page-id
+                           (fn [page]
+                             (let [old-objects (:objects page)
+                                   new-objects (ctst/update-page-index old-objects)]
+                               (tlookup/carry old-objects new-objects)
+                               (assoc page :objects new-objects))))
           state)))
 
     ptk/WatchEvent

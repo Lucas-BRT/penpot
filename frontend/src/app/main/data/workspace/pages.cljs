@@ -28,6 +28,7 @@
    [app.main.data.workspace.layout :as layout]
    [app.main.data.workspace.libraries :as dwl]
    [app.main.data.workspace.thumbnails :as dwth]
+   [app.main.data.workspace.tokens.lookup :as tlookup]
    [app.main.errors]
    [app.main.features :as features]
    [app.main.router :as rt]
@@ -79,7 +80,11 @@
     (update [_ state]
       ;; Lazy: the first `get-frames` builds the index.
       (let [state (dsh/update-page state file-id page-id
-                                   #(update % :objects ctst/update-page-index))
+                                   (fn [page]
+                                     (let [old-objects (:objects page)
+                                           new-objects (ctst/update-page-index old-objects)]
+                                       (tlookup/carry old-objects new-objects)
+                                       (assoc page :objects new-objects))))
             page  (dsh/lookup-page state file-id page-id)
             local (or (get-page-cache state file-id page-id) default-workspace-local)]
 

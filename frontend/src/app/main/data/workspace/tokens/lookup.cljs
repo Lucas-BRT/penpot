@@ -36,7 +36,9 @@
   (if (neg? (.indexOf encoded "applied-tokens"))
     []
     (let [start (.indexOf encoded encoded-applied-tokens)]
-      (when-not (neg? start)
+      (if (neg? start)
+        (when-not (neg? (.indexOf encoded "\"~:applied-tokens\",null"))
+          [])
         (loop [pos   (+ start (count encoded-applied-tokens))
                name? false
                names []]
@@ -97,6 +99,9 @@
 ;; `{:by-token {name #{id}} :by-shape {id [name]} :themes {id theme-id}}`
 (defonce ^:private cache (js/WeakMap.))
 
+;; Lightweight theme-only index of each objects map: `{id theme-id}`
+(defonce ^:private themes-cache (js/WeakMap.))
+
 (defn- shape-token-names
   [objects id]
   (or (when (omap/objects-map? objects)
@@ -152,10 +157,38 @@
   (let [index (token-shape-ids objects)]
     (into #{} (mapcat #(get index %)) token-names)))
 
+(defn- build-themes
+  [objects]
+  (reduce (fn [themes id]
+            (if-let [theme-id (board-theme objects id)]
+              (assoc themes id theme-id)
+              themes))
+          {}
+          (keys objects)))
+
+(defn- get-themes
+  [objects]
+  (or (.get themes-cache objects)
+      (let [themes (if-let [index (.get cache objects)]
+                     (:themes index)
+                     (build-themes objects))]
+        (.set themes-cache objects themes)
+        themes)))
+
 (defn used-themes
   "Ids of the themes that the boards of `objects` use."
   [objects]
-  (into #{} (vals (:themes (get-index objects)))))
+  (into #{} (vals (get-themes objects))))
+
+(defn carry
+  "Copy cached lookup indexes from `old-objects` to `new-objects` when only
+  metadata changed (for example after `update-page-index`)."
+  [old-objects new-objects]
+  (when (not (identical? old-objects new-objects))
+    (when (and (not (.has cache new-objects)) (.has cache old-objects))
+      (.set cache new-objects (.get cache old-objects)))
+    (when (and (not (.has themes-cache new-objects)) (.has themes-cache old-objects))
+      (.set themes-cache new-objects (.get themes-cache old-objects)))))
 
 (defn- changed-ids
   "Ids of the shapes of `page-id` whose applied tokens or theme `changes`
@@ -179,16 +212,34 @@
   the objects of `page-id` after `changes`. Only the shapes whose applied
   tokens may change are read again."
   [page-id old-objects new-objects changes]
-  (when (and (not (identical? old-objects new-objects))
-             (not (.has cache new-objects)))
-    (when-let [index (.get cache old-objects)]
-      (.set cache new-objects
-            (reduce (fn [index id]
-                      (-> index
-                          (remove-shape id)
-                          (cond-> (contains? new-objects id)
-                            (add-shape id
-                                       (shape-token-names new-objects id)
-                                       (board-theme new-objects id)))))
-                    index
-                    (changed-ids page-id changes))))))
+  (when (not (identical? old-objects new-objects))
+    (let [need-index?  (and (not (.has cache new-objects)) (.has cache old-objects))
+          need-themes? (and (not (.has themes-cache new-objects)) (.has themes-cache old-objects))]
+      (when (or need-index? need-themes?)
+        (let [ids (changed-ids page-id changes)]
+          (when need-index?
+            (let [index (.get cache old-objects)]
+              (.set cache new-objects
+                    (if ids
+                      (reduce (fn [index id]
+                                (-> index
+                                    (remove-shape id)
+                                    (cond-> (contains? new-objects id)
+                                      (add-shape id
+                                                 (shape-token-names new-objects id)
+                                                 (board-theme new-objects id)))))
+                              index
+                              ids)
+                      index))))
+          (when need-themes?
+            (let [themes (.get themes-cache old-objects)]
+              (.set themes-cache new-objects
+                    (if ids
+                      (reduce (fn [themes id]
+                                (if-let [theme-id (when (contains? new-objects id)
+                                                    (board-theme new-objects id))]
+                                  (assoc themes id theme-id)
+                                  (dissoc themes id)))
+                              themes
+                              ids)
+                      themes)))))))))

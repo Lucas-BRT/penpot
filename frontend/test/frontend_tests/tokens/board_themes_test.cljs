@@ -17,6 +17,7 @@
    [app.main.data.workspace.shapes :as dwsh]
    [app.main.data.workspace.tokens.board-themes :as dwtbt]
    [app.main.data.workspace.tokens.library-edit :as dwtl]
+   [app.main.data.workspace.tokens.lookup :as lookup]
    [app.main.data.workspace.tokens.propagation :as dwtp]
    [app.main.data.workspace.undo :as dwu]
    [app.main.store :as st]
@@ -122,3 +123,18 @@
              (await (wait-radii store [16 8]))
              (st/emit! (dwtl/update-token (thi/id :dark-set) (thi/id :dark-radius) {:value "20"}))
              (await (wait-radii store [20 8]))))))
+
+(t/deftest ^:async geometry-only-edit-skips-theme-scan
+  (await (with-store
+           (^:async fn [store]
+             (let [scans (atom 0)
+                   orig  lookup/used-themes]
+               (await
+                (mock/with-mocks* {lookup/used-themes (fn [objects]
+                                                        (swap! scans inc)
+                                                        (orig objects))}
+                  (st/emit! (dwsh/update-shapes [(thi/id :rect-1)] #(assoc % :x 50)))
+                  (await (async/wait-for-store store #(= 50 (:x (cths/get-shape (ths/get-file-from-state @store) :rect-1)))
+                                               "rect moved"))
+                  (await (async/settle))
+                  (t/is (zero? @scans)))))))))

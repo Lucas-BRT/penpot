@@ -8,8 +8,10 @@
   "Sync of the copies of a component main in the same commit as an edit
   inside that main, and the layout and thumbnail work that follows it."
   (:require
-   [app.common.files.changes :as ch]
+   [app.common.files.helpers :as cfh]
    [app.common.logic.libraries :as cll]
+   [app.common.types.component :as ctk]
+   [app.common.types.pages-list :as ctpl]
    [app.common.uuid :as uuid]
    [app.main.data.changes :as dch]
    [app.main.data.helpers :as dsh]
@@ -65,25 +67,76 @@
 
 (defn clear-frame-thumbnails
   "Clears the thumbnail of each frame in `updated-frames` and of its parent
-  frame."
+  frame, deduplicated and skipping the page root."
   [file-id updated-frames]
-  (->> (rx/from updated-frames)
-       (rx/mapcat
-        (fn [shape]
-          (rx/of
-           (dwt/clear-thumbnail file-id (:page-id shape) (:id shape) "frame")
-           (when-not (= (:frame-id shape) uuid/zero)
-             (dwt/clear-thumbnail file-id (:page-id shape) (:frame-id shape) "frame")))))))
+  (let [targets (persistent!
+                 (reduce (fn [acc shape]
+                           (let [page-id  (:page-id shape)
+                                 shape-id (:id shape)
+                                 frame-id (:frame-id shape)]
+                             (cond-> acc
+                               (and page-id shape-id (not= shape-id uuid/zero))
+                               (conj! [page-id shape-id])
+                               (and page-id frame-id (not= frame-id uuid/zero))
+                               (conj! [page-id frame-id]))))
+                         (transient #{})
+                         updated-frames))]
+    (if (empty? targets)
+      (rx/empty)
+      (rx/from
+       (map (fn [[page-id frame-id]]
+              (dwt/clear-thumbnail file-id page-id frame-id "frame"))
+            targets)))))
+
+(defn- change-frame-seed-ids
+  [{:keys [type id parent-id shapes operations]}]
+  (case type
+    :mod-obj
+    (when (some (fn [{op-type :type :keys [attr]}]
+                  (and (= op-type :set)
+                       (contains? ctk/sync-attrs attr)))
+                operations)
+      [id])
+
+    :mov-objects
+    (cons parent-id shapes)
+
+    :add-obj
+    [parent-id]
+
+    :del-obj
+    [id]
+
+    nil))
 
 (defn changed-frames
-  "The frames, each with its `:page-id`, that `changes` modify. Frames are
-  looked up in `file-data`, the data before `changes`."
+  "The frames (as lightweight `{:id :page-id :frame-id}` maps, deduplicated
+  and excluding the page root) that `changes` modify. Frames are looked up in
+  `file-data`, the data before `changes`."
   [file-data changes]
-  (->> (:redo-changes changes)
-       (mapcat (fn [change]
-                 (->> (ch/frames-changed file-data change)
-                      (map #(assoc % :page-id (:page-id change))))))
-       (distinct)))
+  (let [^js seen-by-page (js/Map.)
+        ^js frames       #js []]
+    (doseq [{:keys [page-id] :as change} (:redo-changes changes)
+            :when page-id
+            :let [seeds (change-frame-seed-ids change)]
+            :when (seq seeds)
+            :let [objects (:objects (ctpl/get-page file-data page-id))
+                  ^js seen (or (.get seen-by-page page-id)
+                               (let [s (js/Set.)]
+                                 (.set seen-by-page page-id s)
+                                 s))]]
+      (doseq [seed-id seeds]
+        (loop [id seed-id]
+          (when (and (some? id) (not (.has seen id)))
+            (.add seen id)
+            (when (not= id uuid/zero)
+              (when-let [shape (get objects id)]
+                (when (cfh/frame-shape? shape)
+                  (.push frames {:id       id
+                                 :page-id  page-id
+                                 :frame-id (:frame-id shape)}))
+                (recur (:parent-id shape))))))))
+    (vec frames)))
 
 (defn- other-pages-sync-events
   "Layout of the `frames` of the pages other than `page-id`, and thumbnail

@@ -623,3 +623,14 @@
             "the entry sets the value of the token too"))
     (ptk/emit! store (dwtc/finalize))
     (rx/dispose! store)))
+
+(t/deftest current-resolution-skips-board-themes-without-snapshot
+  (let [calls (atom 0)
+        orig  dwta/board-themes
+        file  (toht/sample-file-with-tokens [{:name "radius" :type :border-radius :value "8"}])
+        state (deref (ths/setup-store file))]
+    (with-redefs [dwta/board-themes (fn [s]
+                                      (swap! calls inc)
+                                      (orig s))]
+      (t/is (nil? (dwtc/current-resolution state)))
+      (t/is (zero? @calls)))))

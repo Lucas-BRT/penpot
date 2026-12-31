@@ -318,111 +318,240 @@
      {:reads #{} :unproved #{} :order-uncertain #{}}
      by-page)))
 
-(defn- get-change-footprint
-  [data file-id renames {:keys [type id page-id operations obj parent-id shapes] :as change}]
+(defn- get-cached-shape-path
+  [^js path-cache objects id]
+  (let [^js by-id (or (.get path-cache objects)
+                      (let [m (js/Map.)]
+                        (.set path-cache objects m)
+                        m))]
+    (if (.has by-id id)
+      (.get by-id id)
+      (let [path (get-shape-path objects id)]
+        (.set by-id id path)
+        path))))
+
+(defn- get-seen-set
+  [^js cache objects]
+  (or (.get cache objects)
+      (let [s (js/Set.)]
+        (.set cache objects s)
+        s)))
+
+(defn- conj-vol
+  [v x]
+  (vswap! v conj! x))
+
+(defn- add-tree-reads
+  [scope ^js seen-set reads path]
+  (loop [shapes (seq path)]
+    (when-let [shape (first shapes)]
+      (let [sid (:id shape)]
+        (when-not (.has seen-set sid)
+          (.add seen-set sid)
+          (conj-vol reads (conj scope :object sid :tree))
+          (recur (next shapes)))))))
+
+(defn- add-component-reads
+  [file-id reads shapes]
+  (doseq [shape shapes]
+    (when-let [cid (:component-id shape)]
+      (conj-vol reads [(or (:component-file shape) file-id) :component cid]))))
+
+(defn- get-mod-obj-info
+  [^js mod-obj-cache ^js path-cache file-id objects id]
+  (let [^js by-id (or (.get mod-obj-cache objects)
+                      (let [m (js/Map.)]
+                        (.set mod-obj-cache objects m)
+                        m))]
+    (if (.has by-id id)
+      (.get by-id id)
+      (let [path            (get-cached-shape-path path-cache objects id)
+            component-reads (into []
+                                  (keep (fn [{:keys [component-id component-file]}]
+                                          (when component-id
+                                            [(or component-file file-id) :component component-id])))
+                                  path)
+            unresolved?     (and (empty? component-reads) (boolean (some :shape-ref path)))
+            order-writes    (into []
+                                  (keep #(when (:main-instance %) [file-id :component (:component-id %)]))
+                                  path)
+            info            {:path            path
+                             :component-reads component-reads
+                             :unresolved?     unresolved?
+                             :order-writes    order-writes}]
+        (.set by-id id info)
+        info))))
+
+(defn- accumulate-change-footprint
+  [data file-id renames
+   ^js path-cache ^js tree-reads-seen ^js mod-obj-cache
+   reads writes order-writes order-uncertain unproved
+   {:keys [type id page-id operations obj parent-id shapes] :as change}]
   (let [scope       (get-container-scope file-id change)
         objects     (:objects (get-change-container data change))
         shape-scope (conj scope :object id)
-        shape-route (fn [id] (get-shape-path objects id))
         same-leaf   (contains? renames [page-id id])
-        ;; Order lives separately from the paths of the existing children.
-        ;; Inserting an unrelated sibling need not invalidate a leaf rename.
-        tree-reads  (fn [path] (into #{} (map #(conj scope :object (:id %) :tree)) path))
-        container   (conj scope :exists)]
+        container   (conj scope :exists)
+        seen-set    (get-seen-set tree-reads-seen objects)]
     (cond
       same-leaf
-      {:reads (conj (tree-reads (shape-route id)) container)
-       :writes #{(conj shape-scope :attr :name)}}
+      (do
+        (conj-vol reads container)
+        (add-tree-reads scope seen-set reads (get-cached-shape-path path-cache objects id))
+        (conj-vol writes (conj shape-scope :attr :name)))
 
       (= type :mod-page)
-      {:reads #{[file-id :page id :exists]}
-       :writes (into #{} (map #(vector file-id :page id %)) (disj (set (keys change)) :id :type))
-       :unproved (if (contains? change :background-token) #{file-id} #{})}
+      (do
+        (conj-vol reads [file-id :page id :exists])
+        (doseq [k (keys change)
+                :when (and (not= k :id) (not= k :type))]
+          (conj-vol writes [file-id :page id k]))
+        (when (contains? change :background-token)
+          (conj-vol unproved file-id)))
 
       (= type :mod-obj)
-      (let [path             (shape-route id)
-            component-reads  (get-component-reads path file-id)
-            unresolved?      (and (empty? component-reads) (some :shape-ref path))
-            simple?          (every? (fn [{:keys [type attr val]}]
-                                       (or (= type :set-touched)
-                                           (and (= type :set)
-                                                (#{:name :opacity :hidden :blocked} attr)
-                                                (not (coll? val)))))
-                                     operations)
-            writes           (into #{}
-                                   (map (fn [{:keys [type attr]}]
-                                          (cond
-                                            (= type :set-touched) (conj shape-scope :attr :touched)
-                                            (and (= type :set) (#{:name :opacity :hidden :blocked} attr))
-                                            (conj shape-scope :attr attr)
-                                            :else shape-scope)))
-                                   operations)]
-        {:reads (into (conj (tree-reads path) container (conj shape-scope :tree)) component-reads)
-         :writes (cond-> writes (seq component-reads) (conj (conj shape-scope :attr :touched)))
-         :order-writes (into #{}
-                             (keep #(when (:main-instance %) [file-id :component (:component-id %)]))
-                             path)
-         :order-uncertain (if (and path (not unresolved?)) #{} #{(conj scope :object)})
-         :unproved (if (and path simple? (not unresolved?)) #{} #{file-id})})
+      (let [{:keys [path component-reads unresolved?]
+             mod-order-writes :order-writes}
+            (get-mod-obj-info mod-obj-cache path-cache file-id objects id)
+            simple?        (volatile! true)
+            generic-write? (volatile! false)]
+        (conj-vol reads container)
+        (conj-vol reads (conj shape-scope :tree))
+        (add-tree-reads scope seen-set reads path)
+        (doseq [cread component-reads]
+          (conj-vol reads cread))
+        (doseq [{op-type :type :keys [attr val]} operations]
+          (cond
+            (= op-type :set-touched)
+            (conj-vol writes (conj shape-scope :attr :touched))
+
+            (and (= op-type :set)
+                 (#{:name :opacity :hidden :blocked} attr))
+            (do
+              (when (coll? val)
+                (vreset! simple? false))
+              (conj-vol writes (conj shape-scope :attr attr)))
+
+            :else
+            (do
+              (vreset! simple? false)
+              (when-not @generic-write?
+                (vreset! generic-write? true)
+                (conj-vol writes shape-scope)))))
+        (when (seq component-reads)
+          (conj-vol writes (conj shape-scope :attr :touched)))
+        (doseq [ow mod-order-writes]
+          (conj-vol order-writes ow))
+        (when (or (nil? path) unresolved?)
+          (conj-vol order-uncertain (conj scope :object)))
+        (when-not (and path @simple? (not unresolved?))
+          (conj-vol unproved file-id)))
 
       (#{:add-obj :del-obj :mov-objects :reorder-children} type)
       (let [ids     (case type
                       :mov-objects shapes
                       :reorder-children []
                       [id])
-            paths   (map shape-route ids)
             parents (into (if parent-id #{parent-id} #{})
                           (keep #(or (:parent-id (get objects %)) (:parent-id obj)))
-                          ids)
-            routes  (into (vec paths) (map shape-route) parents)]
-        {:reads (-> (into #{container} (mapcat tree-reads) routes)
-                    (into (get-component-reads (into [obj] cat routes) file-id)))
-         :writes (-> (into #{} (map #(conj scope :object % :children)) parents)
-                     (into (map #(cond-> (conj scope :object %)
-                                   (= type :mov-objects) (conj :tree))) ids))
-         :order-uncertain #{(conj scope :object)}
-         ;; Structural edits can consult copy rules/resources not spelled out
-         ;; by their flat change records. Keep the known local write scope.
-         :unproved #{file-id}})
+                          ids)]
+        (conj-vol reads container)
+        (when obj
+          (add-component-reads file-id reads [obj]))
+        (doseq [sid ids
+                :let [route (get-cached-shape-path path-cache objects sid)]]
+          (add-tree-reads scope seen-set reads route)
+          (add-component-reads file-id reads route))
+        (doseq [pid parents
+                :let [route (get-cached-shape-path path-cache objects pid)]]
+          (add-tree-reads scope seen-set reads route)
+          (add-component-reads file-id reads route)
+          (conj-vol writes (conj scope :object pid :children)))
+        (doseq [sid ids]
+          (conj-vol writes (cond-> (conj scope :object sid)
+                             (= type :mov-objects) (conj :tree))))
+        (conj-vol order-uncertain (conj scope :object))
+        ;; Structural edits can consult copy rules/resources not spelled out
+        ;; by their flat change records. Keep the known local write scope.
+        (conj-vol unproved file-id))
 
       (= type :reg-objects)
-      (let [routes (mapv shape-route shapes)
-            path   (distinct (mapcat identity routes))
-            groups (filter #(#{:group :bool} (:type %)) path)
-            reads  (into (conj (tree-reads path) container) (get-component-reads path file-id))]
-        {:reads (-> reads
-                    (into (map #(conj scope :object (:id %) :children)) groups)
-                    (into (map #(conj scope :object % :attr :geometry)) (mapcat :shapes groups)))
-         :writes (into #{} (map #(conj scope :object (:id %) :attr :geometry)) groups)
-         :order-uncertain (if (some nil? routes) #{(conj scope :object)} #{})
-         :unproved #{file-id}})
+      (let [^js seen-ids (js/Set.)
+            missing?     (volatile! false)]
+        (conj-vol reads container)
+        (doseq [sid shapes]
+          (let [route (get-cached-shape-path path-cache objects sid)]
+            (if (nil? route)
+              (vreset! missing? true)
+              (doseq [shape route]
+                (let [aid (:id shape)]
+                  (when-not (.has seen-ids aid)
+                    (.add seen-ids aid)
+                    (when-not (.has seen-set aid)
+                      (.add seen-set aid)
+                      (conj-vol reads (conj scope :object aid :tree)))
+                    (when-let [cid (:component-id shape)]
+                      (conj-vol reads [(or (:component-file shape) file-id) :component cid]))
+                    (when (#{:group :bool} (:type shape))
+                      (conj-vol reads (conj scope :object aid :children))
+                      (conj-vol writes (conj scope :object aid :attr :geometry))
+                      (doseq [child-id (:shapes shape)]
+                        (conj-vol reads (conj scope :object child-id :attr :geometry))))))))))
+        (when @missing?
+          (conj-vol order-uncertain (conj scope :object)))
+        (conj-vol unproved file-id))
 
       (#{:add-page :del-page} type)
-      {:reads #{[file-id :page-order]} :writes #{[file-id :page-order] [file-id :page (or id (get-in change [:page :id]))]}}
+      (do
+        (conj-vol reads [file-id :page-order])
+        (conj-vol writes [file-id :page-order])
+        (conj-vol writes [file-id :page (or id (get-in change [:page :id]))]))
 
       (= type :mov-page)
-      {:reads #{[file-id :page id :exists]} :writes #{[file-id :page-order]}}
+      (do
+        (conj-vol reads [file-id :page id :exists])
+        (conj-vol writes [file-id :page-order]))
 
       (#{:add-component :mod-component :del-component :restore-component :purge-component} type)
-      {:reads #{[file-id :component id]}
-       :writes #{[file-id :component id]}
-       :unproved #{file-id}}
+      (do
+        (conj-vol reads [file-id :component id])
+        (conj-vol writes [file-id :component id])
+        (conj-vol unproved file-id))
 
       :else
       ;; Unsupported operations may affect more than the explicit argument.
       ;; Use their container if known, never an empty footprint.
-      {:reads #{scope} :writes #{scope} :unproved #{file-id}})))
+      (do
+        (conj-vol reads scope)
+        (conj-vol writes scope)
+        (conj-vol unproved file-id)))))
 
 (defn- get-undo-footprint
   [data {:keys [file-id undo-changes redo-changes]} dependencies renames]
   (when (and file-id data)
-    (let [changes (cpc/skip-validate-changes (concat undo-changes redo-changes))]
-      (reduce (fn [footprint change]
-                (merge-with into footprint (get-change-footprint data file-id renames change)))
-              (-> (get-page-footprint data file-id changes)
-                  (update :reads into (map vector) dependencies)
-                  (assoc :writes #{}))
-              changes))))
+    (let [changes         (cpc/skip-validate-changes (concat undo-changes redo-changes))
+          page-fp         (get-page-footprint data file-id changes)
+          reads           (volatile! (transient (into (:reads page-fp) (map vector) dependencies)))
+          writes          (volatile! (transient #{}))
+          order-writes    (volatile! (transient #{}))
+          order-uncertain (volatile! (transient (:order-uncertain page-fp)))
+          unproved        (volatile! (transient (:unproved page-fp)))
+          path-cache      (js/Map.)
+          tree-reads-seen (js/Map.)
+          mod-obj-cache   (js/Map.)]
+      (doseq [change changes]
+        (accumulate-change-footprint
+         data file-id renames
+         path-cache tree-reads-seen mod-obj-cache
+         reads writes order-writes order-uncertain unproved
+         change))
+      (let [ow (persistent! @order-writes)]
+        (cond-> {:reads           (persistent! @reads)
+                 :writes          (persistent! @writes)
+                 :order-uncertain (persistent! @order-uncertain)
+                 :unproved        (persistent! @unproved)}
+          (seq ow)
+          (assoc :order-writes ow))))))
 
 (defn- make-commit
   "Build the payload of a commit."

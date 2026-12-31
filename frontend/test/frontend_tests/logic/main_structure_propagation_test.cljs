@@ -14,10 +14,13 @@
    [app.common.test-helpers.files :as cthf]
    [app.common.test-helpers.ids-map :as cthi]
    [app.common.test-helpers.shapes :as cths]
+   [app.common.thumbnails :as thc]
    [app.common.uuid :as uuid]
    [app.main.data.changes :as dch]
    [app.main.data.workspace.groups :as dwg]
+   [app.main.data.workspace.main-propagation :as dwmp]
    [app.main.data.workspace.shapes :as dwsh]
+   [app.main.data.workspace.thumbnails :as dwt]
    [app.main.data.workspace.transforms :as dwtr]
    [app.main.data.workspace.undo :as dwu]
    [beicon.v2.core :as rx]
@@ -304,3 +307,55 @@
            (t/is (= 1 (count @commits)))
            (t/is (= (cthi/id :frame-b)
                     (:parent-id (cths/get-shape file' :rect))))))))))
+
+(t/deftest changed-frames-deduplicates-and-omits-root
+  (let [page-id  (uuid/custom 3 1)
+        frame-a  (uuid/custom 3 2)
+        frame-b  (uuid/custom 3 3)
+        rect-1   (uuid/custom 3 4)
+        rect-2   (uuid/custom 3 5)
+        objects  {uuid/zero {:id uuid/zero :type :frame :parent-id uuid/zero :frame-id uuid/zero}
+                  frame-a   {:id frame-a :type :frame :parent-id uuid/zero :frame-id uuid/zero}
+                  frame-b   {:id frame-b :type :frame :parent-id frame-a :frame-id frame-a}
+                  rect-1    {:id rect-1 :type :rect :parent-id frame-b :frame-id frame-b}
+                  rect-2    {:id rect-2 :type :rect :parent-id frame-b :frame-id frame-b}}
+        data     {:pages-index {page-id {:id page-id :objects objects}}}
+        changes  {:redo-changes
+                  [{:type :mod-obj :page-id page-id :id rect-1
+                    :operations [{:type :set :attr :x :val 10}]}
+                   {:type :mod-obj :page-id page-id :id rect-2
+                    :operations [{:type :set :attr :x :val 20}]}
+                   {:type :mod-obj :page-id page-id :id rect-1
+                    :operations [{:type :set :attr :position-data :val []}]}]}
+        frames   (dwmp/changed-frames data changes)]
+    (t/is (= #{{:id frame-b :page-id page-id :frame-id frame-a}
+               {:id frame-a :page-id page-id :frame-id uuid/zero}}
+             (set frames)))
+    (t/is (= 2 (count frames)) "duplicate ancestor frames are omitted")))
+
+(t/deftest clear-frame-thumbnails-deduplicates-and-skips-root
+  (let [file-id (uuid/custom 4 1)
+        page-id (uuid/custom 4 2)
+        frame-a (uuid/custom 4 3)
+        frame-b (uuid/custom 4 4)
+        events  (atom [])
+        err     (atom nil)]
+    ;; Use the real clear-thumbnail constructor so emitted events carry
+    ;; their type and object-id (and avoid single-arity set! breaking
+    ;; multi-arity dispatch).
+    (ths/restore-thumbnails)
+    (try
+      (rx/subs! #(swap! events conj %)
+                #(reset! err %)
+                (dwmp/clear-frame-thumbnails
+                 file-id
+                 [{:id frame-b :page-id page-id :frame-id frame-a}
+                  {:id frame-a :page-id page-id :frame-id uuid/zero}]))
+      (finally
+        (ths/stub-thumbnails)))
+    (t/is (nil? @err))
+    (t/is (= 2 (count @events)))
+    (t/is (every? #(= ::dwt/clear-thumbnail (ptk/type %)) @events))
+    (t/is (= #{(thc/fmt-object-id file-id page-id frame-b "frame")
+               (thc/fmt-object-id file-id page-id frame-a "frame")}
+             (set (map deref @events))))))

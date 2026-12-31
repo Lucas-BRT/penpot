@@ -33,6 +33,50 @@
     (t/is (= #{id-a id-b} (get (lookup/token-shape-ids objects) "red")))
     (t/is (string? (omap/get-encoded objects id-a)) "the shapes are not decoded")))
 
+(t/deftest used-themes-reads-encoded-shapes-without-decoding
+  (let [theme-id (uuid/next)
+        objects  (omap/create
+                  (omap/wrap {id-a {:id id-a :type :frame :token-theme theme-id :applied-tokens nil}
+                              id-b {:id id-b :type :rect :applied-tokens {:r1 "radius" :r2 "radius"}}
+                              id-c {:id id-c :type :rect}}))]
+    (t/is (= #{theme-id} (lookup/used-themes objects)))
+    (t/is (string? (omap/get-encoded objects id-a)))
+    (t/is (string? (omap/get-encoded objects id-b)))
+    (t/is (string? (omap/get-encoded objects id-c)))))
+
+(t/deftest encoded-token-names-handles-nil-applied-tokens
+  (let [objects (omap/create (omap/wrap {id-a {:id id-a :applied-tokens nil}}))]
+    (t/is (= {} (lookup/token-shape-ids objects)))
+    (t/is (string? (omap/get-encoded objects id-a)) "the shape is not decoded")))
+
+(t/deftest carry-preserves-indexes-across-with-meta
+  (let [theme-id (uuid/next)
+        objects  (omap/create
+                  (omap/wrap {id-a {:id id-a :type :frame :token-theme theme-id :applied-tokens {:r1 "radius"}}}))
+        index    (lookup/token-shape-ids objects)
+        themes   (lookup/used-themes objects)
+        wrapped  (with-meta objects {:tag :indexed})]
+    (lookup/carry objects wrapped)
+    (t/is (identical? index (lookup/token-shape-ids wrapped)))
+    (t/is (= themes (lookup/used-themes wrapped)))
+    (t/is (string? (omap/get-encoded wrapped id-a)) "the shape is not decoded")))
+
+(t/deftest advance-updates-used-themes
+  (let [theme-1  (uuid/next)
+        theme-2  (uuid/next)
+        objects  {id-a {:id id-a :type :frame :token-theme theme-1}}
+        _        (lookup/used-themes objects)
+        objects' (assoc-in objects [id-a :token-theme] theme-2)
+        objects2 (update objects' id-a dissoc :token-theme)]
+    (lookup/advance page-id objects objects'
+                    [{:type :mod-obj :page-id page-id :id id-a
+                      :operations [{:type :set :attr :token-theme :val theme-2}]}])
+    (t/is (= #{theme-2} (lookup/used-themes objects')))
+    (lookup/advance page-id objects' objects2
+                    [{:type :mod-obj :page-id page-id :id id-a
+                      :operations [{:type :set :attr :token-theme :val nil}]}])
+    (t/is (= #{} (lookup/used-themes objects2)))))
+
 (t/deftest advance-follows-the-changes
   (let [objects  (sample-objects)
         _        (lookup/token-shape-ids objects)

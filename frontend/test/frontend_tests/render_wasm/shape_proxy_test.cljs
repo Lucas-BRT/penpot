@@ -8,7 +8,10 @@
   (:require
    [app.common.types.shape :as cts]
    [app.common.uuid :as uuid]
+   [app.main.refs :as refs]
+   [app.render-wasm.api :as wasm.api]
    [app.render-wasm.shape :as wasm.shape]
+   [beicon.v2.core :as rx]
    [cljs.test :as t :include-macros true]))
 
 (def ^:private attrs
@@ -46,3 +49,65 @@
     (binding [cts/*shape-changes* changes]
       (cts/set-attrs shape [[:x 30] [:width 5]]))
     (t/is (= [:x :width] (vec (.get changes (:id attrs)))))))
+
+(t/deftest hash-matches-plain-map-and-updates-on-mutation
+  (let [shape    (wasm.shape/create-shape attrs)
+        expected (hash attrs)
+        with-m   (with-meta shape {:tag :a})
+        changed  (assoc shape :x 99)
+        removed  (dissoc (assoc shape :hidden true) :hidden)
+        batched  (cts/set-attrs shape [[:x 42]])]
+    (t/is (= expected (hash shape)))
+    (t/is (= (hash (into {} shape)) (hash shape)))
+    (t/is (= expected (hash with-m)))
+    (t/is (= (hash (assoc attrs :x 99)) (hash changed)))
+    (t/is (= (hash attrs) (hash removed)))
+    (t/is (= (hash (assoc attrs :x 42)) (hash batched)))))
+
+(t/deftest process-shape-changes-sync-renders-immediately
+  (let [id      (:id attrs)
+        shape   (wasm.shape/create-shape attrs)
+        objects {id shape}
+        derefs  (atom 0)
+        renders (atom 0)
+        ref     (reify IDeref
+                  (-deref [_]
+                    (swap! derefs inc)
+                    objects))]
+    (with-redefs [refs/workspace-page-objects ref
+                  wasm.api/initialized?       (constantly true)
+                  wasm.api/request-render     (fn [_] (swap! renders inc))]
+      (wasm.shape/process-shape-changes! objects {id [:name]}))
+    (t/is (= 1 @derefs))
+    (t/is (= 1 @renders))))
+
+(t/deftest process-shape-changes-runs-pending-callbacks
+  (t/async done
+    (let [id      (:id attrs)
+          shape   (wasm.shape/create-shape attrs)
+          objects {id shape}
+          calls   (atom [])
+          ref     (reify IDeref
+                    (-deref [_] objects))]
+      (with-redefs [refs/workspace-page-objects ref
+                    wasm.api/initialized?       (constantly true)
+                    wasm.api/set-shape-fills    (fn
+                                                  ([_ _ _]
+                                                   [{:key      "media://a"
+                                                     :callback (fn []
+                                                                 (swap! calls conj :cb-a)
+                                                                 (rx/of :ok))}
+                                                    {:key      "media://a"
+                                                     :callback (fn []
+                                                                 (swap! calls conj :cb-a2)
+                                                                 (rx/of :ok))}
+                                                    {:key      "media://b"
+                                                     :callback (fn []
+                                                                 (swap! calls conj :cb-b)
+                                                                 (rx/of :ok))}])
+                                                  ([a b c _]
+                                                   (wasm.api/set-shape-fills a b c)))
+                    wasm.api/request-render     (fn [_]
+                                                  (t/is (= [:cb-a2 :cb-b] @calls))
+                                                  (done))]
+        (wasm.shape/process-shape-changes! objects {id [:fills]})))))

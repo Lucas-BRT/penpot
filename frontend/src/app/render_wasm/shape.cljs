@@ -35,7 +35,7 @@
   [k v]
   (cljs.core/MapEntry. k v nil))
 
-(deftype ShapeProxy [id type delegate]
+(deftype ShapeProxy [id type delegate ^:mutable hash-cache]
   Object
   (toString [coll]
     (str "{" (str/join ", " (for [[k v] coll] (str k " " v))) "}"))
@@ -52,7 +52,7 @@
 
   c/IWithMeta
   (-with-meta [_ meta]
-    (ShapeProxy. id type (with-meta delegate meta)))
+    (ShapeProxy. id type (with-meta delegate meta) hash-cache))
 
   c/IMeta
   (-meta [_] (meta delegate))
@@ -63,7 +63,7 @@
 
   c/IEmptyableCollection
   (-empty [_]
-    (ShapeProxy. nil nil nil))
+    (ShapeProxy. nil nil nil nil))
 
   c/IEquiv
   (-equiv [coll other]
@@ -71,7 +71,11 @@
 
   c/IHash
   (-hash [coll]
-    (hash (into {} coll)))
+    (if (some? hash-cache)
+      hash-cache
+      (let [h (c/hash-unordered-coll coll)]
+        (set! hash-cache h)
+        h)))
 
   c/ISequential
   c/ISeqable
@@ -361,15 +365,26 @@
 (defn process-shape-changes!
   [objects shape-changes]
   (when (api/initialized?)
-    (let [shape-changes
-          (->> shape-changes
-               ;; We don't need to update the model for shapes not in the current page
-               (filter (fn [[shape-id _]] (shape-in-current-page? shape-id))))]
-      (when (d/not-empty? shape-changes)
-        (->> (rx/from shape-changes)
-             (rx/mapcat (fn [[shape-id props]] (process-shape! (get objects shape-id) props)))
-             (rx/reduce conj [])
-             (rx/subs! (fn [_] (api/request-render "set-wasm-attrs"))))))))
+    (let [current-objects (deref refs/workspace-page-objects)
+          ^js callbacks   (js/Map.)
+          processed?      (volatile! false)]
+      (doseq [[shape-id props] shape-changes
+              :when (contains? current-objects shape-id)
+              :let [shape (get objects shape-id)]
+              :when (some? shape)]
+        (vreset! processed? true)
+        (wselect/use-shape shape-id)
+        (doseq [prop props]
+          (when-let [pending (set-wasm-attr! shape prop)]
+            (doseq [{:keys [key callback]} pending]
+              (.set callbacks key callback)))))
+      (when @processed?
+        (if (zero? (.-size callbacks))
+          (api/request-render "set-wasm-attrs")
+          (->> (rx/from (js/Array.from (.values callbacks)))
+               (rx/mapcat (fn [callback] (callback)))
+               (rx/reduce conj [])
+               (rx/subs! (fn [_] (api/request-render "set-wasm-attrs")))))))))
 
 ;; `conj` empty set initialization
 (def conj* (fnil conj (d/ordered-set)))
@@ -400,11 +415,13 @@
     :id
     (ShapeProxy. v
                  (.-type ^ShapeProxy self)
-                 (.-delegate ^ShapeProxy self))
+                 (.-delegate ^ShapeProxy self)
+                 nil)
     :type
     (ShapeProxy. (.-id ^ShapeProxy self)
                  v
-                 (.-delegate ^ShapeProxy self))
+                 (.-delegate ^ShapeProxy self)
+                 nil)
 
     (let [delegate  (.-delegate ^ShapeProxy self)
           delegate' (assoc-delegate delegate k v)]
@@ -412,7 +429,8 @@
         self
         (ShapeProxy. (.-id ^ShapeProxy self)
                      (.-type ^ShapeProxy self)
-                     delegate')))))
+                     delegate'
+                     nil)))))
 
 (def ^:private base-fields
   "Base fields of the `Shape` record this proxy stands in for: `cr/defrecord`
@@ -429,11 +447,13 @@
     :id
     (ShapeProxy. nil
                  (.-type ^ShapeProxy self)
-                 (.-delegate ^ShapeProxy self))
+                 (.-delegate ^ShapeProxy self)
+                 nil)
     :type
     (ShapeProxy. (.-id ^ShapeProxy self)
                  nil
-                 (.-delegate ^ShapeProxy self))
+                 (.-delegate ^ShapeProxy self)
+                 nil)
     (let [delegate  (.-delegate ^ShapeProxy self)
           delegate' (if (contains? base-fields k)
                       (assoc delegate k nil)
@@ -442,7 +462,8 @@
         self
         (ShapeProxy. (.-id ^ShapeProxy self)
                      (.-type ^ShapeProxy self)
-                     delegate')))))
+                     delegate'
+                     nil)))))
 
 (defn- array-key-index
   "Index of the keyword `k` in `arr`, the keys and values of an array map, or
@@ -470,7 +491,8 @@
                                  (PersistentArrayMap. (meta (.-delegate ^ShapeProxy shape))
                                                       (/ (alength arr) 2)
                                                       arr
-                                                      nil))
+                                                      nil)
+                                 nil)
                     shape))]
       (if-let [[k v] (first attrs)]
         (if (or (nil? v)
@@ -525,7 +547,8 @@
                        attrs)]
     (ShapeProxy. (:id attrs)
                  (:type attrs)
-                 (PersistentArrayMap. nil (/ (alength arr) 2) arr nil))))
+                 (PersistentArrayMap. nil (/ (alength arr) 2) arr nil)
+                 nil)))
 
 (t/add-handlers!
  ;; We only add a write handler, read handler uses the dynamic dispatch

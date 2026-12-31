@@ -99,6 +99,10 @@
                     (when (seq roots) [page-id roots]))))
           (group-by :page-id (filter :page-id changes)))))
 
+(defn- has-changed-ids?
+  [changes]
+  (boolean (some #(and (:page-id %) (seq (changed-ids %))) changes)))
+
 (defn- set-changed
   "Set again the shapes that the commit left with values of another theme."
   [{:keys [file-id redo-changes undo-group]}]
@@ -107,6 +111,7 @@
     (watch [_ state _]
       (when (and (= file-id (:current-file-id state))
                  (not (dwta/lazy? state))
+                 (has-changed-ids? redo-changes)
                  (or (some theme-change? redo-changes)
                      (file-uses-themes? state)))
         (->> (rx/from (out-of-date-roots state file-id redo-changes))

@@ -56,13 +56,11 @@
   propagation of the tokens, when the tokens, their status, the base font
   size and the themes of the boards haven't changed since; nil otherwise."
   [state]
-  (let [source   (dwta/resolution-source state)
-        snapshot (get state ::snapshot)]
-    (when (and (some? snapshot)
-               (identical? (:tokens-lib source) (:tokens-lib snapshot))
-               (identical? (:tokens-status source) (:tokens-status snapshot))
-               (= (:base-font-size source) (:base-font-size snapshot))
-               (= (:board-themes source) (:board-themes snapshot)))
+  (when-let [snapshot (get state ::snapshot)]
+    (when (and (identical? (dsh/lookup-tokens-lib state) (:tokens-lib snapshot))
+               (identical? (dsh/lookup-tokens-status state) (:tokens-status snapshot))
+               (= (dwta/base-font-size state) (:base-font-size snapshot))
+               (= (dwta/board-themes state) (:board-themes snapshot)))
       (:resolved snapshot))))
 
 (defn- resolved-tokens
