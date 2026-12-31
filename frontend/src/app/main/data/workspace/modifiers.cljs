@@ -20,6 +20,7 @@
    [app.common.math :as mth]
    [app.common.render-wasm.api.select :as wselect]
    [app.common.types.modifiers :as ctm]
+   [app.common.types.objects-map :as omap]
    [app.common.types.shape-tree :as ctst]
    [app.common.types.shape.attrs :refer [editable-attrs]]
    [app.common.types.shape.layout :as ctl]
@@ -1167,6 +1168,27 @@
                                 :attempt attempt})))))
            (rx/finalize #(rx/end! done))))))
 
+(defn- select-layout-objects
+  "The part of the page `objects` the layout of the given entries can reach:
+  the whole top level boards holding their shapes, and a root with only those.
+  A page may have hundreds of other boards, which the worker would decode and
+  load for nothing."
+  [objects geometry-entries structure-entries]
+  (let [ids    (-> (into #{} (map first) geometry-entries)
+                   (into (mapcat (juxt :parent :id)) structure-entries))
+        top-id (fn [id]
+                 (when (contains? objects id)
+                   (->> (cfh/get-parent-ids-seq-with-self objects id)
+                        (take-while #(not= uuid/zero %))
+                        (last))))
+        tops   (into #{} (keep top-id) ids)]
+    (if (or (empty? tops) (contains? ids uuid/zero))
+      objects
+      (-> (omap/select objects (into [uuid/zero]
+                                     (mapcat #(cfh/get-children-ids-with-self objects %))
+                                     tops))
+          (update uuid/zero update :shapes #(filterv tops %))))))
+
 (defn layout-other-page
   "Stream of events that lay out `modif-tree` for `page-id` via the worker
   WASM module and commit the transforms. WASM-only: no CLJS
@@ -1194,7 +1216,10 @@
       ;; Deferred so a throw while sending (e.g. encoding the page)
       ;; reaches `rx/catch` instead of the caller's watch.
       (->> (rx/defer #(mw/ask! {:cmd :layout/propagate-modifiers
-                                :objects objects
+                                ;; Inside `:page`, encoded shapes travel as they are.
+                                :page {:id page-id
+                                       :objects (select-layout-objects
+                                                 objects geometry-entries structure-entries)}
                                 :geometry-entries geometry-entries
                                 :structure-modifiers structure-entries
                                 :snap-pixel? snap-pixel?}))

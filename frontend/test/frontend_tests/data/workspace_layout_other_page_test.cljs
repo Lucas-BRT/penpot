@@ -19,6 +19,7 @@
    [app.common.test-helpers.ids-map :as cthi]
    [app.common.test-helpers.shapes :as cths]
    [app.common.types.modifiers :as ctm]
+   [app.common.types.objects-map :as omap]
    [app.common.uuid :as uuid]
    [app.config :as cf]
    [app.main.data.changes :as dch]
@@ -32,8 +33,10 @@
    [app.main.refs :as refs]
    [app.main.store :as st]
    [app.main.worker :as mw]
+   [app.worker.messages :as wm]
    [beicon.v2.core :as rx]
    [cljs.test :as t :include-macros true]
+   [clojure.string :as str]
    [frontend-tests.helpers.async :as async]
    [frontend-tests.helpers.mock :as mock]
    [frontend-tests.helpers.persistence :as thp]
@@ -222,9 +225,58 @@
                      "the live WASM module must not lay out another page")
                (t/is (seq layout-asks)
                      "other-page layout asks the worker")
-               (t/is (contains? (:objects (first layout-asks)) (cthi/id :board))
+               (t/is (contains? (-> layout-asks first :page :objects) (cthi/id :board))
                      "worker receives the other page's objects")))))
         done))))
+
+(t/deftest ^:async layout-on-another-page-sends-only-the-boards-it-reaches
+  (let [file    (-> (setup-file)
+                    (cthf/switch-to-page :page-b)
+                    (ctho/add-frame :inner :parent-label :board)
+                    (cths/add-sample-shape :inner-child :type :rect :parent-label :inner)
+                    (ctho/add-frame :other :x 900)
+                    (cths/add-sample-shape :other-child :type :rect :parent-label :other)
+                    (cths/add-sample-shape :loose :type :rect)
+                    (cthf/switch-to-page :page-a)
+                    (update-in [:data :pages-index (cthi/id :page-b) :objects] omap/wrap))
+        page-id (cthi/id :page-b)
+        state   @(ths/setup-store file)
+        message (atom nil)
+        send!   (fn [modif-tree]
+                  (reset! message nil)
+                  (rx/subs! identity (dwm/layout-other-page state page-id modif-tree))
+                  @message)
+        objects (comp :objects :page send!)
+        ids     #(into #{} (map cthi/id) %)
+        board   (ids [:board :child :inner :inner-child])
+        reflow  #(dwm/create-modif-tree [(cthi/id %)] (ctm/reflow-modifiers))]
+    (await
+     (mock/with-mocks*
+       {mw/instance (js-obj)
+        mw/ask!     (mock/stub (fn [sent] (reset! message sent) (rx/empty)))}
+       (t/testing "the whole top level board of a nested shape, and the root"
+         (let [result (objects (reflow :inner))]
+           (t/is (= (conj board uuid/zero) (set (keys result))))
+           (t/is (= [(cthi/id :board)] (get-in result [uuid/zero :shapes])))))
+
+       (t/testing "every board a structure change names"
+         (let [result (objects {(cthi/id :inner)
+                                {:modifiers (ctm/add-children (ctm/empty) [(cthi/id :other-child)] 0)}})]
+           (t/is (= (into board (ids [:other :other-child]))
+                    (disj (set (keys result)) uuid/zero)))))
+
+       (t/testing "the whole page when the root itself changes"
+         (let [result (objects {uuid/zero
+                                {:modifiers (ctm/remove-children (ctm/empty) [(cthi/id :loose)])}})]
+           (t/is (= 8 (count result)))))
+
+       (t/testing "encoded shapes are not encoded again"
+         (let [^js encoded (wm/encode {:payload (send! (reflow :board))})
+               child-id    (cthi/id :child)]
+           (t/is (= 5 (.-size (.-pageObjects encoded))))
+           (t/is (not (str/includes? (.-payload encoded) "selrect")))
+           (t/is (= (get-in file [:data :pages-index page-id :objects child-id])
+                    (get-in (wm/decode encoded) [:payload :page :objects child-id])))))))))
 
 (defn- bump-page-objects
   "Returns an update event that replaces the page objects map so
@@ -291,7 +343,7 @@
                      (fn [message]
                        (if (= :layout/propagate-modifiers (:cmd message))
                          (do
-                           (swap! requests conj (:objects message))
+                           (swap! requests conj (get-in @store [:files (cthi/id :file1) :data :pages-index page-id :objects]))
                            (when (= 1 (count @requests))
                              (ptk/emit! store (bump-page-objects page-id)))
                            (rx/of {:transforms {child-id (gmt/matrix 4 0 0 1 -150 0)}}))
@@ -511,11 +563,11 @@
                  dwt/clear-thumbnail (mock/stub (constantly nil))
                  mw/instance         (js-obj)
                  mw/ask!             (mock/stub
-                                      (fn [{:keys [cmd geometry-entries objects]}]
+                                      (fn [{:keys [cmd geometry-entries page]}]
                                         (if (= cmd :layout/propagate-modifiers)
                                           (let [response (rx/subject)
                                                 boards   (into #{} (map first) geometry-entries)]
-                                            (swap! asks conj {:response response :boards boards :objects objects})
+                                            (swap! asks conj {:response response :boards boards :objects (:objects page)})
                                             (rx/push! asks$ true)
                                             (rx/take 1 response))
                                           (rx/empty))))

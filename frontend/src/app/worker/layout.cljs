@@ -33,7 +33,7 @@
         entries))
 
 (defn- run-propagate
-  [{:keys [objects geometry-entries structure-modifiers snap-pixel?]}]
+  [{:keys [geometry-entries structure-modifiers snap-pixel?] {:keys [objects]} :page}]
   ;; 1. `@wwasm/module` must resolve before init (same as exports/thumbnails).
   ;; 2. On failure, push `{:transforms {} :error ...}`, not `rx/error!`.
   ;;    A worker error reply ends the main-thread `ask!` with no value, so

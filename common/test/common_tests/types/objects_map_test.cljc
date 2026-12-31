@@ -201,3 +201,20 @@
        (t/is (empty? (omap/changed-ids obj)))
        (t/is (= {id1 {:foo 1} id2 {:bar 3} id3 {:baz 4}} (into {} obj)))
        (t/is (= obj (-> {:objects obj} transit/encode-str transit/decode-str :objects))))))
+
+(t/deftest select-some-objects
+  (let [id1  (uuid/custom 0 1)
+        id2  (uuid/custom 0 2)
+        id3  (uuid/custom 0 3)
+        data {id1 {:foo 1} id2 {:bar 2}}
+        obj  (assoc (omap/wrap data) id2 {:bar 3} id3 {:baz 4})
+        res  (omap/select obj [id2 id3 (uuid/custom 0 4)])]
+    (t/is (omap/objects-map? res))
+    (t/is (= {id2 {:bar 3} id3 {:baz 4}} (into {} res)))
+    (t/is (= {id1 {:foo 1} id2 {:bar 3} id3 {:baz 4}} (into {} obj)) "the original keeps its objects")
+    (t/is (= {id1 {:foo 1}} (omap/select data [id1])) "a plain map gives a plain map")
+
+    #?(:cljs
+       (let [obj (assoc (omap/wrap data) id3 {:baz 4})]
+         (omap/select obj [id1])
+         (t/is (= [id3] (omap/changed-ids obj)) "the ones not selected are not encoded")))))

@@ -563,6 +563,15 @@
      :clj
      (into objects shapes)))
 
+(defn select
+  "The objects of `ids`, as `select-keys` gives them. Of an objects map, the
+  shapes already encoded are taken as they are, and no other is encoded."
+  [objects ids]
+  (if (objects-map? objects)
+    #?(:cljs (from-data (select-keys (.-data ^ObjectsMap (compact-ids objects ids)) ids))
+       :clj  (from-data (select-keys (get-data objects) ids)))
+    (select-keys objects ids)))
+
 (defn wrap
   [objects]
   (if (instance? ObjectsMap objects)
