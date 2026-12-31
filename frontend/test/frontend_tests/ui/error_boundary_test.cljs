@@ -62,7 +62,7 @@
     (t/is (= (alength a) (alength b)))
     (t/is (not (identical? (aget a 0) (aget b 0))))))
 
-(defn- render-error
+(defn- ^:async render-error
   [error]
   (let [window    (.-window (JSDOM. "<!doctype html><div id=\"root\"></div>"))
         container (.getElementById (.-document window) "root")
@@ -84,21 +84,25 @@
         {:caught @caught :reloads @reloads :markup (.-innerHTML container)})
       (finally
         (rd/flushSync #(.unmount root))
+        ;; React's scheduler flushes cleanup via setImmediate, which reads
+        ;; `window.event` in development mode. Wait for that turn before
+        ;; clearing `globalThis.window`.
+        (await (js/Promise. (fn [resolve] (js/setImmediate resolve))))
         (.close window)
         (set! (.-window js/globalThis) previous)))))
 
-(t/deftest extension-dynamic-import-error-does-not-reload
+(t/deftest ^:async extension-dynamic-import-error-does-not-reload
   (let [error (js/TypeError. "Failed to fetch dynamically imported module")]
     (set! (.-stack error) "TypeError\n    at load (chrome-extension://abc/script.js:1:1)")
-    (let [{:keys [caught reloads markup]} (render-error error)]
+    (let [{:keys [caught reloads markup]} (await (render-error error))]
       (t/is (= [error] caught))
       (t/is (= "<div>fallback</div>" markup))
       (t/is (empty? reloads)))))
 
-(t/deftest application-dynamic-import-error-reloads
+(t/deftest ^:async application-dynamic-import-error-reloads
   (let [error (js/TypeError. "Failed to fetch dynamically imported module")]
     (set! (.-stack error) "TypeError\n    at load (https://example.com/js/app.js:1:1)")
-    (let [{:keys [caught reloads markup]} (render-error error)]
+    (let [{:keys [caught reloads markup]} (await (render-error error))]
       (t/is (= [error] caught))
       (t/is (= "<div>fallback</div>" markup))
       (t/is (= [[:reason (.-message error)]] (mapv vec reloads))))))

@@ -747,6 +747,7 @@
 
 (def cli-options
   [["-f" "--focus FOCUS" "Run one test namespace or one test var, e.g. frontend-tests.logic.components-and-tokens/change-token-in-main"]
+   [nil "--shard SPEC" "Run shard I/N of test namespaces (1-indexed, e.g. 1/4)"]
    ["-g" "--generative" "Run only the generative tests (generated component programs), which the default run leaves out"]
    ["-l" "--log-level LEVEL" "Set app logger level: trace|debug|info|warn|error"
     :parse-fn keyword
@@ -793,6 +794,23 @@
 
       :else
       {:ns (symbol ns-name)})))
+
+(defn- parse-shard
+  [spec]
+  (if-let [[_ index-str total-str] (re-matches #"([0-9]+)/([0-9]+)" spec)]
+    (let [index (js/parseInt index-str 10)
+          total (js/parseInt total-str 10)]
+      (if (and (<= 1 index) (<= index total))
+        {:index index :total total}
+        (fail! (str "Invalid --shard value: " spec))))
+    (fail! (str "Invalid --shard value: " spec))))
+
+(defn- shard-namespaces
+  [namespaces {:keys [index total]}]
+  (keep-indexed (fn [idx ns-sym]
+                  (when (= (dec index) (mod idx total))
+                    ns-sym))
+                namespaces))
 
 (defn- fixture-value
   [ns-obj fixture-name]
@@ -880,11 +898,15 @@
 
 (defn- run-all-tests
   "Run every test but the generative ones, or only those with
-  `generative-only?`."
-  [generative-only?]
-  (run-test-vars!
-   (select-vars (if generative-only? generative? (complement generative?))
-                (map #(selected-tests {:ns %}) test-namespaces))))
+  `generative-only?`. When `shard` is given, run only the interleaved
+  namespaces assigned to that shard."
+  [generative-only? shard]
+  (let [namespaces (if shard
+                     (shard-namespaces test-namespaces shard)
+                     test-namespaces)]
+    (run-test-vars!
+     (select-vars (if generative-only? generative? (complement generative?))
+                  (map #(selected-tests {:ns %}) namespaces)))))
 
 (defn init
   []
@@ -910,4 +932,5 @@
 
         (if (:focus options)
           (run-focused-test! (:focus options))
-          (run-all-tests (:generative options)))))))
+          (run-all-tests (:generative options)
+                         (some-> (:shard options) parse-shard)))))))
