@@ -1145,18 +1145,26 @@
                                                  stream)))
 
                   (identical? objects (dsh/lookup-page-objects state file-id page-id))
-                  (let [commit (commit-wasm-transforms
-                                objects transforms modif-tree
-                                (-> params
-                                    (dissoc :attempt :ignore-snap-pixel)
-                                    (bind-reflow-group objects true)
-                                    (assoc :file-id file-id
-                                           :page-id page-id
-                                           :translation? false
-                                           :clear-local? false)))]
-                    (if buffer?
-                      (rx/merge (dwsh/wait-buffer-commit stream) commit)
-                      commit))
+                  (let [derived?   (boolean (:derived? params))
+                        transforms (cond-> (coerce-transforms transforms)
+                                     derived?
+                                     (remove-engine-noise objects))]
+                    (if (and derived?
+                             (not-any? #(ctm/has-structure? (:modifiers %)) (vals modif-tree))
+                             (empty? transforms))
+                      (rx/empty)
+                      (let [commit (commit-wasm-transforms
+                                    objects transforms modif-tree
+                                    (-> params
+                                        (dissoc :attempt :ignore-snap-pixel :derived?)
+                                        (bind-reflow-group objects true)
+                                        (assoc :file-id file-id
+                                               :page-id page-id
+                                               :translation? false
+                                               :clear-local? false)))]
+                        (if buffer?
+                          (rx/merge (dwsh/wait-buffer-commit stream) commit)
+                          commit))))
 
                   (< attempt other-page-layout-max-retries)
                   (layout-other-page state page-id modif-tree (assoc params :attempt (inc attempt)))
@@ -1168,11 +1176,32 @@
                                 :attempt attempt})))))
            (rx/finalize #(rx/end! done))))))
 
-(defn- select-layout-objects
-  "The part of the page `objects` the layout of the given entries can reach:
-  the whole top level boards holding their shapes, and a root with only those.
-  A page may have hundreds of other boards, which the worker would decode and
-  load for nothing."
+(def ^:private compact-chunk-size 128)
+
+(defn compact-ids-stream
+  "Returns an observable that encodes uncompacted shapes of `objects`
+  matching `ids` (or all uncompacted shapes when `ids` is nil) in chunks on
+  the async scheduler, then emits a single `nil`."
+  [objects ids]
+  (rx/defer
+   (fn []
+     (if (omap/objects-map? objects)
+       (let [uncompacted (cond->> (omap/changed-ids objects)
+                           (some? ids)
+                           (filterv (set ids)))]
+         (if (empty? uncompacted)
+           (rx/of nil)
+           (->> (rx/from (partition-all compact-chunk-size uncompacted))
+                (rx/observe-on :async)
+                (rx/map (fn [chunk]
+                          (omap/compact-ids objects chunk)
+                          nil))
+                (rx/last))))
+       (rx/of nil)))))
+
+(defn- layout-object-selection
+  "Returns `{:ids ... :tops ...}` for the top-level boards reached by the
+  given layout entries, or `nil` when full `objects` must be sent."
   [objects geometry-entries structure-entries]
   (let [ids    (-> (into #{} (map first) geometry-entries)
                    (into (mapcat (juxt :parent :id)) structure-entries))
@@ -1182,12 +1211,25 @@
                         (take-while #(not= uuid/zero %))
                         (last))))
         tops   (into #{} (keep top-id) ids)]
-    (if (or (empty? tops) (contains? ids uuid/zero))
-      objects
-      (-> (omap/select objects (into [uuid/zero]
-                                     (mapcat #(cfh/get-children-ids-with-self objects %))
-                                     tops))
-          (update uuid/zero update :shapes #(filterv tops %))))))
+    (when-not (or (empty? tops) (contains? ids uuid/zero))
+      {:tops tops
+       :ids  (into [uuid/zero]
+                   (mapcat #(cfh/get-children-ids-with-self objects %))
+                   tops)})))
+
+(defn- select-layout-objects
+  "The part of the page `objects` the layout of the given entries can reach:
+  the whole top level boards holding their shapes, and a root with only those.
+  A page may have hundreds of other boards, which the worker would decode and
+  load for nothing."
+  ([objects selection]
+   (if-let [{:keys [ids tops]} selection]
+     (-> (omap/select objects ids)
+         (update uuid/zero update :shapes #(filterv tops %)))
+     objects))
+  ([objects geometry-entries structure-entries]
+   (select-layout-objects objects
+                          (layout-object-selection objects geometry-entries structure-entries))))
 
 (defn layout-other-page
   "Stream of events that lay out `modif-tree` for `page-id` via the worker
@@ -1215,14 +1257,16 @@
                    {:code :worker-missing})
       ;; Deferred so a throw while sending (e.g. encoding the page)
       ;; reaches `rx/catch` instead of the caller's watch.
-      (->> (rx/defer #(mw/ask! {:cmd :layout/propagate-modifiers
-                                ;; Inside `:page`, encoded shapes travel as they are.
-                                :page {:id page-id
-                                       :objects (select-layout-objects
-                                                 objects geometry-entries structure-entries)}
-                                :geometry-entries geometry-entries
-                                :structure-modifiers structure-entries
-                                :snap-pixel? snap-pixel?}))
+      (->> (rx/defer #(let [selection (layout-object-selection objects geometry-entries structure-entries)]
+                        (->> (compact-ids-stream objects (:ids selection))
+                             (rx/mapcat (fn [_]
+                                          (mw/ask! {:cmd :layout/propagate-modifiers
+                                                    ;; Inside `:page`, encoded shapes travel as they are.
+                                                    :page {:id page-id
+                                                           :objects (select-layout-objects objects selection)}
+                                                    :geometry-entries geometry-entries
+                                                    :structure-modifiers structure-entries
+                                                    :snap-pixel? snap-pixel?}))))))
            (rx/mapcat (fn [result]
                         (let [transforms (or (:transforms result) {})]
                           (cond

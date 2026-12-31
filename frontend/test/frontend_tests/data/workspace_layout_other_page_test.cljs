@@ -13,6 +13,7 @@
   CLJS `apply-modifiers`."
   (:require
    [app.common.geom.matrix :as gmt]
+   [app.common.geom.point :as gpt]
    [app.common.test-helpers.components :as cthc]
    [app.common.test-helpers.compositions :as ctho]
    [app.common.test-helpers.files :as cthf]
@@ -651,3 +652,55 @@
 
 (t/deftest ^:async restore-drains-only-the-admitted-worker-through-retry-and-buffer-wait
   (await (check-propagated-layout-drain {:mixed true :retry true :buffer true})))
+
+(t/deftest ^:async compact-ids-stream-chunks-target-ids-and-leaves-unrelated-uncompacted
+  (let [target-ids    (vec (repeatedly 140 uuid/next))
+        unrelated-ids (vec (repeatedly 20 uuid/next))
+        shapes        (into {}
+                            (map (fn [id] [id {:id id :type :rect}]))
+                            (concat target-ids unrelated-ids))
+        objects       (omap/assoc-all (omap/create) shapes)]
+    (t/is (= 160 (count (omap/changed-ids objects))))
+    (let [result (await (async/->promise (dwm/compact-ids-stream objects target-ids)))
+          left   (set (omap/changed-ids objects))]
+      (t/is (nil? result))
+      (t/is (not-any? left target-ids))
+      (t/is (= (set unrelated-ids) left)))))
+
+(t/deftest ^:async commit-other-page-layout-skips-noop-derived-noise
+  (let [file        (setup-file)
+        store       (ths/setup-store file)
+        batch       (rx/subject)
+        answer      (rx/subject)
+        commits     (atom [])
+        buffer-time rx/buffer-time
+        sub         (rx/sub! (->> (ptk/input-stream store)
+                                  (rx/filter dch/commit?))
+                             #(swap! commits conj %))]
+    (try
+      (await
+       (mock/with-mocks*
+         {st/state store
+          mw/instance (js-obj)
+          mw/ask! (mock/stub (fn [_] (rx/take 1 answer)))
+          rx/buffer-time (mock/stub (fn [ms events]
+                                      (if (= ms 100)
+                                        (rx/buffer-until batch events)
+                                        (buffer-time ms events))))}
+         (ptk/emit! store
+                    (dwsl/initialize-shape-layout)
+                    (ptk/data-event :layout/update
+                                    {:file-id (:id file)
+                                     :page-id (cthi/id :page-b)
+                                     :ids [(cthi/id :board)]
+                                     :derived? true
+                                     ::dch/derived-from (dch/get-commit-context @store (:id file))}))
+         (rx/push! batch :flush)
+         (await (async/wait-for #(wrf/layout-worker-pending?) "layout worker is pending"))
+         (rx/push! answer {:transforms {(cthi/id :child) (gmt/translate-matrix (gpt/point 1e-9 0))}})
+         (await (async/wait-for #(not (wrf/layout-worker-pending?)) "layout task finishes"))
+         (t/is (empty? @commits))))
+      (finally
+        (ptk/emit! store (dwsl/finalize-shape-layout))
+        (rx/dispose! sub)
+        (rx/dispose! store)))))

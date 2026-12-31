@@ -998,6 +998,19 @@
     (update-component-thumbnail-sync
      @st/state component-id file-id "component")))
 
+(defn coalesce-component-thumbnail-renders
+  "Coalesces bursty UI-only component thumbnail render events for the same
+  `[component-id file-id]` within a 16ms frame window."
+  [events-s event-type]
+  (let [entries-s (->> events-s
+                       (rx/filter (ptk/type? event-type))
+                       (rx/map deref)
+                       (rx/share))]
+    (->> entries-s
+         (rx/buffer-until (rx/debounce 16 entries-s))
+         (rx/mapcat #(rx/from (into #{} %)))
+         (rx/map render-component-thumbnail-event))))
+
 (defn- component-sync-provenance
   [provenance file-id]
   (cond-> (select-keys provenance [:revision-undo-group ::source-context ::dch/undo-origin])
@@ -2092,10 +2105,7 @@
                  ;; debounced path below to avoid per-edit backend posts.
                  (if (features/active-feature? state "render-wasm/v1")
                    (rx/merge
-                    (->> component-events-s
-                         (rx/filter (ptk/type? ::component-changed))
-                         (rx/map deref)
-                         (rx/map render-component-thumbnail-event))
+                    (coalesce-component-thumbnail-renders component-events-s ::component-changed)
                     ;; Shows the thumbnails the worker renders
                     (dwt.wasm/component-thumbnail-events))
                    (rx/empty))
@@ -2109,10 +2119,7 @@
                       (rx/map #(update-component-thumbnails (into #{} %))))
 
                  ;; Undo/redo emit touch-component instead.
-                 (->> component-events-s
-                      (rx/filter (ptk/type? ::touch-component))
-                      (rx/map deref)
-                      (rx/map render-component-thumbnail-event))
+                 (coalesce-component-thumbnail-renders component-events-s ::touch-component)
 
                  rolled-back-thumbnails-s)
                 (rx/empty)))

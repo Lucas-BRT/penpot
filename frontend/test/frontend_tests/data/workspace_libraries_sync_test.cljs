@@ -53,6 +53,7 @@
    [frontend-tests.helpers.http :as http]
    [frontend-tests.helpers.mock :as mock]
    [frontend-tests.helpers.persistence :as thp]
+   [frontend-tests.helpers.state :as ths]
    [frontend-tests.helpers.wasm :as thw]
    [frontend-tests.tokens.helpers.state :as tohs]
    [okulary.core :as l]
@@ -1721,3 +1722,47 @@
             (let [sent (await (flush-commits fixture 2))]
               (t/is (= #{[:derived/component-sync] [:derived/touch-component]}
                        (into #{} (map :tags) sent)))))))))))
+
+(t/deftest ^:async coalesce-component-thumbnail-renders-deduplicates-burst
+  (cthi/reset-idmap!)
+  (let [file        (-> (cthf/sample-file :file1)
+                        (ctho/add-frame :root1)
+                        (cthc/make-component :comp1 :root1)
+                        (ctho/add-frame :root2)
+                        (cthc/make-component :comp2 :root2))
+        store       (ths/setup-store file)
+        file-id     (:id file)
+        comp1       (cthi/id :comp1)
+        comp2       (cthi/id :comp2)
+        events-s    (rx/subject)
+        rendered    (atom [])
+        sub-changed (atom nil)
+        sub-touch   (atom nil)]
+    (try
+      (swap! store assoc :features #{"render-wasm/v1"})
+      (await
+       (mock/with-mocks*
+         {st/state store
+          dwt.wasm/render-thumbnail (mock/stub (fn [f-id p-id r-id] [f-id p-id r-id]))}
+         (reset! sub-changed (rx/sub! (dwl/coalesce-component-thumbnail-renders events-s ::dwl/component-changed)
+                                      #(swap! rendered conj %)))
+         (reset! sub-touch   (rx/sub! (dwl/coalesce-component-thumbnail-renders events-s ::dwl/touch-component)
+                                      #(swap! rendered conj %)))
+         (dotimes [_ 4]
+           (rx/push! events-s (dwl/component-changed comp1 file-id (uuid/next))))
+         (dotimes [_ 2]
+           (rx/push! events-s (dwl/component-changed comp2 file-id (uuid/next))))
+         (await (async/wait-for #(= 2 (count @rendered)) "coalesced component-changed renders once per component"))
+         (t/is (= 2 (count @rendered)))
+         (t/is (= #{(cthi/id :root1) (cthi/id :root2)} (set (map last @rendered))))
+
+         (reset! rendered [])
+         (dotimes [_ 3]
+           (rx/push! events-s (dwl/touch-component comp1 (uuid/next) file-id)))
+         (await (async/wait-for #(= 1 (count @rendered)) "coalesced touch-component renders once"))
+         (t/is (= 1 (count @rendered)))
+         (t/is (= (cthi/id :root1) (last (first @rendered))))))
+      (finally
+        (some-> @sub-changed rx/dispose!)
+        (some-> @sub-touch rx/dispose!)
+        (rx/dispose! store)))))
