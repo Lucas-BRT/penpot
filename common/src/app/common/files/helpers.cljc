@@ -188,10 +188,22 @@
   "Return the child of the given object with the given id (allow that the
    id may point to the object itself)."
   [objects id child-id]
-  (let [shape (get objects id)]
+  (when-let [child (get objects child-id)]
     (if (= id child-id)
-      shape
-      (some #(get-child objects % child-id) (:shapes shape)))))
+      child
+      (loop [cur-id  (:parent-id child)
+             visited #{child-id}]
+        (cond
+          (or (nil? cur-id) (contains? visited cur-id))
+          nil
+
+          (= cur-id id)
+          (when (contains? objects id)
+            child)
+
+          :else
+          (when-let [cur (get objects cur-id)]
+            (recur (:parent-id cur) (conj visited cur-id))))))))
 
 (defn get-parent
   "Retrieve the parent for the shape-id (if exists)"

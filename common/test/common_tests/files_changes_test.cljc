@@ -2417,3 +2417,35 @@
 (t/deftest warm-up-checks-accept-what-they-check
   (doseq [check pcb/warm-up-checks]
     (t/is (some? (check)))))
+
+(t/deftest apply-changes-local-short-circuits-when-no-new-changes
+  (let [file    (-> (thf/sample-file :file1)
+                    (tho/add-simple-component :c01 :m01 :r01))
+        page    (thf/current-page file)
+        main    (ths/get-shape file :m01)
+        changes (-> (pcb/empty-changes nil (:id page))
+                    (pcb/with-objects (:objects page))
+                    (pcb/update-shapes [(:id main)] #(assoc % :name "Renamed")))
+        again   (pcb/apply-changes-local changes)]
+    (t/is (identical? changes again))))
+
+(t/deftest get-child-walks-parent-id-and-guards-cycles
+  (let [root-id  (uuid/next)
+        parent   (uuid/next)
+        child    (uuid/next)
+        other    (uuid/next)
+        cyc-a    (uuid/next)
+        cyc-b    (uuid/next)
+        objects  {root-id {:id root-id :parent-id root-id :shapes [parent other]}
+                  parent  {:id parent :parent-id root-id :shapes [child]}
+                  child   {:id child :parent-id parent :shapes []}
+                  other   {:id other :parent-id root-id :shapes []}
+                  cyc-a   {:id cyc-a :parent-id cyc-b :shapes [cyc-b]}
+                  cyc-b   {:id cyc-b :parent-id cyc-a :shapes [cyc-a]}}]
+    (t/is (= (get objects child) (cfh/get-child objects root-id child)))
+    (t/is (= (get objects child) (cfh/get-child objects parent child)))
+    (t/is (= (get objects child) (cfh/get-child objects child child)))
+    (t/is (nil? (cfh/get-child objects other child)))
+    (t/is (nil? (cfh/get-child objects root-id (uuid/next))))
+    (t/is (nil? (cfh/get-child objects (uuid/next) child)))
+    (t/is (nil? (cfh/get-child objects root-id cyc-a)))))

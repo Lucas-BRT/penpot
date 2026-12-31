@@ -1697,3 +1697,27 @@
          (t/is (nil? (:undo-group (first touches))))
          (t/is (= [[(cthi/id :component)]]
                   (mapv #(mapv :id (:redo-changes %)) (get-touch-commits commits)))))))))
+
+(t/deftest ^:async derived-component-sync-commit-touches-without-resyncing
+  (await
+   (with-local-components
+     (^:async fn [{:keys [store file-id page-id commits] :as fixture}]
+       (let [sync-calls (atom 0)
+             orig-sync  dwl/sync-file]
+         (await
+          (mock/with-mocks*
+            {dwl/sync-file (fn [& args]
+                             (swap! sync-calls inc)
+                             (apply orig-sync args))}
+            (ptk/emit! store (dwl/watch-component-changes)
+                       (change-opacity page-id :main-child 1 0.5
+                                       {:file-id file-id
+                                        :save-undo? true
+                                        :revision-tags #{:derived/component-sync}}))
+            (await (async/wait-for #(= 1 (count (get-touch-commits commits)))
+                                   "the derived component-sync commit still touches the component"))
+            (await (async/settle))
+            (t/is (zero? @sync-calls))
+            (let [sent (await (flush-commits fixture 2))]
+              (t/is (= #{[:derived/component-sync] [:derived/touch-component]}
+                       (into #{} (map :tags) sent)))))))))))

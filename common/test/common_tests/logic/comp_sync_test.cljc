@@ -2294,3 +2294,77 @@
     (t/testing "every change of a shape of the copy is local"
       (t/is (every? #(not (contains? in-copy (:id %)))
                     (:redo-changes (second (cll/split-local-changes changes))))))))
+
+(t/deftest gsh-move-zero-delta-returns-identical-shape
+  (let [file  (-> (thf/sample-file :file1)
+                  (ths/add-sample-shape :rect))
+        shape (ths/get-shape file :rect)]
+    (t/is (identical? shape (gsh/move shape (gpt/point 0 0))))))
+
+(t/deftest reposition-fn-matches-reposition-shape
+  (let [file       (-> (thf/sample-file :file1)
+                       (tho/add-simple-component :comp :main :child)
+                       (thc/instantiate-component :comp :copy))
+        main       (ths/get-shape file :main)
+        child      (ths/get-shape file :child)
+        copy       (-> (ths/get-shape file :copy)
+                       (assoc :x 250 :y 180)
+                       (update :touched (fnil conj #{}) :geometry-group))
+        reposition (ctk/reposition-fn main copy)]
+    (t/is (= (ctk/reposition-shape child main copy)
+             (reposition child)))))
+
+(t/deftest placed-like-subtree-matches-zero-delta-and-resize
+  (let [file    (-> (thf/sample-file :file1)
+                    (tho/add-simple-component :comp :main :child
+                                              :main-params {:width 100 :height 100}
+                                              :child-params {:width 40 :height 40})
+                    (ths/add-sample-shape :unrelated))
+        page    (thf/current-page file)
+        objects (:objects page)
+        main    (ths/get-shape file :main)
+        child   (ths/get-shape file :child)
+        placed  (gsh/transform-shape main (ctm/change-size main 200 150))
+        result  (cll/placed-like objects main placed {})]
+    (t/is (= 200.0 (get-in result [(:id main) :selrect :width])))
+    (t/is (= 150.0 (get-in result [(:id main) :selrect :height])))
+    (t/is (some? (get result (:id child))))
+    (t/is (= (get objects (:id (ths/get-shape file :unrelated)))
+             (get result (:id (ths/get-shape file :unrelated)))))))
+
+(t/deftest sync-cascade-diamond-graph-single-pass-per-component
+  (let [file    (-> (thf/sample-file :file1)
+                    (tho/add-simple-component :atom :atom-main :atom-child
+                                              :child-params {:opacity 1})
+                    (tho/add-frame :mol1-main)
+                    (thc/instantiate-component :atom :atom-in-mol1 :parent-label :mol1-main)
+                    (thc/make-component :mol1 :mol1-main)
+                    (tho/add-frame :mol2-main)
+                    (thc/instantiate-component :atom :atom-in-mol2 :parent-label :mol2-main)
+                    (thc/make-component :mol2 :mol2-main)
+                    (tho/add-frame :org-main)
+                    (thc/instantiate-component :mol1 :mol1-in-org :parent-label :org-main)
+                    (thc/instantiate-component :mol2 :mol2-in-org :parent-label :org-main)
+                    (thc/make-component :org :org-main)
+                    (thc/instantiate-component :org :org-copy))
+        page    (thf/current-page file)
+        atom-id (:id (thc/get-component file :atom))
+        mol1-id (:id (thc/get-component file :mol1))
+        mol2-id (:id (thc/get-component file :mol2))
+        org-id  (:id (thc/get-component file :org))
+        file    (-> file
+                    (thf/apply-changes
+                     (cls/generate-update-shapes (pcb/empty-changes nil (:id page))
+                                                 [(thi/id :atom-child)]
+                                                 #(assoc % :opacity 0.25)
+                                                 (:objects page)
+                                                 {})))
+        ;; Queue dependents before dependencies to exercise topological ordering.
+        result  (cll/generate-sync-components-cascade
+                 (pcb/empty-changes nil)
+                 (:id file)
+                 [org-id mol1-id mol2-id atom-id]
+                 {(:id file) file}
+                 (:id file))]
+    (t/is (= 4 (:passes result)))
+    (t/is (= #{atom-id mol1-id mol2-id org-id} (:component-ids result)))))

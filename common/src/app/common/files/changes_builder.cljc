@@ -205,24 +205,24 @@
 
   (if-let [file-data (and (not (::skip-local? (meta changes)))
                           (::file-data (meta changes)))]
-    (let [library-data  (::library-data (meta changes))
-          index         (::applied-changes-count (meta changes))
-          redo-changes  (:redo-changes changes)
-          new-changes   (if (< index (count redo-changes))
-                          (->> (subvec (:redo-changes changes) index)
-                               ;; Validation only makes sense on the real file data
-                               (cfc/skip-validate-changes)
-                               (map #(-> %
-                                         (assoc :page-id uuid/zero)
-                                         (dissoc :component-id))))
-                          [])
-          new-file-data (cfc/process-changes file-data new-changes)
-          new-library-data (if apply-to-library?
-                             (cfc/process-changes library-data new-changes)
-                             library-data)]
-      (vary-meta changes assoc ::file-data new-file-data
-                 ::library-data new-library-data
-                 ::applied-changes-count (count redo-changes)))
+    (let [index        (::applied-changes-count (meta changes))
+          redo-changes (:redo-changes changes)]
+      (if (< index (count redo-changes))
+        (let [library-data     (::library-data (meta changes))
+              new-changes      (->> (subvec redo-changes index)
+                                    ;; Validation only makes sense on the real file data
+                                    (cfc/skip-validate-changes)
+                                    (map #(-> %
+                                              (assoc :page-id uuid/zero)
+                                              (dissoc :component-id))))
+              new-file-data    (cfc/process-changes file-data new-changes false)
+              new-library-data (if apply-to-library?
+                                 (cfc/process-changes library-data new-changes false)
+                                 library-data)]
+          (vary-meta changes assoc ::file-data new-file-data
+                     ::library-data new-library-data
+                     ::applied-changes-count (count redo-changes)))
+        changes))
     changes))
 
 (defn add-changes

@@ -592,6 +592,33 @@
                              (assoc :flip-x flip-x :flip-y flip-y))]
               (assoc turned :rotation (stored-turn turned (or (:rotation shape) 0) angle)))))))))
 
+(defn reposition-fn
+  "Return a function that expresses a shape from `origin-root`'s frame in
+  `dest-root`'s frame, precomputing the root delta and orientation turn once."
+  [origin-root dest-root]
+  (let [touched?        (touched-group? dest-root :geometry-group)
+        oriented?       (and (not touched?)
+                             (some? (:transform dest-root))
+                             (not (gmt/unit? (:transform dest-root)))
+                             (gmt/close? (or (:transform origin-root) (gmt/matrix))
+                                         (:transform dest-root)))
+        shape-pos       (fn [shape]
+                          (or (when oriented? (first (:points shape)))
+                              (gpt/point (dm/get-in shape [:selrect :x])
+                                         (dm/get-in shape [:selrect :y]))))
+
+        origin-root-pos (shape-pos origin-root)
+        dest-root-pos   (shape-pos dest-root)
+        delta           (gpt/subtract dest-root-pos origin-root-pos)
+        turn            (when touched?
+                          (orient-like origin-root dest-root
+                                       (grc/rect->center (:selrect dest-root))))]
+    (fn [shape]
+      (let [shape (gsh/move shape delta)]
+        (if turn
+          (turn shape)
+          shape)))))
+
 (defn reposition-shape
   "Expresses the shape (belonging to the origin-root instance) in the frame of the
   dest-root instance, making the geometry of both instances directly comparable —
@@ -611,28 +638,7 @@
   flips) around the dest root center — geometric changes then land expressed in
   the dest instance's own frame instead of wiping its placement."
   [shape origin-root dest-root]
-  (let [touched?         (touched-group? dest-root :geometry-group)
-        oriented?        (and (not touched?)
-                              (some? (:transform dest-root))
-                              (not (gmt/unit? (:transform dest-root)))
-                              (gmt/close? (or (:transform origin-root) (gmt/matrix))
-                                          (:transform dest-root)))
-        shape-pos        (fn [shape]
-                           (or (when oriented? (first (:points shape)))
-                               (gpt/point (dm/get-in shape [:selrect :x])
-                                          (dm/get-in shape [:selrect :y]))))
-
-        origin-root-pos  (shape-pos origin-root)
-        dest-root-pos    (shape-pos dest-root)
-        delta            (gpt/subtract dest-root-pos origin-root-pos)
-
-        shape            (gsh/move shape delta)]
-    (if-not touched?
-      shape
-      (if-let [turn (orient-like origin-root dest-root
-                                 (grc/rect->center (:selrect dest-root)))]
-        (turn shape)
-        shape))))
+  ((reposition-fn origin-root dest-root) shape))
 
 (defn- strip-image-ids
   "Recursively remove the :id of every :fill-image and :stroke-image in the

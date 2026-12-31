@@ -118,9 +118,16 @@
   (let [start   (count (:redo-changes changes))
         changes (generate-fn changes)
         redo    (:redo-changes changes)
-        changes (assoc changes :redo-changes
-                       (into [] cat [(take start redo)
-                                     (cfc/skip-validate-changes (drop start redo))]))]
+        redo'   (into [] cat [(take start redo)
+                              (cfc/skip-validate-changes (drop start redo))])
+        applied (::pcb/applied-changes-count (meta changes))
+        dropped (if (some? applied)
+                  (count (filter #(= :validate-shapes (:type %))
+                                 (subvec redo (min start applied) (min applied (count redo)))))
+                  0)
+        changes (cond-> (assoc changes :redo-changes redo')
+                  (some? applied)
+                  (vary-meta assoc ::pcb/applied-changes-count (- applied dropped)))]
     (cond-> changes
       (pcb/has-page-id? changes)
       (pcb/validate-shapes (pcb/get-page-id changes) ids context))))

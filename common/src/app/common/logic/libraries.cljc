@@ -169,111 +169,132 @@
   be synchronized.
 
   If early-return? is true, stops as soon as the first change is generated."
-  [changes file-id asset-type asset-id library-id libraries current-file-id early-return?]
-  (assert (contains? #{:colors :components :typographies} asset-type))
-  (assert (or (nil? asset-id) (uuid? asset-id)))
-  (assert (uuid? file-id))
-  (assert (uuid? library-id))
+  ([changes file-id asset-type asset-id library-id libraries current-file-id early-return?]
+   (generate-sync-file changes file-id asset-type asset-id library-id libraries current-file-id early-return? nil))
+  ([changes file-id asset-type asset-id library-id libraries current-file-id early-return? instances-index]
+   (assert (contains? #{:colors :components :typographies} asset-type))
+   (assert (or (nil? asset-id) (uuid? asset-id)))
+   (assert (uuid? file-id))
+   (assert (uuid? library-id))
 
-  (container-log :info asset-id
-                 :msg "Sync file with library"
-                 :asset-type asset-type
-                 :asset-id asset-id
-                 :file (pretty-file file-id libraries current-file-id)
-                 :library (pretty-file library-id libraries current-file-id))
+   (container-log :info asset-id
+                  :msg "Sync file with library"
+                  :asset-type asset-type
+                  :asset-id asset-id
+                  :file (pretty-file file-id libraries current-file-id)
+                  :library (pretty-file library-id libraries current-file-id))
 
-  (let [file (get-in libraries [file-id :data])]
-    (loop [containers (ctf/object-containers-seq file)
-           changes    changes]
-      (let [container (first containers)]
-        (if (or (nil? container)
-                (and early-return? (seq (:redo-changes changes))))
-          changes
-          (recur (next containers)
-                 (pcb/concat-changes
-                  changes
-                  (generate-sync-container (pcb/empty-changes nil)
-                                           asset-type
-                                           asset-id
-                                           library-id
-                                           container
-                                           libraries
-                                           current-file-id))))))))
+   (let [file (get-in libraries [file-id :data])]
+     (loop [containers (ctf/object-containers-seq file)
+            changes    changes]
+       (let [container (first containers)]
+         (if (or (nil? container)
+                 (and early-return? (seq (:redo-changes changes))))
+           changes
+           (recur (next containers)
+                  (pcb/concat-changes
+                   changes
+                   (generate-sync-container (pcb/empty-changes nil)
+                                            asset-type
+                                            asset-id
+                                            library-id
+                                            container
+                                            libraries
+                                            current-file-id
+                                            instances-index)))))))))
 
 ;; The ids of the component instances of each `objects` map, by component id.
 ;; A sync cascade reads the same pages once per component it syncs, and most
 ;; of them don't change between its passes.
 #?(:cljs (def ^:private instances-by-component (js/WeakMap.)))
 
+(defn- index-objects-by-component
+  [objects]
+  (reduce-kv (fn [index id shape]
+               (if-let [component-id (:component-id shape)]
+                 (update index component-id (fnil conj []) id)
+                 index))
+             {}
+             objects))
+
 (defn- component-instances
   "The ids of the shapes of `objects` that are instances of `component-id`."
-  [objects component-id]
-  #?(:cljs
-     (when (some? objects)
-       (let [index (or (.get instances-by-component objects)
-                       (let [index (reduce-kv (fn [index id shape]
-                                                (if-let [component-id (:component-id shape)]
-                                                  (update index component-id (fnil conj []) id)
-                                                  index))
-                                              {}
-                                              objects)]
-                         (.set instances-by-component objects index)
+  ([objects component-id]
+   (component-instances objects component-id nil nil))
+  ([objects component-id container-id instances-index]
+   (when (some? objects)
+     (if instances-index
+       (let [index (or (get @instances-index container-id)
+                       (let [index #?(:cljs (or (.get instances-by-component objects)
+                                                (let [idx (index-objects-by-component objects)]
+                                                  (.set instances-by-component objects idx)
+                                                  idx))
+                                      :clj (index-objects-by-component objects))]
+                         (vswap! instances-index assoc container-id index)
                          index))]
-         (get index component-id)))
+         (get index component-id))
+       #?(:cljs
+          (let [index (or (.get instances-by-component objects)
+                          (let [index (index-objects-by-component objects)]
+                            (.set instances-by-component objects index)
+                            index))]
+            (get index component-id))
 
-     :clj
-     (persistent!
-      (reduce-kv (fn [ids id shape]
-                   (cond-> ids (= component-id (:component-id shape)) (conj! id)))
-                 (transient [])
-                 objects))))
+          :clj
+          (persistent!
+           (reduce-kv (fn [ids id shape]
+                        (cond-> ids (= component-id (:component-id shape)) (conj! id)))
+                      (transient [])
+                      objects)))))))
 
 (defn- generate-sync-container
   "Generate changes to synchronize all shapes in a particular container (a page
   or a component) that use assets of the given type in the given library."
-  [changes asset-type asset-id library-id container libraries current-file-id]
+  ([changes asset-type asset-id library-id container libraries current-file-id]
+   (generate-sync-container changes asset-type asset-id library-id container libraries current-file-id nil))
+  ([changes asset-type asset-id library-id container libraries current-file-id instances-index]
 
-  (if (cfh/page? container)
-    (container-log :debug (:id container) :msg "Sync page in local file" :page-id (:id container))
-    (container-log :debug (:id container) :msg "Sync component in local library" :component-id (:id container)))
+   (if (cfh/page? container)
+     (container-log :debug (:id container) :msg "Sync page in local file" :page-id (:id container))
+     (container-log :debug (:id container) :msg "Sync component in local library" :component-id (:id container)))
 
-  (let [objects       (:objects container)
-        asset-user?   (asset-user? asset-type asset-id library-id)
-        ;; Deepest first, so a copy places its swapped children after their own sync
-        linked-shapes (->> (if (and (= :components asset-type) (some? asset-id))
-                             (into [] (comp (map (d/getf objects)) (filter asset-user?))
-                                   (component-instances objects asset-id))
-                             (persistent!
-                              (reduce-kv (fn [shapes _ shape]
-                                           (cond-> shapes (asset-user? shape) (conj! shape)))
-                                         (transient [])
-                                         objects)))
-                           (sort-by #(- (count (cfh/get-parent-ids objects (:id %))))))]
-    (loop [shapes (seq linked-shapes)
-           changes (cond-> (pcb/with-container changes container)
-                     (seq linked-shapes)
-                     (pcb/with-objects objects))]
-      (if-let [shape (first shapes)]
-        (recur (next shapes)
-               (let [changes  (pcb/apply-changes-local changes)
-                     objects' (pcb/get-objects changes)
-                     shape'   (get objects' (:id shape))]
-                 ;; An earlier change of this loop may have deleted the shape (the
-                 ;; sync of a copy removes the nested copies its main removed);
-                 ;; then it is skipped.
-                 (if shape'
-                   (case asset-type
-                     :components   (generate-sync-shape-direct changes
-                                                               (get libraries current-file-id)
-                                                               libraries
-                                                               (assoc container :objects objects')
-                                                               (:id shape')
-                                                               false)
-                     :colors       (clla/generate-sync-colors changes library-id shape' libraries)
-                     :typographies (clla/generate-sync-typographies changes library-id (assoc container :objects objects')
-                                                                    shape' libraries))
-                   changes)))
-        changes))))
+   (let [objects       (:objects container)
+         asset-user?   (asset-user? asset-type asset-id library-id)
+         ;; Deepest first, so a copy places its swapped children after their own sync
+         linked-shapes (->> (if (and (= :components asset-type) (some? asset-id))
+                              (into [] (comp (map (d/getf objects)) (filter asset-user?))
+                                    (component-instances objects asset-id (:id container) instances-index))
+                              (persistent!
+                               (reduce-kv (fn [shapes _ shape]
+                                            (cond-> shapes (asset-user? shape) (conj! shape)))
+                                          (transient [])
+                                          objects)))
+                            (sort-by #(- (count (cfh/get-parent-ids objects (:id %))))))]
+     (loop [shapes (seq linked-shapes)
+            changes (cond-> (pcb/with-container changes container)
+                      (seq linked-shapes)
+                      (pcb/with-objects objects))]
+       (if-let [shape (first shapes)]
+         (recur (next shapes)
+                (let [changes  (pcb/apply-changes-local changes)
+                      objects' (pcb/get-objects changes)
+                      shape'   (get objects' (:id shape))]
+                  ;; An earlier change of this loop may have deleted the shape (the
+                  ;; sync of a copy removes the nested copies its main removed);
+                  ;; then it is skipped.
+                  (if shape'
+                    (case asset-type
+                      :components   (generate-sync-shape-direct changes
+                                                                (get libraries current-file-id)
+                                                                libraries
+                                                                (assoc container :objects objects')
+                                                                (:id shape')
+                                                                false)
+                      :colors       (clla/generate-sync-colors changes library-id shape' libraries)
+                      :typographies (clla/generate-sync-typographies changes library-id (assoc container :objects objects')
+                                                                     shape' libraries))
+                    changes)))
+         changes)))))
 
 (defn- asset-user?
   "A predicate of the shapes that use the asset `asset-id` of type
@@ -472,6 +493,9 @@
                                                    library file libraries component)
                main-container (main-in-parent-orientation main-container shape-main container shape-inst reset?)
                shape-main (ctn/get-shape main-container (:id shape-main))
+               root-inst  (if reset?
+                            (dissoc shape-inst :touched)
+                            (framed-root container shape-inst shape-main))
                ctx        {:container      container
                            :main-container main-container
                            :component      component
@@ -479,10 +503,9 @@
                            :file           file
                            :libraries      libraries
                            ;; Reset also places new children in the main's frame.
-                           :root-inst      (if reset?
-                                             (dissoc shape-inst :touched)
-                                             (framed-root container shape-inst shape-main))
+                           :root-inst      root-inst
                            :root-main      shape-main
+                           :reposition     (ctk/reposition-fn shape-main root-inst)
                            :reset?         reset?
                            :subtree        subtree-id
                            ;; the copy shapes from the root down to the subtree
@@ -673,11 +696,11 @@
   "Sync the copy shape `shape-inst` from `shape-main`, the main shape it
   pairs with. A reset also clears its overrides and its `:remote-synced`,
   as it follows its near main."
-  [changes {:keys [container main-container root-inst root-main reset?]}
+  [changes {:keys [container main-container root-inst root-main reset? reposition]}
    shape-inst shape-main]
   (let [omit-touched? (not reset?)]
     (cond-> (update-attrs changes shape-inst shape-main root-inst root-main container omit-touched?
-                          (layout-item? main-container root-main shape-main))
+                          (layout-item? main-container root-main shape-main) reposition)
       ;; the children refer to the children of `shape-main`, in the
       ;; container of the walk's main shapes
       (ctsl/any-layout? shape-main)
@@ -822,20 +845,22 @@
   (let [scale   (/ (:content-scale placed 1) (:content-scale shape-main 1))
         width   (-> placed :selrect :width)
         height  (-> placed :selrect :height)
+        ids     (cfh/get-children-ids-with-self objects (:id shape-main))
         objects (if (and (mth/close? width (-> shape-main :selrect :width))
                          (mth/close? height (-> shape-main :selrect :height)))
                   objects
-                  (let [modif-tree (gm/set-objects-modifiers
+                  (let [subtree    (-> (select-keys objects ids)
+                                       (as-> sub (reduce-kv #(d/update-when %1 %2 merge %3) sub authored))
+                                       ;; the subtree alone, under the root: no layout of the main's
+                                       ;; parent owns the copy's size
+                                       (update (:id shape-main) assoc :parent-id uuid/zero))
+                        modif-tree (gm/set-objects-modifiers
                                     {(:id shape-main) {:modifiers (ctm/change-size shape-main width height)}}
-                                    ;; the subtree alone, under the root: no layout of the main's
-                                    ;; parent owns the copy's size
-                                    (-> (reduce-kv #(d/update-when %1 %2 merge %3) objects authored)
-                                        (update (:id shape-main) assoc :parent-id uuid/zero)))]
+                                    subtree)]
                     (reduce-kv (fn [objects id {:keys [modifiers]}]
                                  (d/update-when objects id gsh/transform-shape modifiers))
                                objects
                                modif-tree)))
-        ids     (cfh/get-children-ids-with-self objects (:id shape-main))
         objects (if (mth/close? scale 1)
                   objects
                   (let [modifiers (ctm/scale-content (ctm/empty) scale)]
@@ -846,7 +871,9 @@
                   (some? turn) (as-> objects (reduce #(update %1 %2 turn) objects ids)))
         delta   (gpt/subtract (grc/rect->center (:selrect placed))
                               (grc/rect->center (:selrect (get objects (:id shape-main)))))]
-    (reduce #(update %1 %2 gsh/move delta) objects ids)))
+    (if (and (zero? (:x delta)) (zero? (:y delta)))
+      objects
+      (reduce #(update %1 %2 gsh/move delta) objects ids))))
 
 (defn- skewed?
   "Whether the axes of the transform of `shape` are not perpendicular."
@@ -2529,18 +2556,22 @@
   "The name an untouched copy text takes from `origin-shape`, its main: the
   main's own name, or, when that one follows the main's letters, the name
   that follows the letters the copy shows after the sync."
-  [dest-shape origin-shape touched omit-touched?]
-  (let [origin-name (:name origin-shape)]
-    (if (and omit-touched?
-             (touched :content-group)
-             (txt/automatic-name? origin-name (:content origin-shape)))
-      (let [content (txt/merge-overrides (:content dest-shape)
-                                         (:content origin-shape)
-                                         (txt/text-overrides touched))]
-        (if (txt/automatic-name? origin-name content)
-          origin-name
-          (or (txt/automatic-name content) origin-name)))
-      origin-name)))
+  ([dest-shape origin-shape touched omit-touched?]
+   (synced-text-name dest-shape origin-shape touched omit-touched? nil))
+  ([dest-shape origin-shape touched omit-touched? merged-content]
+   (let [origin-name (:name origin-shape)]
+     (if (and omit-touched?
+              (touched :content-group)
+              (txt/automatic-name? origin-name (:content origin-shape)))
+       (let [content (if merged-content
+                       @merged-content
+                       (txt/merge-overrides (:content dest-shape)
+                                            (:content origin-shape)
+                                            (txt/text-overrides touched)))]
+         (if (txt/automatic-name? origin-name content)
+           origin-name
+           (or (txt/automatic-name content) origin-name)))
+       origin-name))))
 
 (defn- same-sync-value?
   "Compare numeric values exactly, including integer/float representations
@@ -2567,102 +2598,113 @@
    overrides) is left as it is; a text's content then takes the main's
    letters and styles the copy did not override. `synced-type` is the type
    the copy ends with: a :bool-type follows it, not the main's."
-  [dest-shape origin-shape touched omit-touched? synced-type attr]
-  (let [sync-group
-        (or (ctk/resolve-sync-group (:type origin-shape) attr)
-            (ctk/resolve-sync-group (:type dest-shape) attr))
+  ([dest-shape origin-shape touched omit-touched? synced-type attr]
+   (sync-attr-operations dest-shape origin-shape touched omit-touched? synced-type attr nil))
+  ([dest-shape origin-shape touched omit-touched? synced-type attr merged-content]
+   (let [sync-group
+         (or (ctk/resolve-sync-group (:type origin-shape) attr)
+             (ctk/resolve-sync-group (:type dest-shape) attr))
 
-        ;; position-data is a special case because can be affected by
-        ;; :geometry-group, :text-truncate-group and :content-group
-        ;; so, if the position-data changes but the geometry or the
-        ;; line limit is touched we need to reset the position-data so it's
-        ;; calculated again
-        reset-pos-data?
-        (and (cfh/text-shape? origin-shape)
-             (= attr :position-data)
-             (not (ctk/attr-equal? :position-data origin-shape dest-shape))
-             (or (touched :geometry-group)
-                 (touched :text-truncate-group)))
+         ;; On texts, when we want to omit the touched attrs, both text (the actual letters)
+         ;; and attrs (bold, font, etc) are in the same attr :content.
+         ;; If only one of them is touched, we want to address this case and
+         ;; only update the untouched one
+         text-content-change?
+         (and omit-touched?
+              (cfh/text-shape? origin-shape)
+              (= :content attr)
+              (touched sync-group))
 
-        ;; On texts, when we want to omit the touched attrs, both text (the actual letters)
-        ;; and attrs (bold, font, etc) are in the same attr :content.
-        ;; If only one of them is touched, we want to address this case and
-        ;; only update the untouched one
-        text-content-change?
-        (and omit-touched?
-             (cfh/text-shape? origin-shape)
-             (= :content attr)
-             (touched sync-group))
+         touched-skip?
+         (and omit-touched?
+              (touched sync-group)
+              ;; When it is a text-partial-change, we should generate operations
+              ;; even when omit-touched? is true, but updating only the text or
+              ;; the attributes, omiting the other part
+              (not text-content-change?))
 
-        ;; the name of a text may follow its letters
-        text-name?
-        (and (cfh/text-shape? origin-shape)
-             (cfh/text-shape? dest-shape)
-             (= :name attr))
+         ;; the name of a text may follow its letters
+         text-name?
+         (and (cfh/text-shape? origin-shape)
+              (cfh/text-shape? dest-shape)
+              (= :name attr))
 
-        skip?
-        (or (and (not text-name?)
-                 (or (ctk/attr-equal? attr origin-shape dest-shape)
-                     (same-sync-value? attr (get origin-shape attr) (get dest-shape attr))))
-            (and (touched sync-group)
-                 omit-touched?
-                 ;; When it is a text-partial-change, we should generate operations
-                 ;; even when omit-touched? is true, but updating only the text or
-                 ;; the attributes, omiting the other part
-                 (not text-content-change?)))
+         attr-eq?
+         (when-not touched-skip?
+           (and (not text-name?)
+                (or (ctk/attr-equal? attr origin-shape dest-shape)
+                    (same-sync-value? attr (get origin-shape attr) (get dest-shape attr)))))
 
-        attr-val
-        (when-not skip?
-          (cond
-            ;; If position data changes and the geometry group or the line
-            ;; limit is touched we need to put to nil so we can regenerate it
-            reset-pos-data?
-            nil
+         ;; position-data is a special case because can be affected by
+         ;; :geometry-group, :text-truncate-group and :content-group
+         ;; so, if the position-data changes but the geometry or the
+         ;; line limit is touched we need to reset the position-data so it's
+         ;; calculated again
+         reset-pos-data?
+         (and (not touched-skip?)
+              (not attr-eq?)
+              (cfh/text-shape? origin-shape)
+              (= attr :position-data)
+              (or (touched :geometry-group)
+                  (touched :text-truncate-group)))
 
-            text-content-change?
-            (txt/merge-overrides (:content dest-shape)
-                                 (:content origin-shape)
-                                 (txt/text-overrides touched))
+         skip?
+         (or touched-skip? attr-eq?)
 
-            text-name?
-            (synced-text-name dest-shape origin-shape touched omit-touched?)
+         attr-val
+         (when-not skip?
+           (cond
+             ;; If position data changes and the geometry group or the line
+             ;; limit is touched we need to put to nil so we can regenerate it
+             reset-pos-data?
+             nil
 
-            :else
-            (get origin-shape attr)))
+             text-content-change?
+             (if merged-content
+               @merged-content
+               (txt/merge-overrides (:content dest-shape)
+                                    (:content origin-shape)
+                                    (txt/text-overrides touched)))
 
-        ;; A bool always keeps a :bool-type, any other type has none.
-        ;; Neither does :content come from a main of another type: a group
-        ;; keeps the stale path of the bool it was, at the main's position.
-        [skip? attr-val]
-        (cond
-          (and (= attr :content)
-               (not= synced-type (:type origin-shape)))
-          [true nil]
+             text-name?
+             (synced-text-name dest-shape origin-shape touched omit-touched? merged-content)
 
-          (not= attr :bool-type)
-          [skip? attr-val]
+             :else
+             (get origin-shape attr)))
 
-          (not= synced-type :bool)
-          [false nil]
+         ;; A bool always keeps a :bool-type, any other type has none.
+         ;; Neither does :content come from a main of another type: a group
+         ;; keeps the stale path of the bool it was, at the main's position.
+         [skip? attr-val]
+         (cond
+           (and (= attr :content)
+                (not= synced-type (:type origin-shape)))
+           [true nil]
 
-          (nil? attr-val)
-          [true nil]
+           (not= attr :bool-type)
+           [skip? attr-val]
 
-          :else
-          [skip? attr-val])]
+           (not= synced-type :bool)
+           [false nil]
 
-    (cond
-      ;; If the final attr-value is the actual value, skip
-      (or skip? (same-sync-value? attr attr-val (get dest-shape attr)))
-      []
+           (nil? attr-val)
+           [true nil]
 
-      ;; On a text-partial-change, we want to force a position-data reset
-      ;; so it's calculated again
-      text-content-change?
-      [[:position-data nil] [attr attr-val]]
+           :else
+           [skip? attr-val])]
 
-      :else
-      [[attr attr-val]])))
+     (cond
+       ;; If the final attr-value is the actual value, skip
+       (or skip? (same-sync-value? attr attr-val (get dest-shape attr)))
+       []
+
+       ;; On a text-partial-change, we want to force a position-data reset
+       ;; so it's calculated again
+       text-content-change?
+       [[:position-data nil] [attr attr-val]]
+
+       :else
+       [[attr attr-val]]))))
 
 (defn- update-attrs
   "The main function that implements the attribute sync algorithm. Copy
@@ -2673,90 +2715,102 @@
 
   The layout item attributes are not copied here, but their tokens are:
   only with `layout-item?`, when the sync passes their values too."
-  [changes dest-shape origin-shape dest-root origin-root container omit-touched? layout-item?]
+  ([changes dest-shape origin-shape dest-root origin-root container omit-touched? layout-item?]
+   (update-attrs changes dest-shape origin-shape dest-root origin-root container omit-touched? layout-item? nil))
+  ([changes dest-shape origin-shape dest-root origin-root container omit-touched? layout-item? reposition]
 
-  (shape-log :info (:id dest-shape) container
-             :msg (str "SYNC "
-                       (:name origin-shape)
-                       " "
-                       (pretty-uuid (:id origin-shape))
-                       " -> "
-                       (shape-label dest-shape container)))
+   (shape-log :info (:id dest-shape) container
+              :msg (str "SYNC "
+                        (:name origin-shape)
+                        " "
+                        (pretty-uuid (:id origin-shape))
+                        " -> "
+                        (shape-label dest-shape container)))
 
-  (let [;; To synchronize geometry attributes we need to make a prior
-        ;; operation, because coordinates are absolute, but we need to
-        ;; sync only the position relative to the origin of the component.
-        ;; We solve this by moving the origin shape so it is aligned with
-        ;; the dest root before syncing.
-        ;; In case of subinstances, the comparison is always done with the
-        ;; near component, because this is that we are syncing with.
-        origin-shape  (ctk/reposition-shape origin-shape origin-root dest-root)
-        touched       (get dest-shape :touched #{})
-        ;; a shape that authors its geometry but takes its flips from the
-        ;; main gets its own placement mirrored, as its main shape is placed
-        mirrored?     (and omit-touched?
-                           (touched :geometry-group)
-                           (not (touched :flip-group))
-                           (some true? (mirror-difference (flip-difference dest-shape origin-shape))))
-        mirrored-attrs (when mirrored?
-                         (cond-> placement-geometry-attrs (= :path (:type dest-shape)) (conj :content)))
-        attr-touched  (fn [attr]
-                        (if (contains? mirrored-attrs attr) (disj touched :geometry-group) touched))
-        ;; Direct sync of a swapped head reads its content main. Its
-        ;; placement comes from the replaced child in the enclosing main.
-        content-only? (and omit-touched?
-                           (ctk/swapped? dest-shape)
-                           (= (:id dest-shape) (:id dest-root)))
-        token-attrs   (cond-> token-sync-attrs
-                        (not layout-item?) (set/difference layout-child-attrs)
-                        content-only?      (set/difference placement-attrs))
+   (let [;; To synchronize geometry attributes we need to make a prior
+         ;; operation, because coordinates are absolute, but we need to
+         ;; sync only the position relative to the origin of the component.
+         ;; We solve this by moving the origin shape so it is aligned with
+         ;; the dest root before syncing.
+         ;; In case of subinstances, the comparison is always done with the
+         ;; near component, because this is that we are syncing with.
+         origin-shape   (if reposition
+                          (reposition origin-shape)
+                          (ctk/reposition-shape origin-shape origin-root dest-root))
+         touched        (get dest-shape :touched #{})
+         ;; a shape that authors its geometry but takes its flips from the
+         ;; main gets its own placement mirrored, as its main shape is placed
+         mirrored?      (and omit-touched?
+                             (touched :geometry-group)
+                             (not (touched :flip-group))
+                             (some true? (mirror-difference (flip-difference dest-shape origin-shape))))
+         mirrored-attrs (when mirrored?
+                          (cond-> placement-geometry-attrs (= :path (:type dest-shape)) (conj :content)))
+         attr-touched   (fn [attr]
+                          (if (contains? mirrored-attrs attr) (disj touched :geometry-group) touched))
+         ;; Direct sync of a swapped head reads its content main. Its
+         ;; placement comes from the replaced child in the enclosing main.
+         content-only?  (and omit-touched?
+                             (ctk/swapped? dest-shape)
+                             (= (:id dest-shape) (:id dest-root)))
+         token-attrs    (cond-> token-sync-attrs
+                          (not layout-item?) (set/difference layout-child-attrs)
+                          content-only?      (set/difference placement-attrs))
 
-        ;; :type and :bool-type sync with different groups. The copy keeps
-        ;; its own :type when that group is touched, so :bool-type must
-        ;; follow the type the copy ends with, not the main: a bool always
-        ;; keeps one, any other type has none. Neither does :content come
-        ;; from a main of another type: a group keeps the stale path of the
-        ;; bool it was, at the main's position.
-        type-group  (ctk/resolve-sync-group (:type origin-shape) :type)
-        synced-type  (if (and omit-touched? (touched type-group))
-                       (:type dest-shape)
-                       (:type origin-shape))
+         ;; :type and :bool-type sync with different groups. The copy keeps
+         ;; its own :type when that group is touched, so :bool-type must
+         ;; follow the type the copy ends with, not the main: a bool always
+         ;; keeps one, any other type has none. Neither does :content come
+         ;; from a main of another type: a group keeps the stale path of the
+         ;; bool it was, at the main's position.
+         type-group     (ctk/resolve-sync-group (:type origin-shape) :type)
+         synced-type    (if (and omit-touched? (touched type-group))
+                          (:type dest-shape)
+                          (:type origin-shape))
 
-        ;; :grow-type syncs in this same pass, so the grow type the copy
-        ;; ends with decides which size axes are its own.
-        grow-group   (ctk/resolve-sync-group (:type origin-shape) :grow-type)
-        synced-grow  (if (touched grow-group)
-                       (:grow-type dest-shape)
-                       (:grow-type origin-shape))
+         ;; :grow-type syncs in this same pass, so the grow type the copy
+         ;; ends with decides which size axes are its own.
+         grow-group     (ctk/resolve-sync-group (:type origin-shape) :grow-type)
+         synced-grow    (if (touched grow-group)
+                          (:grow-type dest-shape)
+                          (:grow-type origin-shape))
 
-        origin-shape (cond-> origin-shape
-                       omit-touched?
-                       (with-own-text-size (assoc dest-shape :grow-type synced-grow)))
+         origin-shape   (cond-> origin-shape
+                          omit-touched?
+                          (with-own-text-size (assoc dest-shape :grow-type synced-grow)))
 
-        ;; Under a board with a theme, the tokens that both shapes apply give
-        ;; the dest shape its own values
-        held-attrs   (clbt/held-token-attrs (:objects container) dest-shape origin-shape)
-        origin-shape (clbt/hold-token-values origin-shape dest-shape held-attrs)
+         ;; Under a board with a theme, the tokens that both shapes apply give
+         ;; the dest shape its own values
+         held-attrs     (clbt/held-token-attrs (:objects container) dest-shape origin-shape)
+         origin-shape   (clbt/hold-token-values origin-shape dest-shape held-attrs)
 
-        [roperations uoperations]
-        (attr-operations dest-shape
-                         #(when-not (and content-only? (contains? placement-attrs %))
-                            (sync-attr-operations dest-shape origin-shape (attr-touched %) omit-touched? synced-type %)))
+         merged-content (when (and omit-touched?
+                                   (cfh/text-shape? origin-shape)
+                                   (touched :content-group))
+                          (delay (txt/merge-overrides (:content dest-shape)
+                                                      (:content origin-shape)
+                                                      (txt/text-overrides touched))))
 
-        [roperations uoperations]
-        (reset-stale-position-data roperations uoperations dest-shape)
+         [roperations uoperations]
+         (attr-operations dest-shape
+                          #(when-not (and content-only? (contains? placement-attrs %))
+                             (sync-attr-operations dest-shape origin-shape (attr-touched %) omit-touched?
+                                                   synced-type % merged-content)))
 
-        oriented      (oriented-by dest-shape roperations)]
+         [roperations uoperations]
+         (reset-stale-position-data roperations uoperations dest-shape)
 
-    (cond-> changes
-      (seq roperations)
-      (add-update-attr-changes dest-shape container roperations uoperations)
-      :always
-      (check-detached-main dest-shape origin-shape)
-      :always
-      (check-swapped-main dest-shape origin-shape)
-      :always
-      (generate-update-tokens container dest-shape origin-shape touched omit-touched? token-attrs oriented held-attrs))))
+         oriented       (oriented-by dest-shape roperations)]
+
+     (cond-> changes
+       (seq roperations)
+       (add-update-attr-changes dest-shape container roperations uoperations)
+       :always
+       (check-detached-main dest-shape origin-shape)
+       :always
+       (check-swapped-main dest-shape origin-shape)
+       :always
+       (generate-update-tokens container dest-shape origin-shape touched omit-touched? token-attrs oriented held-attrs)))))
 
 (defn- propagate-attrs
   "Helper that puts the origin attributes (attrs) into dest but only if
@@ -3262,6 +3316,31 @@
              {:ignore-touched true}))]
     (pcb/concat-changes changes new-changes)))
 
+(defn- generate-sync-file-changes-with-data
+  "Like `generate-sync-file-changes`, returning `[changes updated-file-data]`."
+  ([changes undo-group asset-type file-id asset-id library-id libraries current-file-id early-return?]
+   (generate-sync-file-changes-with-data changes undo-group asset-type file-id asset-id library-id libraries current-file-id early-return? nil))
+  ([changes undo-group asset-type file-id asset-id library-id libraries current-file-id early-return? instances-index]
+   (let [done? (fn [c] (and early-return? (seq (:redo-changes c))))
+         sync  (fn [[changes libraries] pass-type]
+                 (if (and (or (nil? asset-type) (= asset-type pass-type))
+                          (not (done? changes)))
+                   (let [changes' (generate-sync-file changes file-id pass-type asset-id library-id
+                                                      libraries current-file-id early-return? instances-index)
+                         added    (drop (count (:redo-changes changes)) (:redo-changes changes'))]
+                     [(cond-> changes'
+                        (and (= pass-type :components) (seq added))
+                        (vary-meta assoc ::component-sync true))
+                      (cond-> libraries
+                        (seq added)
+                        (update-in [file-id :data] cfc/process-changes added false))])
+                   [changes libraries]))
+         [changes' libraries'] (-> [(pcb/set-undo-group changes undo-group) libraries]
+                                   (sync :components)
+                                   (sync :colors)
+                                   (sync :typographies))]
+     [changes' (get-in libraries' [file-id :data])])))
+
 (defn generate-sync-file-changes
   "Add to `changes` the sync of the file `file-id` with the assets of
   `asset-type` of the library `library-id` (all types when nil): its
@@ -3271,25 +3350,8 @@
   ([changes undo-group asset-type file-id asset-id library-id libraries current-file-id]
    (generate-sync-file-changes changes undo-group asset-type file-id asset-id library-id libraries current-file-id false))
   ([changes undo-group asset-type file-id asset-id library-id libraries current-file-id early-return?]
-   (let [done? (fn [c] (and early-return? (seq (:redo-changes c))))
-         sync  (fn [[changes libraries] pass-type]
-                 (if (and (or (nil? asset-type) (= asset-type pass-type))
-                          (not (done? changes)))
-                   (let [changes' (generate-sync-file changes file-id pass-type asset-id library-id
-                                                      libraries current-file-id early-return?)
-                         added    (drop (count (:redo-changes changes)) (:redo-changes changes'))]
-                     [(cond-> changes'
-                        (and (= pass-type :components) (seq added))
-                        (vary-meta assoc ::component-sync true))
-                      (cond-> libraries
-                        (seq added)
-                        (update-in [file-id :data] cfc/process-changes added false))])
-                   [changes libraries]))]
-     (-> [(pcb/set-undo-group changes undo-group) libraries]
-         (sync :components)
-         (sync :colors)
-         (sync :typographies)
-         (first)))))
+   (first (generate-sync-file-changes-with-data changes undo-group asset-type file-id asset-id
+                                                library-id libraries current-file-id early-return?))))
 
 
 (def ^:private max-main-propagation-depth
@@ -3368,49 +3430,121 @@
     (::component-sync (meta sync))
     (vary-meta assoc ::component-sync true)))
 
+(defn- component-direct-dependencies
+  "Direct component dependencies of `component-id` in `data` (excluding itself)."
+  [data file-id component-id]
+  (when-let [comp (ctkl/get-component data component-id true)]
+    (let [objects (:objects (ctf/get-component-container data comp))
+          root-id (:main-instance-id comp)]
+      (if (and objects root-id (contains? objects root-id))
+        (into #{}
+              (keep (fn [id]
+                      (let [shape (get objects id)
+                            cid   (:component-id shape)]
+                        (when (and cid
+                                   (not= cid component-id)
+                                   (= file-id (or (:component-file shape) file-id)))
+                          cid))))
+              (cfh/get-children-ids-with-self objects root-id))
+        #{}))))
+
+(defn- next-pending-component
+  "Pick the next component from `pending` in topological order so dependencies
+  are synced before their dependents (breaking cycles in queue order)."
+  [data file-id pending]
+  (if (= 1 (count pending))
+    (first pending)
+    (let [pending-set (set pending)
+          deps-cache  (volatile! {})
+          get-deps    (fn [cid]
+                        (or (get @deps-cache cid)
+                            (let [deps (component-direct-dependencies data file-id cid)]
+                              (vswap! deps-cache assoc cid deps)
+                              deps)))
+          depends?    (fn [cid]
+                        (let [targets (disj pending-set cid)]
+                          (loop [queue   (seq (get-deps cid))
+                                 visited #{cid}]
+                            (when-let [dep-id (first queue)]
+                              (cond
+                                (contains? targets dep-id)
+                                true
+
+                                (contains? visited dep-id)
+                                (recur (next queue) visited)
+
+                                :else
+                                (recur (concat (next queue) (get-deps dep-id))
+                                       (conj visited dep-id)))))))]
+      (or (d/seek (complement depends?) pending)
+          (first pending)))))
+
+(defn- invalidate-instances-index
+  "Drop cached per-container component-instance indexes for any container whose
+  `:component-id` membership may have changed in `redo-changes`."
+  [instances-index redo-changes]
+  (doseq [change redo-changes]
+    (let [type (:type change)]
+      (cond
+        (contains? #{:add-obj :del-obj} type)
+        (when-let [cid (or (:page-id change) (:component-id change))]
+          (vswap! instances-index dissoc cid))
+
+        (= :mod-obj type)
+        (when (some #(or (= :component-id (:attr %)) (= :assign (:type %)))
+                    (:operations change))
+          (when-let [cid (or (:page-id change) (:component-id change))]
+            (vswap! instances-index dissoc cid)))
+
+        (contains? #{:mod-component :del-component :restore-component} type)
+        (when-let [cid (:id change)]
+          (vswap! instances-index dissoc cid))))))
+
 (defn- sync-cascade
   "Sync the copies of the components `pending` of the file `file-id` in
    that file, one per pass, and queue the components each pass changed,
    until none is left. `data` is the file data after `changes`. Returns
    `{:changes :data :component-ids :passes}`, with `component-ids` the
    components synced."
-  [changes data file-id pending libraries current-file-id passes]
-  (loop [changes  changes
-         data     data
-         pending  (vec pending)
-         synced   #{}
-         attempts {}
-         passes   passes]
-    (cond
-      (empty? pending)
-      {:changes changes :data data :component-ids synced :passes passes}
-
-      (>= (get attempts (first pending) 0) max-sync-passes)
-      (throw (ex-info "Component sync did not settle"
-                      {:type ::sync-not-settled
-                       :pending pending
-                       :passes passes}))
-
-      :else
-      (let [component-id (first pending)
-            libraries    (assoc-in libraries [file-id :data] data)
-            sync         (generate-sync-file-changes (pcb/empty-changes)
-                                                     nil
-                                                     :components
-                                                     file-id
-                                                     component-id
-                                                     file-id
-                                                     libraries
-                                                     current-file-id)
-            data'        (cfc/process-changes data (:redo-changes sync) false)
-            more         (->> (changed-components data sync)
-                              (remove (set pending)))]
-        (recur (append-sync changes sync)
-               data'
-               (into (subvec pending 1) more)
-               (conj synced component-id)
-               (update attempts component-id (fnil inc 0))
-               (inc passes))))))
+  ([changes data file-id pending libraries current-file-id passes]
+   (sync-cascade changes data file-id pending libraries current-file-id passes (volatile! {})))
+  ([changes data file-id pending libraries current-file-id passes instances-index]
+   (loop [changes  changes
+          data     data
+          pending  (into [] (distinct) pending)
+          synced   #{}
+          attempts {}
+          passes   passes]
+     (if (empty? pending)
+       {:changes changes :data data :component-ids synced :passes passes}
+       (let [component-id (next-pending-component data file-id pending)]
+         (if (>= (get attempts component-id 0) max-sync-passes)
+           (throw (ex-info "Component sync did not settle"
+                           {:type ::sync-not-settled
+                            :pending pending
+                            :passes passes}))
+           (let [libraries    (assoc-in libraries [file-id :data] data)
+                 [sync data'] (generate-sync-file-changes-with-data (pcb/empty-changes)
+                                                                    nil
+                                                                    :components
+                                                                    file-id
+                                                                    component-id
+                                                                    file-id
+                                                                    libraries
+                                                                    current-file-id
+                                                                    false
+                                                                    instances-index)
+                 redo         (:redo-changes sync)
+                 _            (when (seq redo)
+                                (invalidate-instances-index instances-index redo))
+                 more         (->> (changed-components data sync)
+                                   (remove (set pending)))]
+             (recur (append-sync changes sync)
+                    data'
+                    (into (filterv #(not= % component-id) pending) more)
+                    (conj synced component-id)
+                    (update attempts component-id (fnil inc 0))
+                    (inc passes)))))))))
 
 (defn generate-sync-components-cascade
   "Sync the copies of the components `component-ids` of the file `file-id`
@@ -3422,21 +3556,22 @@
    of passes."
   [changes file-id component-ids libraries current-file-id]
   (sync-cascade changes (get-in libraries [file-id :data]) file-id component-ids
-                libraries current-file-id 0))
+                libraries current-file-id 0 (volatile! {})))
 
 (defn generate-sync-file-cascade
   "As `generate-sync-file-changes`, then the cascade of
    `generate-sync-components-cascade` from the components of `file-id`
    that sync changed. Returns `{:changes :data :component-ids :passes}`."
   [changes undo-group asset-type file-id asset-id library-id libraries current-file-id]
-  (let [data  (get-in libraries [file-id :data])
-        sync  (generate-sync-file-changes (pcb/empty-changes) nil asset-type file-id asset-id
-                                          library-id libraries current-file-id)
-        data' (cfc/process-changes data (:redo-changes sync) false)]
+  (let [instances-index (volatile! {})
+        data            (get-in libraries [file-id :data])
+        [sync data']    (generate-sync-file-changes-with-data (pcb/empty-changes) nil asset-type file-id asset-id
+                                                              library-id libraries current-file-id false instances-index)]
+    (invalidate-instances-index instances-index (:redo-changes sync))
     (sync-cascade (-> (pcb/set-undo-group changes undo-group)
                       (append-sync sync))
                   data' file-id (changed-components data sync)
-                  libraries current-file-id 1)))
+                  libraries current-file-id 1 instances-index)))
 
 (defn- take-proposed-placement
   "Give the shape `shape-id` and its children the geometry they have in

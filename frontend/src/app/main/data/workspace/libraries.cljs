@@ -1930,7 +1930,7 @@
                  (rx/share))
 
             get-component-changes
-            (fn [old-data {:keys [file-id changes save-undo? undo-group tags] :as commit}]
+            (fn [old-data {:keys [file-id changes save-undo? undo-group tags revision-tags] :as commit}]
               (let [changed-components
                     (when (and old-data
                                (= file-id (:current-file-id state) (:id old-data)))
@@ -1949,19 +1949,21 @@
                                 revision-undo-group)
                        changed-components)
 
-                  save-undo?
+                  ;; Component sync already ran to fixpoint via generate-sync-file-cascade;
+                  ;; only bump :modified-at and refresh thumbnails without re-syncing.
+                  (or (not save-undo?)
+                      (contains? revision-tags :derived/component-sync))
+                  (map #(vector [::touch-component % file-id nil provenance] revision-undo-group)
+                       changed-components)
+
+                  :else
                   (do
                     (log/info :hint "detected component changes"
                               :ids (map str changed-components)
                               :undo-group undo-group)
                     (map #(vector [::component-changed % (:id old-data) undo-group provenance]
                                   revision-undo-group)
-                         changed-components))
-
-                  :else
-                  ;; Undos only bump :modified-at.
-                  (map #(vector [::touch-component % file-id nil provenance] revision-undo-group)
-                       changed-components))))
+                         changed-components)))))
 
             get-component-events
             (fn [components]

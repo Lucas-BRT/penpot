@@ -88,21 +88,20 @@
   "Move the shape relatively to its current
   position applying the provided delta."
   [shape point]
-  (let [type (dm/get-prop shape :type)
-        dx   (dm/get-prop point :x)
-        dy   (dm/get-prop point :y)
-        dx   (d/check-num dx 0)
-        dy   (d/check-num dy 0)
-        mvec (gpt/point dx dy)]
-
-    (-> shape
-        (update :selrect move-selrect mvec)
-        (update :points move-points mvec)
-        (d/update-when :x d/safe+ dx)
-        (d/update-when :y d/safe+ dy)
-        (d/update-when :position-data move-position-data mvec)
-        (cond-> (or (= :bool type) (= :path type))
-          (update :content path/move-content mvec)))))
+  (let [dx (d/check-num (dm/get-prop point :x) 0)
+        dy (d/check-num (dm/get-prop point :y) 0)]
+    (if (and (zero? dx) (zero? dy))
+      shape
+      (let [type (dm/get-prop shape :type)
+            mvec (gpt/point dx dy)]
+        (-> shape
+            (update :selrect move-selrect mvec)
+            (update :points move-points mvec)
+            (d/update-when :x d/safe+ dx)
+            (d/update-when :y d/safe+ dy)
+            (d/update-when :position-data move-position-data mvec)
+            (cond-> (or (= :bool type) (= :path type))
+              (update :content path/move-content mvec)))))))
 
 ;; --- Absolute Movement
 
