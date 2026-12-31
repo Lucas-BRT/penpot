@@ -1353,6 +1353,7 @@ impl Surfaces {
         let ix0 = src_irect.left as f32;
         let iy0 = src_irect.top as f32;
         let paint = skia::Paint::default();
+        let mut tile_atlas_snapshot: Option<skia::Image> = None;
 
         for ty in tr.y1()..=tr.y2() {
             for tx in tr.x1()..=tr.x2() {
@@ -1377,24 +1378,12 @@ impl Surfaces {
                         tile_ref.rect.right as i32,
                         tile_ref.rect.bottom as i32,
                     );
-                    let Some(tile_image) = self.tile_atlas.image_snapshot_with_bounds(bounds)
-                    else {
-                        panic!("Cannot retrieve tile image");
-                    };
-                    let iw = tile_image.width() as f32;
-                    let ih = tile_image.height() as f32;
-                    let td_w = tile_doc.width().max(1e-6);
-                    let td_h = tile_doc.height().max(1e-6);
-
-                    let src = skia::Rect::from_ltrb(
-                        ((clip_doc.left - tile_doc.left) / td_w) * iw,
-                        ((clip_doc.top - tile_doc.top) / td_h) * ih,
-                        ((clip_doc.right - tile_doc.left) / td_w) * iw,
-                        ((clip_doc.bottom - tile_doc.top) / td_h) * ih,
-                    );
+                    let atlas_image =
+                        tile_atlas_snapshot.get_or_insert_with(|| self.tile_atlas.image_snapshot());
+                    let src = tile_atlas_src_rect(bounds, tile_doc, clip_doc);
 
                     canvas.draw_image_rect(
-                        tile_image,
+                        atlas_image,
                         Some((&src, skia::canvas::SrcRectConstraint::Fast)),
                         dst,
                         &paint,
@@ -1989,5 +1978,35 @@ impl TileTextureCache {
         for k in self.grid.keys() {
             self.removed.insert(*k);
         }
+    }
+}
+
+fn tile_atlas_src_rect(bounds: IRect, tile_doc: skia::Rect, clip_doc: skia::Rect) -> skia::Rect {
+    let iw = bounds.width() as f32;
+    let ih = bounds.height() as f32;
+    let td_w = tile_doc.width().max(1e-6);
+    let td_h = tile_doc.height().max(1e-6);
+
+    skia::Rect::from_ltrb(
+        bounds.left as f32 + ((clip_doc.left - tile_doc.left) / td_w) * iw,
+        bounds.top as f32 + ((clip_doc.top - tile_doc.top) / td_h) * ih,
+        bounds.left as f32 + ((clip_doc.right - tile_doc.left) / td_w) * iw,
+        bounds.top as f32 + ((clip_doc.bottom - tile_doc.top) / td_h) * ih,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tile_atlas_src_rect;
+    use skia_safe as skia;
+
+    #[test]
+    fn tile_atlas_src_rect_offsets_into_atlas_slot() {
+        let bounds = skia::IRect::from_xywh(512, 256, 256, 256);
+        let tile_doc = skia::Rect::from_xywh(100.0, 200.0, 100.0, 100.0);
+        let clip_doc = skia::Rect::from_xywh(125.0, 250.0, 50.0, 25.0);
+
+        let src = tile_atlas_src_rect(bounds, tile_doc, clip_doc);
+        assert_eq!(src, skia::Rect::from_xywh(576.0, 384.0, 128.0, 64.0));
     }
 }

@@ -131,7 +131,7 @@ pub(crate) fn apply_base_props(raw: &RawBasePropsData) -> Result<()> {
                 raw.transform_e,
                 raw.transform_f,
             );
-            shape.set_selrect(
+            shape.set_selrect_lazy(
                 raw.selrect_x1,
                 raw.selrect_y1,
                 raw.selrect_x2,

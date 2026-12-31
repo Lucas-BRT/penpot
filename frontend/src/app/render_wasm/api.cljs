@@ -109,7 +109,7 @@
 (defonce transition-tiles-handler* (atom nil))
 (defonce snapshot-tiles-handler* (atom nil))
 
-(def ^:private snapshot-capture-debounce-ms 1000)
+(def ^:private snapshot-capture-debounce-ms 3000)
 ;; Guards against stacking readbacks: one capture may still be in flight when
 ;; the next `tiles-complete` arrives.
 (defonce ^:private snapshot-capture-in-flight? (atom false))
@@ -646,6 +646,14 @@
 
 (declare schedule-canvas-snapshot-capture!)
 
+(defonce ^:private snapshot-capture-seq* (atom 0))
+
+(defn- cancel-pending-snapshot-capture
+  []
+  (swap! snapshot-capture-seq* inc)
+  (when-let [cancel (unchecked-get schedule-canvas-snapshot-capture! "cancel")]
+    (cancel)))
+
 (defn- capture-canvas-snapshot-when-idle!
   []
   ;; Retry instead of waiting for another `tiles-complete`: WASM notifies once
@@ -653,15 +661,17 @@
   ;; interest-ring `Full` stays silent), and that notification is what armed us.
   (if-not (canvas-snapshot-capture-idle?)
     (schedule-canvas-snapshot-capture!)
-    (timers/schedule-on-idle
-     (fn []
-       (if-not (canvas-snapshot-capture-idle?)
-         (schedule-canvas-snapshot-capture!)
-         (do
-           (reset! snapshot-capture-in-flight? true)
-           (-> (capture-canvas-snapshot)
-               (p/catch (fn [_] nil))
-               (p/finally (fn [_ _] (reset! snapshot-capture-in-flight? false))))))))))
+    (let [seq-n @snapshot-capture-seq*]
+      (timers/schedule-on-idle
+       (fn []
+         (when (= seq-n @snapshot-capture-seq*)
+           (if-not (canvas-snapshot-capture-idle?)
+             (schedule-canvas-snapshot-capture!)
+             (do
+               (reset! snapshot-capture-in-flight? true)
+               (-> (capture-canvas-snapshot)
+                   (p/catch (fn [_] nil))
+                   (p/finally (fn [_ _] (reset! snapshot-capture-in-flight? false))))))))))))
 
 (defonce ^:private schedule-canvas-snapshot-capture!
   (fns/debounce capture-canvas-snapshot-when-idle! snapshot-capture-debounce-ms))
@@ -680,8 +690,7 @@
     (.removeEventListener ^js ug/document "penpot:wasm:tiles-complete" prev))
   (reset! snapshot-tiles-handler* nil)
   (reset! snapshot-capture-in-flight? false)
-  (when-let [cancel (unchecked-get schedule-canvas-snapshot-capture! "cancel")]
-    (cancel)))
+  (cancel-pending-snapshot-capture))
 
 (defn- stop-progressive-render!
   "Cancels the pending tile pass and invalidates its follow-up work."
@@ -703,6 +712,7 @@
   ;; Use `wasm/live?` (not `wasm/ready?`) so reload-internal
   ;; renders can run while `reloading?` still blocks external mutations.
   (when (and (wasm/live?) (not @wasm/disable-request-render?))
+    (cancel-pending-snapshot-capture)
     (if @shapes-loading?
       (register-deferred-render!)
       (when-not @pending-render

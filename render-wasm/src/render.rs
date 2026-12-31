@@ -2565,8 +2565,16 @@ impl RenderState {
         } else {
             // Keep progressive yielding, except for a localized shape edit on a
             // stable viewbox (e.g. recoloring) which renders in one frame.
-            let allow_stop =
-                !preserve_target || self.zoom_changed() || self.options.is_interactive_transform();
+            // Large multi-tile edits/undo restore 16ms yielding and defer
+            // rebuild_backbuffer_crop_cache to FrameType::Full.
+            let uncached_tile_count = self.pending_tiles.visible_uncached.len()
+                + self.pending_tiles.interest_uncached.len();
+            let allow_stop = should_allow_stop_for_render(
+                preserve_target,
+                self.zoom_changed(),
+                self.options.is_interactive_transform(),
+                uncached_tile_count,
+            );
             frame_type = self.continue_render_loop(base_object, tree, timestamp, allow_stop)?;
 
             // This is an option to debug frames.
@@ -5355,4 +5363,38 @@ mod tests {
         set_blur(&mut pool, blur(1000.0));
         assert_eq!(reach(&pool, touching), Some(128.0));
     }
+
+    #[test]
+    fn should_allow_stop_for_render_keeps_sync_only_for_small_localized_edits() {
+        assert!(!should_allow_stop_for_render(true, false, false, 1));
+        assert!(!should_allow_stop_for_render(
+            true,
+            false,
+            false,
+            SYNC_EDIT_MAX_UNCACHED_TILES
+        ));
+        assert!(should_allow_stop_for_render(
+            true,
+            false,
+            false,
+            SYNC_EDIT_MAX_UNCACHED_TILES + 1
+        ));
+        assert!(should_allow_stop_for_render(false, false, false, 1));
+        assert!(should_allow_stop_for_render(true, true, false, 1));
+        assert!(should_allow_stop_for_render(true, false, true, 1));
+    }
+}
+
+const SYNC_EDIT_MAX_UNCACHED_TILES: usize = 8;
+
+fn should_allow_stop_for_render(
+    preserve_target: bool,
+    zoom_changed: bool,
+    is_interactive_transform: bool,
+    uncached_tile_count: usize,
+) -> bool {
+    !preserve_target
+        || zoom_changed
+        || is_interactive_transform
+        || uncached_tile_count > SYNC_EDIT_MAX_UNCACHED_TILES
 }

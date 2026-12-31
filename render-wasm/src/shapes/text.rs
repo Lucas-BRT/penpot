@@ -437,6 +437,7 @@ pub fn build_paragraphs_from_paragraph_builders(
 }
 
 /// Calculate the normalized line height from paragraph builders
+#[allow(dead_code)]
 pub fn calculate_normalized_line_height(
     paragraph_builders: &mut [ParagraphBuilderGroup],
     width: f32,
@@ -453,6 +454,22 @@ pub fn calculate_normalized_line_height(
         }
     }
     normalized_line_height
+}
+
+/// Calculate the normalized line height from already built and laid-out paragraphs.
+pub fn calculate_normalized_line_height_from_paragraphs(
+    paragraphs: &[Vec<skia::textlayout::Paragraph>],
+) -> f32 {
+    paragraphs
+        .iter()
+        .flatten()
+        .map(|paragraph| paragraph.ideographic_baseline())
+        .fold(0.0_f32, f32::max)
+}
+
+fn layout_width_matches(layout_w: f32, target_w: f32) -> bool {
+    let tolerance = crate::math::f32_noise(4.0, layout_w.abs().max(target_w.abs())).max(0.01);
+    (layout_w - target_w).abs() < tolerance
 }
 
 #[derive(Debug, Clone)]
@@ -980,7 +997,7 @@ impl TextContent {
         let content_width = self.size.width - PARAGRAPH_SET_MARGIN_RIGHT;
         let line_width = self.auto_width_line_width(content_width, box_width);
         self.layout_width
-            .is_some_and(|w| (w - line_width).abs() < f32::EPSILON)
+            .is_some_and(|w| layout_width_matches(w, line_width))
     }
 
     /// Compute a tight text rect from laid-out Skia paragraphs using glyph
@@ -1530,11 +1547,11 @@ impl TextContent {
             None,
         );
 
-        let normalized_line_height =
-            calculate_normalized_line_height(&mut measure_builders, f32::MAX);
-
         let measure_paragraphs =
             build_paragraphs_from_paragraph_builders(&mut measure_builders, f32::MAX);
+
+        let normalized_line_height =
+            calculate_normalized_line_height_from_paragraphs(&measure_paragraphs);
 
         let content_width = measure_paragraphs
             .iter()
@@ -1573,10 +1590,10 @@ impl TextContent {
         let width = self.width();
         let mut paragraph_builders = self.paragraph_builder_group_from_text(None);
 
-        let normalized_line_height =
-            calculate_normalized_line_height(&mut paragraph_builders, width);
-
         let paragraphs = build_paragraphs_from_paragraph_builders(&mut paragraph_builders, width);
+
+        let normalized_line_height =
+            calculate_normalized_line_height_from_paragraphs(&paragraphs);
         let height = paragraphs
             .iter()
             .flatten()
@@ -1597,10 +1614,10 @@ impl TextContent {
         let width = self.width();
         let mut paragraph_builders = self.paragraph_builder_group_from_text(None);
 
-        let normalized_line_height =
-            calculate_normalized_line_height(&mut paragraph_builders, width);
-
         let paragraphs = build_paragraphs_from_paragraph_builders(&mut paragraph_builders, width);
+
+        let normalized_line_height =
+            calculate_normalized_line_height_from_paragraphs(&paragraphs);
         let paragraph_height = paragraphs
             .iter()
             .flatten()
@@ -1693,7 +1710,7 @@ impl TextContent {
             return false;
         };
         let container_w = self.get_width(shape.selrect().width());
-        (layout_w - container_w).abs() < f32::EPSILON
+        layout_width_matches(layout_w, container_w)
     }
 
     /// True when any span requests underline/overline/line-through (custom draw path).
@@ -1745,7 +1762,7 @@ impl TextContent {
             self.auto_width_layout_matches(selrect.width())
         } else {
             self.layout_width
-                .is_some_and(|w| (w - selrect.width()).abs() < f32::EPSILON)
+                .is_some_and(|w| layout_width_matches(w, selrect.width()))
         };
 
         if !self.layout.needs_update()
@@ -4181,5 +4198,31 @@ pub(crate) mod tests {
         }
 
         assert_eq!(visible_texts(&shape), ["one…"]);
+    }
+
+    #[test]
+    fn layout_width_matches_tolerates_f32_noise_at_large_coordinates() {
+        assert!(layout_width_matches(200.0, 200.005));
+        assert!(!layout_width_matches(200.0, 200.05));
+        assert!(layout_width_matches(100_000.0, 100_000.02));
+        assert!(!layout_width_matches(100_000.0, 100_000.1));
+    }
+
+    #[test]
+    fn calculate_normalized_line_height_from_paragraphs_matches_builder_pass() {
+        let mut resources = RenderResources::try_new_headless().expect("headless resources");
+        let _guard = TestRenderResourcesGuard::install(&mut resources);
+        let mut content = TextContent::new(Rect::from_xywh(0.0, 0.0, 200.0, 100.0), GrowType::Fixed);
+        content.add_paragraph(test_paragraph(&["hello"]));
+        content.add_paragraph(test_paragraph(&["world"]));
+
+        let mut b1 = content.paragraph_builder_group_from_text(None);
+        let expected = calculate_normalized_line_height(&mut b1, 200.0);
+
+        let mut b2 = content.paragraph_builder_group_from_text(None);
+        let paragraphs = build_paragraphs_from_paragraph_builders(&mut b2, 200.0);
+        let actual = calculate_normalized_line_height_from_paragraphs(&paragraphs);
+
+        assert!((actual - expected).abs() < f32::EPSILON);
     }
 }

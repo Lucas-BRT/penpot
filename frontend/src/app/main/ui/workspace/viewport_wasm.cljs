@@ -255,9 +255,9 @@
         hover-disabled?      (mf/use-state false)
         hover-top-frame-id   (mf/use-state nil)
         frame-hover          (mf/use-state nil)
-        active-frames        (mf/use-state #{})
         canvas-init?         (mf/use-state false)
         initialized?         (mf/use-state false)
+        prev-guides-state*   (mf/use-ref nil)
         dragging-guide-id*   (mf/use-state nil)
         guide-hover-axis*    (mf/use-state nil)
 
@@ -714,7 +714,8 @@
                        (some-> ruler-selection :width) (some-> ruler-selection :height)]
       (when (and @canvas-init? show-rulers?)
         (wasm.api/set-rulers-selection! ruler-selection)
-        (wasm.api/render-from-backbuffer!)))
+        (when-not (wasm.api/render-pending?)
+          (wasm.api/render-from-backbuffer!))))
 
     ;; Paint background + rulers instantly, before shapes finish loading. Runs
     ;; after the ruler push effects so the WASM ruler state is already set.
@@ -725,9 +726,23 @@
     ;; Ruler guides: push the WASM-visible guide set to the render engine.
     ;; `wasm-guides` is also passed to the SVG overlay for index-based hit
     ;; testing — it must stay in sync with what we serialize here.
+    ;; Skip calling `set-guides` (which triggers `request-render`) when guides
+    ;; are empty and were already empty, or when neither `wasm-guides` nor the
+    ;; guide frames' selrects changed.
     (with-wasm-effect [@canvas-init? wasm-guides objects]
-      (when @canvas-init?
-        (wasm.api/set-guides wasm-guides objects)))
+      (if @canvas-init?
+        (let [guide-frames (into {}
+                                 (keep (fn [[_ guide]]
+                                         (when-let [fid (:frame-id guide)]
+                                           [fid (:selrect (get objects fid))])))
+                                 wasm-guides)
+              next-state   (when (seq wasm-guides)
+                             [wasm-guides guide-frames])
+              prev-state   (mf/ref-val prev-guides-state*)]
+          (when (not= prev-state next-state)
+            (mf/set-ref-val! prev-guides-state* next-state)
+            (wasm.api/set-guides wasm-guides objects)))
+        (mf/set-ref-val! prev-guides-state* nil)))
 
     ;; Not tied to `page-transition?`: the grids are drawn into the tiles, so
     ;; the snapshot a page transition shows keeps them.
@@ -742,7 +757,6 @@
     (hooks/setup-hover-shapes page-id move-stream base-objects selected mod? hover measure-hover
                               hover-ids hover-top-frame-id @hover-disabled? focus zoom show-measures? read-only? transform)
     (hooks/setup-shortcuts path-editing? path-drawing? text-editing? grid-editing?)
-    (hooks/setup-active-frames base-objects hover-ids selected active-frames zoom transform vbox)
 
     (with-wasm-effect [path-editing? edition @initialized?]
       (when (and path-editing? edition @initialized?)

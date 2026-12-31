@@ -742,3 +742,33 @@
       (finally
         (rx/dispose! sub)
         (rx/dispose! store)))))
+
+(t/deftest deduplicates-repeated-text-ids-across-commits
+  (let [calls            (atom 0)
+        repeated-commits [{:redo-changes [{:type :mod-obj :id text-id}]}
+                          {:redo-changes [{:type :mod-obj :id text-id}
+                                          {:type :mod-obj :id rect-id}]}]]
+    (reset! wasm.api/shapes-loading? false)
+    (with-redefs [wasm.api/calculate-position-data
+                  (fn [_shape]
+                    (swap! calls inc)
+                    position-data)]
+      (let [result (vec (dw/get-text-position-data repeated-commits objects))]
+        (t/is (= [[text-id position-data]] result))
+        (t/is (= 1 @calls))))))
+
+(t/deftest ^:async commit-text-position-data-ignores-wasm
+  (let [file    (cthf/sample-file :file1 :page-label :page1)
+        store   (ths/setup-store file {:renderer :wasm})
+        page-id (cthf/current-page-id file)
+        events  (atom [])
+        stream  (rx/subject)
+        commit  (#'dw/commit-text-position-data commits objects page-id)]
+    (with-redefs [wasm.api/calculate-position-data (fn [_] position-data)
+                  dch/commit-changes               (fn [params] params)]
+      (let [done (async/observe (ptk/watch commit @store stream)
+                                :on-next #(swap! events conj %)
+                                :timeout-ms 2000)]
+        (await done)
+        (t/is (= 1 (count @events)))
+        (t/is (true? (:ignore-wasm? (first @events))))))))

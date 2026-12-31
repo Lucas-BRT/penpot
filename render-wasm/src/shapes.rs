@@ -422,6 +422,22 @@ impl Shape {
         }
     }
 
+    pub fn set_selrect_lazy(&mut self, left: f32, top: f32, right: f32, bottom: f32) {
+        self.invalidate_bounds();
+        self.invalidate_extrect();
+        self.selrect.set_ltrb(left, top, right, bottom);
+        if let Type::Text(ref mut text) = self.shape_type {
+            // Sync bounds without triggering eager Skia paragraph layout for
+            // offscreen shapes; paint and get_text_dimensions lay out on demand.
+            text.set_xywh(
+                self.selrect.x(),
+                self.selrect.y(),
+                self.selrect.width(),
+                self.selrect.height(),
+            );
+        }
+    }
+
     pub fn set_masked(&mut self, masked: bool) {
         if let Type::Group(data) = &mut self.shape_type {
             data.masked = masked;
@@ -2971,5 +2987,21 @@ mod tests {
 
         let frame = pool.get(&frame_id).expect("frame");
         assert!(frame.uses_direct_container_drop_shadow(&pool));
+    }
+
+    #[test]
+    fn set_selrect_lazy_updates_text_bounds_without_building_layout() {
+        let mut shape = Shape::new(Uuid::nil());
+        let content = TextContent::new(skia::Rect::from_xywh(0.0, 0.0, 100.0, 40.0), GrowType::Fixed);
+        shape.set_shape_type(Type::Text(content));
+
+        shape.set_selrect_lazy(10.0, 20.0, 210.0, 120.0);
+
+        assert_eq!(shape.selrect(), skia::Rect::from_ltrb(10.0, 20.0, 210.0, 120.0));
+        let Type::Text(text) = &shape.shape_type else {
+            unreachable!("expected text shape");
+        };
+        assert_eq!(text.bounds, skia::Rect::from_xywh(10.0, 20.0, 200.0, 100.0));
+        assert!(text.needs_update_layout());
     }
 }

@@ -389,7 +389,7 @@ impl State {
 
     /// Replace the current shape's children list (same semantics as `_set_children`).
     pub fn set_current_shape_children(&mut self, entries: Vec<Uuid>) -> Result<()> {
-        let (parent_id, deleted) = {
+        let (parent_id, added, deleted, order_changed) = {
             let Some(shape) = self.current_shape_mut() else {
                 return Err(Error::RecoverableError(
                     "set_current_shape_children: no current shape".to_string(),
@@ -397,14 +397,15 @@ impl State {
             };
 
             let id = shape.id;
-            let (_, deleted) = shape.compute_children_differences(&entries);
-            shape.children = entries.clone();
-            (id, deleted)
+            let (added, deleted) = shape.compute_children_differences(&entries);
+            let order_changed = added.is_empty() && deleted.is_empty() && shape.children != entries;
+            shape.children = entries;
+            (id, added, deleted, order_changed)
         };
 
-        for id in &entries {
-            self.touch_shape(*id);
-            if let Some(children_shape) = self.shapes.get_mut(id) {
+        for id in added {
+            self.touch_shape(id);
+            if let Some(children_shape) = self.shapes.get_mut(&id) {
                 children_shape.set_deleted(false);
             }
         }
@@ -412,6 +413,10 @@ impl State {
         for id in deleted {
             self.delete_shape_children(parent_id, id);
             self.touch_shape(id);
+        }
+
+        if order_changed {
+            self.touch_shape(parent_id);
         }
 
         Ok(())
@@ -428,10 +433,35 @@ impl State {
         if self.loading || !has_render_state() {
             return;
         }
+        if get_render_state().touched_ids.contains(&id) {
+            return;
+        }
         let prev = self
             .shapes
             .get(&id)
             .map(|shape| shape.extrect(&self.shapes, 1.0));
         get_render_state().mark_touched_with_prev(id, prev);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::shapes::{Shape, Type};
+    use crate::uuid::Uuid;
+
+    #[test]
+    fn compute_children_differences_identifies_only_added_and_deleted() {
+        let a = Uuid::from_u64_pair(0, 1);
+        let b = Uuid::from_u64_pair(0, 2);
+        let c = Uuid::from_u64_pair(0, 3);
+        let d = Uuid::from_u64_pair(0, 4);
+
+        let mut parent = Shape::new(Uuid::from_u64_pair(0, 10));
+        parent.set_shape_type(Type::Group(Default::default()));
+        parent.children = vec![a, b, c];
+
+        let (added, deleted) = parent.compute_children_differences(&[b, c, d]);
+        assert_eq!(added, vec![d]);
+        assert_eq!(deleted, vec![a]);
     }
 }

@@ -384,10 +384,12 @@
     (->> commits
          (mapcat :redo-changes)
          (filter #(text-position-change? objects %))
+         (map :id)
+         (distinct)
          (map #(vector
-                (:id %)
+                %
                 (when-not loading?
-                  (wasm.api/calculate-position-data (get objects (:id %)))))))))
+                  (wasm.api/calculate-position-data (get objects %))))))))
 
 (defn- commit-text-position-data
   [commits objects page-id]
@@ -423,6 +425,7 @@
                            ::dch/resolve-revision-undo-group
                            (partial get-position-data-revision-group commits objects page-id)
                            :skip-component-sync? true
+                           :ignore-wasm? true
                            :ignore-save-lock true}
                     locked?
                     (assoc ::dch/derived-from context)))))))))
