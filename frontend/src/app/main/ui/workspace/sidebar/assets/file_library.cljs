@@ -47,11 +47,37 @@
   (-> (l/in [:workspace-assets :selected])
       (l/derived st/state)))
 
+(defn extract-library-assets
+  "Extracts only the asset collections and variant container `:shapes`
+  needed by `file-library*`, omitting full `:pages-index` so page shape
+  edits do not re-render the assets sidebar."
+  [data]
+  (when data
+    (let [components   (:components data)
+          variant-keys (into #{}
+                             (keep (fn [[_ component]]
+                                     (when-let [variant-id (:variant-id component)]
+                                       (when-let [page-id (:main-instance-page component)]
+                                         [page-id variant-id]))))
+                             components)
+          pages-index  (reduce (fn [acc [page-id variant-id]]
+                                 (if-let [shapes (dm/get-in data [:pages-index page-id :objects variant-id :shapes])]
+                                   (assoc-in acc [page-id :objects variant-id :shapes] shapes)
+                                   acc))
+                               {}
+                               variant-keys)]
+      (cond-> {:colors       (:colors data)
+               :typographies (:typographies data)
+               :components   components}
+        (seq pages-index)
+        (assoc :pages-index pages-index)))))
+
 (defn- create-file-ref
   [library-id]
   (l/derived (fn [state]
-               (dm/get-in state [:files library-id :data]))
-             st/state))
+               (extract-library-assets (dm/get-in state [:files library-id :data])))
+             st/state
+             =))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; LOCAL HELPER HOOKS

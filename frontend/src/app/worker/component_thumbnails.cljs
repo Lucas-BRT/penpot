@@ -169,9 +169,12 @@
 (defmethod impl/handler :thumbnails/render-component
   [message _]
   (fonts/register-custom-fonts (:custom-fonts message))
-  (rx/push! requests (-> (select-keys message [:file-id :page-id :root-id :objects :persist? :token-values])
-                         (set-token-values)
-                         (dissoc :token-values)))
+  (let [objects (or (get-in message [:page :objects])
+                    (:objects message))]
+    (rx/push! requests (-> (select-keys message [:file-id :page-id :root-id :persist? :token-values])
+                           (assoc :objects objects)
+                           (set-token-values)
+                           (dissoc :token-values))))
   nil)
 
 (defmethod impl/handler :thumbnails/watch-components

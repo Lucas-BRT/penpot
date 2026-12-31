@@ -54,21 +54,23 @@
 
 ;; --- Options
 
-(mf/defc single-shape-options*
-  {::mf/private true}
-  [{:keys [shape page-id file-id libraries] :rest props}]
+(defn find-wasm-modifier
+  "Finds the transform modifier for `shape-id` in `wasm-modifiers` without
+  allocating an intermediate map."
+  [wasm-modifiers shape-id]
+  (some (fn [[id transform]]
+          (when (= id shape-id)
+            transform))
+        wasm-modifiers))
+
+(mf/defc single-shape-options-inner*
+  {::mf/wrap [#(mf/throttle % 200)]
+   ::mf/private true}
+  [{:keys [shape wasm-modifier modifier page-id file-id libraries] :rest props}]
   (let [shape-type (dm/get-prop shape :type)
-        shape-id   (dm/get-prop shape :id)
-
-        wasm-modifiers (mf/deref refs/workspace-wasm-modifiers)
-        modifiers  (mf/deref refs/workspace-modifiers)
-
-        shape
-        (if (features/active-feature? @st/state "render-wasm/v1")
-          (let [wasm-modifiers (into {} wasm-modifiers)]
-            (gsh/apply-transform shape (get wasm-modifiers shape-id)))
-          (gsh/transform-shape shape (dm/get-in modifiers [shape-id :modifiers])))
-
+        shape      (if (features/active-feature? @st/state "render-wasm/v1")
+                     (gsh/apply-transform shape wasm-modifier)
+                     (gsh/transform-shape shape modifier))
         props      (mf/spread-props props {:shape shape :file-id file-id :page-id page-id :libraries libraries})]
 
     [:*
@@ -83,6 +85,22 @@
        :svg-raw [:> svg-raw/options* {:shape shape :file-id file-id :page-id page-id}]
        :bool    [:> bool/options* {:shape shape :file-id file-id :page-id page-id}]
        nil)]))
+
+(mf/defc single-shape-options*
+  {::mf/private true}
+  [{:keys [shape page-id file-id libraries] :rest props}]
+  (let [shape-id       (dm/get-prop shape :id)
+        wasm-modifiers (mf/deref refs/workspace-wasm-modifiers)
+        modifiers      (mf/deref refs/workspace-modifiers)
+        wasm-modifier  (find-wasm-modifier wasm-modifiers shape-id)
+        modifier       (dm/get-in modifiers [shape-id :modifiers])
+        props          (mf/spread-props props {:shape         shape
+                                               :wasm-modifier wasm-modifier
+                                               :modifier      modifier
+                                               :file-id       file-id
+                                               :page-id       page-id
+                                               :libraries     libraries})]
+    [:> single-shape-options-inner* props]))
 
 (mf/defc shape-options*
   {::mf/wrap [#(mf/throttle % 200)]

@@ -1136,8 +1136,9 @@
                                                         :guide guide})))))))
 
         frame-modifiers
-        (-> (group-by :id modifiers)
-            (update-vals (comp :transform first)))]
+        (when-not wasm-guides?
+          (-> (group-by :id modifiers)
+              (update-vals (comp :transform first))))]
 
     (mf/with-effect [hover-frame]
       (mf/set-ref-val! hover-frame-ref hover-frame))

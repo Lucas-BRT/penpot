@@ -9,8 +9,10 @@
   from the shapes of their mains, which the main thread sends with the
   values of their tokens, and uploads the ones asked for."
   (:require
+   [app.common.data :as d]
    [app.common.files.helpers :as cfh]
    [app.common.logic.tokens-propagation :as cltp]
+   [app.common.types.objects-map :as omap]
    [app.main.data.helpers :as dsh]
    [app.main.data.workspace.thumbnails :as dwt]
    [app.main.data.workspace.tokens.correction :as dwtc]
@@ -43,14 +45,15 @@
       (let [objects (dsh/lookup-page-objects state file-id page-id)]
         ;; A removed component can bring a nil or deleted root
         (when (contains? objects root-id)
-          (let [shapes (cfh/get-children-with-self objects root-id)
+          (let [ids    (cfh/get-children-ids-with-self objects root-id)
+                shapes (keep (d/getf objects) ids)
                 values (token-values state shapes)]
             (mw/emit! (cond-> {:cmd :thumbnails/render-component
                                :file-id file-id
                                :page-id page-id
                                :root-id root-id
                                :persist? persist?
-                               :objects (into {} (map (juxt :id identity)) shapes)}
+                               :page {:objects (omap/select objects ids)}}
                         (some? values) (assoc :token-values values
                                               :custom-fonts (fonts/custom-fonts))))))))))
 

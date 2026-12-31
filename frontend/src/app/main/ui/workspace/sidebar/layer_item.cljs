@@ -12,7 +12,6 @@
    [app.common.files.helpers :as cfh]
    [app.common.math :as mth]
    [app.common.types.component :as ctk]
-   [app.common.types.components-list :as ctkl]
    [app.common.types.container :as ctn]
    [app.common.types.shape.layout :as ctl]
    [app.common.uuid :as uuid]
@@ -60,6 +59,25 @@
          (when (seq enter)
            (apply st/emit! (map dw/highlight-shape enter))))))))
 
+(def ^:private ref:empty-variant-properties
+  (l/atom nil))
+
+(def ^:private ref:workspace-components
+  (l/derived :components refs/workspace-data))
+
+(defn make-variant-properties-ref
+  "Returns a derived ref for the `:variant-properties` of `component-id`,
+  or a static nil ref when `component-id` is nil."
+  [component-id]
+  (if component-id
+    (l/derived (fn [components]
+                 (let [component (get components component-id)]
+                   (when (and component (not (:deleted component)))
+                     (:variant-properties component))))
+               ref:workspace-components
+               =)
+    ref:empty-variant-properties))
+
 (mf/defc layer-item-inner*
   [{:keys [item depth parent-size name-ref children ref style rename-id
            ;; Flags
@@ -85,10 +103,10 @@
         variant-name          (when is-variant? (:variant-name item))
         variant-error         (when is-variant? (:variant-error item))
 
-        component-id          (get item :component-id)
-        data                  (mf/deref refs/workspace-data)
-        variant-properties    (-> (ctkl/get-component data component-id)
-                                  (get :variant-properties))
+        component-id           (get item :component-id)
+        variant-properties-ref (mf/with-memo [component-id]
+                                 (make-variant-properties-ref component-id))
+        variant-properties     (mf/deref variant-properties-ref)
 
         icon-shape            (usi/get-shape-icon item)]
 

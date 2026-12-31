@@ -969,58 +969,71 @@
                    selection-rect-cache
                    (volatile! nil)
 
-                   move-stream
+                   compute-move-target
+                   (fn [[move-vector mod?]]
+                     (let [position         (gpt/add from-position move-vector)
+                           target-frame     (if mod?
+                                              (ctst/top-nested-frame target-objects position)
+                                              (ctst/top-nested-frame target-objects-siblings position))
+                           [target-frame _] (ctn/find-valid-parent-and-frame-ids target-frame objects shapes false libraries parent-validation-cache)
+                           flex-layout?     (ctl/flex-layout? objects target-frame)
+                           grid-layout?     (ctl/grid-layout? objects target-frame)
+                           drop-index       (when flex-layout? (gslf/get-drop-index target-frame objects position))
+                           cell-data        (when (and grid-layout? (not mod?)) (get-drop-cell target-frame objects position))]
+                       (array move-vector target-frame drop-index cell-data)))
+
+                   compute-move-modifiers
+                   (fn [[move-vector target-frame drop-index cell-data shift?]]
+                     (when (some? cell-data)
+                       (vreset! prev-cell-data cell-data))
+                     (let [cell-data (or cell-data @prev-cell-data)
+                           x-disp?   (> (mth/abs (:x move-vector)) (mth/abs (:y move-vector)))
+                           [move-vector snap-ignore-axis]
+                           (cond
+                             (and shift? x-disp?)
+                             [(assoc move-vector :y 0) :y]
+
+                             shift?
+                             [(assoc move-vector :x 0) :x]
+
+                             :else
+                             [move-vector nil])]
+                       [(-> (dwm/create-modif-tree ids (ctm/move-modifiers move-vector))
+                            (dwm/build-change-frame-modifiers objects selected target-frame drop-index cell-data))
+                        snap-ignore-axis]))
+
+                   raw-move-stream
                    (->> position
                         ;; We ask for the snap position but we continue even if the result is not available
                         (rx/with-latest-from snap-delta)
-
                         ;; We try to use the previous snap so we don't have to wait for the result of the new
                         (rx/map snap/correct-snap-point)
-
-                        (rx/with-latest-from ms/mouse-position-mod)
-
-                        (rx/map
-                         (fn [[move-vector mod?]]
-                           (let [position         (gpt/add from-position move-vector)
-                                 target-frame     (if mod?
-                                                    (ctst/top-nested-frame target-objects position)
-                                                    (ctst/top-nested-frame target-objects-siblings position))
-                                 [target-frame _] (ctn/find-valid-parent-and-frame-ids target-frame objects shapes false libraries parent-validation-cache)
-                                 flex-layout?     (ctl/flex-layout? objects target-frame)
-                                 grid-layout?     (ctl/grid-layout? objects target-frame)
-                                 drop-index       (when flex-layout? (gslf/get-drop-index target-frame objects position))
-                                 cell-data        (when (and grid-layout? (not mod?)) (get-drop-cell target-frame objects position))]
-                             (array move-vector target-frame drop-index cell-data))))
-
                         (rx/take-until stopper)
                         (rx/share))
 
+                   ;; Sample before hit-testing and modifier tree cloning so raw 120Hz
+                   ;; pointermove events don't run `top-nested-frame` or clone `ObjectsMap`.
+                   sampled-move-stream
+                   (->> raw-move-stream
+                        (rx/sample mconst/move-sample-time)
+                        (rx/with-latest-from ms/mouse-position-mod)
+                        (rx/map compute-move-target)
+                        (rx/share))
+
                    modifiers-stream
-                   (->> move-stream
+                   (->> sampled-move-stream
                         (rx/with-latest-from array/conj ms/mouse-position-shift)
-                        (rx/tap
-                         (fn [[_ _ _ cell-data _]]
-                           (when (some? cell-data)
-                             (vreset! prev-cell-data cell-data))))
+                        (rx/map compute-move-modifiers))
 
-                        (rx/map
-                         (fn [[move-vector target-frame drop-index cell-data shift?]]
-                           (let [cell-data (or cell-data @prev-cell-data)
-                                 x-disp? (> (mth/abs (:x move-vector)) (mth/abs (:y move-vector)))
-                                 [move-vector snap-ignore-axis]
-                                 (cond
-                                   (and shift? x-disp?)
-                                   [(assoc move-vector :y 0) :y]
-
-                                   shift?
-                                   [(assoc move-vector :x 0) :x]
-
-                                   :else
-                                   [move-vector nil])]
-                             [(-> (dwm/create-modif-tree ids (ctm/move-modifiers move-vector))
-                                  (dwm/build-change-frame-modifiers objects selected target-frame drop-index cell-data))
-                              snap-ignore-axis])))
-                        (rx/share))]
+                   final-move-stream
+                   (->> raw-move-stream
+                        (rx/last)
+                        (rx/with-latest-from ms/mouse-position-mod)
+                        (rx/map compute-move-target)
+                        (rx/with-latest-from array/conj ms/mouse-position-shift)
+                        (rx/map (fn [[move-vector target-frame drop-index cell-data _shift? :as args]]
+                                  [[move-vector target-frame drop-index cell-data]
+                                   (compute-move-modifiers args)])))]
 
                (if (features/active-feature? state "render-wasm/v1")
                  (let [duplicate-stopper
@@ -1033,9 +1046,6 @@
                    (rx/merge
                     (->> modifiers-stream
                          (rx/take-until duplicate-stopper)
-                         ;; Sample at a fixed cadence to keep preview smooth. Unlike a throttle,
-                         ;; this tends to avoid perceptible "jumps" while still capping WASM work.
-                         (rx/sample mconst/move-sample-time)
                          (rx/filter current?)
                          (rx/map
                           (fn [[modifiers snap-ignore-axis]]
@@ -1044,7 +1054,7 @@
                                                     :subtree-ids-by-id subtree-ids-by-id
                                                     :selection-rect-cache selection-rect-cache))))
 
-                    (->> move-stream
+                    (->> raw-move-stream
                          (rx/with-latest-from ms/mouse-position-alt)
                          (rx/filter (fn [[_ alt?]] alt?))
                          (rx/take 1)
@@ -1056,10 +1066,8 @@
                               (rx/empty)))))
 
                     ;; Last event will write the modifiers creating the changes
-                    (->> move-stream
-                         (rx/last)
+                    (->> final-move-stream
                          (rx/take-until duplicate-stopper)
-                         (rx/with-latest-from modifiers-stream)
                          (rx/mapcat
                           (fn [[[_ target-frame drop-index drop-cell] [modifiers snap-ignore-axis]]]
                             (let [undo-id (js/Symbol)]
@@ -1079,14 +1087,12 @@
 
                  (rx/merge
                   (->> modifiers-stream
-                       ;; Throttle the live preview to limit re-renders.
-                       (rx/sample mconst/move-sample-time)
                        (rx/filter current?)
                        (rx/map
                         (fn [[modifiers snap-ignore-axis]]
                           (dwm/set-modifiers modifiers false false {:snap-ignore-axis snap-ignore-axis}))))
 
-                  (->> move-stream
+                  (->> raw-move-stream
                        (rx/with-latest-from ms/mouse-position-alt)
                        (rx/filter (fn [[_ alt?]] alt?))
                        (rx/take 1)
@@ -1097,13 +1103,11 @@
                                    (dws/duplicate-selected false true))
                             (rx/empty)))))
 
-                  (->> move-stream
+                  (->> sampled-move-stream
                        (rx/map (comp set-ghost-displacement first)))
 
                   ;; Last event will write the modifiers creating the changes
-                  (->> move-stream
-                       (rx/last)
-                       (rx/with-latest-from modifiers-stream)
+                  (->> final-move-stream
                        (rx/mapcat
                         (fn [[[_ target-frame drop-index drop-cell] [modifiers snap-ignore-axis]]]
                           (let [undo-id (js/Symbol)]

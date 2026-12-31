@@ -273,9 +273,11 @@
 
 (mf/defc snap-distances*
   [{:keys [page-id zoom selected selected-shapes]}]
-  (let [frame-id        (-> selected-shapes first :frame-id)
-        frame           (mf/deref (refs/object-by-id frame-id))
-        selrect         (gsh/shapes->rect selected-shapes)]
+  (let [frame-id  (-> selected-shapes first :frame-id)
+        frame-ref (mf/with-memo [frame-id]
+                    (refs/object-by-id frame-id))
+        frame     (mf/deref frame-ref)
+        selrect   (gsh/shapes->rect selected-shapes)]
 
     (when-not (ctl/any-layout? frame)
       [:g.distance

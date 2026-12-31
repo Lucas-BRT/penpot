@@ -410,8 +410,9 @@
            (mf/set-ref-val! thumbnail-requested? true)
            (st/emit! (dwt.wasm/render-thumbnail file-id page-id root-id))))))
 
+    ;; Keep displaying the previous thumbnail <img> while a re-render is
+    ;; pending/debounced instead of unmounting it into live `component-svg`.
     (if (and (some? thumbnail-uri)
-             (not stale?)
              (or (contains? cf/flags :component-thumbnails)
                  wasm?))
       [:& component-svg-thumbnail

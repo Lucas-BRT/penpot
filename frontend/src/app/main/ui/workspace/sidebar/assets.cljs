@@ -63,7 +63,8 @@
 (def ^:private ref:local-library
   (l/derived (fn [file]
                (update file :data dissoc :pages-index))
-             refs/file))
+             refs/file
+             =))
 
 (mf/defc assets-local-library*
   {::mf/private true}

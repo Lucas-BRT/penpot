@@ -50,24 +50,12 @@
           :style {:stroke line-color :stroke-width (str (/ line-width zoom))}
           :opacity line-opacity}])
 
-(defn- get-snap
-  [coord shapes page-id remove-snap zoom]
-  (let [bounds (gsh/shapes->rect shapes)
-        frame-id  (snap/snap-frame-id shapes)]
-
-    (->> (rx/of bounds)
-         (rx/merge-map
-          (fn [bounds]
-            (->> (sp/rect->snap-points bounds)
-                 (map #(vector frame-id %)))))
-
-         (rx/merge-map
-          (fn [[frame-id point]]
-            (->> (snap/get-snap-points page-id frame-id remove-snap zoom point coord)
-                 (rx/map #(mapcat second %))
-                 (rx/map #(map :pt %))
-                 (rx/map #(vector point % coord)))))
-         (rx/reduce conj []))))
+(defn- get-snap-xy
+  [shapes page-id remove-snap zoom]
+  (let [bounds   (gsh/shapes->rect shapes)
+        frame-id (snap/snap-frame-id shapes)
+        points   (sp/rect->snap-points bounds)]
+    (snap/get-snap-points-xy page-id frame-id remove-snap zoom points)))
 
 (defn- flip
   "Function that reverses the x/y coordinates to their counterpart"
@@ -118,12 +106,7 @@
        (let [sub (->> subject
                       (rx/switch-map
                        (fn [{:keys [shapes page-id remove-snap zoom]}]
-                         (->> (get-snap :y shapes page-id remove-snap zoom)
-                              (rx/combine-latest (get-snap :x shapes page-id remove-snap zoom)))))
-
-                      (rx/map
-                       (fn [result]
-                         (apply d/concat-vec (seq result))))
+                         (get-snap-xy shapes page-id remove-snap zoom)))
 
                       (rx/subs!
                        (fn [data]

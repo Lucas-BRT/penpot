@@ -21,6 +21,7 @@
    [frontend-tests.data.comments-filters-test]
    [frontend-tests.data.common-test]
    [frontend-tests.data.dashboard-test]
+   [frontend-tests.data.drag-perf-optimizations-test]
    [frontend-tests.data.event-test]
    [frontend-tests.data.exports-assets-test]
    [frontend-tests.data.exports-files-test]
@@ -392,6 +393,7 @@
    'frontend-tests.data.comments-filters-test
    'frontend-tests.data.common-test
    'frontend-tests.data.dashboard-test
+   'frontend-tests.data.drag-perf-optimizations-test
    'frontend-tests.data.event-test
    'frontend-tests.data.fix-deleted-fonts-test
    'frontend-tests.data.modal-test

@@ -118,7 +118,8 @@
                (let [files   (get state :files)
                      file-id (get state :current-file-id)]
                  (select-libraries files file-id)))
-             st/state))
+             st/state
+             =))
 
 (defn extract-selected-files
   [files selected]
@@ -606,18 +607,21 @@
        (or (str/starts-with? uri "blob:")
            (str/starts-with? uri "data:"))))
 
+(def workspace-thumbnails
+  (l/derived :thumbnails st/state))
+
 (defn workspace-thumbnail-by-id
   [object-id]
   ;; Resolving a media id builds a new map on each read; compare by
   ;; value so subscribers do not re-render on every store change.
   (l/derived
-   (fn [state]
-     (when-let [entry (dm/get-in state [:thumbnails object-id])]
+   (fn [thumbnails]
+     (when-let [entry (get thumbnails object-id)]
        (cond-> entry
          (and (:uri entry)
               (not (resolved-uri? (:uri entry))))
          (update :uri cf/resolve-media))))
-   st/state
+   workspace-thumbnails
    =))
 
 (def workspace-text-modifier

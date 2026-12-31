@@ -30,8 +30,11 @@
 (def ref:folded-token-paths
   (l/derived (l/key :folded-token-paths) refs/workspace-tokens))
 
-(def ref:unfolded-token-types
+(def ^:private ref:unfolded-token-types
   (l/derived (l/key :unfolded-token-types) refs/workspace-tokens))
+
+(def ^:private ref:false
+  (l/atom false))
 
 (defn token-section-icon
   [type]
@@ -100,18 +103,25 @@
   (let [{:keys [modal title]}
         (get dwta/token-properties type)
 
-        folded-token-paths (mf/deref ref:folded-token-paths)
+        folded-token-paths         (mf/deref ref:folded-token-paths)
         unfolded-token-types-state (mf/deref ref:unfolded-token-types)
-
-        current-file (mf/deref refs/file)
+        current-file-id            (mf/use-ctx ctx/current-file-id)
 
         is-type-unfolded
-        (type-unfolded? unfolded-token-types-state (:id current-file) selected-token-set-id type)
+        (type-unfolded? unfolded-token-types-state current-file-id selected-token-set-id type)
 
         editing-ref     (mf/deref refs/workspace-editor-state)
         edition         (mf/deref refs/selected-edition)
-        objects         (mf/deref refs/workspace-page-objects)
-        is-editing-text (editing-text? editing-ref edition objects)
+        edition-text-ref
+        (mf/with-memo [edition]
+          (if (some? edition)
+            (l/derived (fn [objects]
+                         (editing-text? nil edition objects))
+                       refs/workspace-page-objects
+                       =)
+            ref:false))
+        is-editing-text (or (not (empty? editing-ref))
+                            (mf/deref edition-text-ref))
 
         can-edit-tokens?
         (mf/use-ctx ctx/can-edit-tokens?)

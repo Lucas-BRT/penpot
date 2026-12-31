@@ -93,6 +93,44 @@
          (rx/take 1)
          (rx/map (remove-from-snap-points remove-snap?)))))
 
+(defn partition-snap-xy-results
+  "Partitions a batched `:index/query-snap-xy` response into `[point pts coord]`
+  entries for each point in `points`, applying `remove-snap?`."
+  [points remove-snap? tolerance {:keys [x y]}]
+  (let [rm        (remove-from-snap-points remove-snap?)
+        x-entries (rm x)
+        y-entries (rm y)
+        pts-for   (fn [entries target]
+                    (let [lo (- target tolerance)
+                          hi (+ target tolerance)]
+                      (into []
+                            (comp (filter (fn [[value _]] (<= lo value hi)))
+                                  (mapcat second)
+                                  (map :pt))
+                            entries)))]
+    (into []
+          (mapcat (fn [point]
+                    [[point (pts-for x-entries (:x point)) :x]
+                     [point (pts-for y-entries (:y point)) :y]]))
+          points)))
+
+(defn get-snap-points-xy
+  "Fetches snap points for all `points` across both axes in a single
+  `:index/query-snap-xy` worker round-trip."
+  [page-id frame-id remove-snap? zoom points]
+  (let [vbox      @refs/vbox
+        tolerance (/ 0.5 zoom)
+        x-ranges  (mapv (fn [{:keys [x]}] [(- x tolerance) (+ x tolerance)]) points)
+        y-ranges  (mapv (fn [{:keys [y]}] [(- y tolerance) (+ y tolerance)]) points)]
+    (->> (mw/ask! {:cmd :index/query-snap-xy
+                   :page-id page-id
+                   :frame-id frame-id
+                   :bounds vbox
+                   :x-ranges x-ranges
+                   :y-ranges y-ranges})
+         (rx/take 1)
+         (rx/map (partial partition-snap-xy-results points remove-snap? tolerance)))))
+
 (defn- snap-accuracy-ranges
   [points coord zoom]
   (let [acc (/ snap-accuracy zoom)]
@@ -215,16 +253,45 @@
         (fn [[shapes-lt shapes-gt]]
           (calculate-snap coord selrect shapes-lt shapes-gt zoom)))))
 
+(defonce ^:private area-query-cache*
+  (atom {:objects nil :entries {}}))
+
+(def ^:private ^:const area-query-cache-limit 32)
+
+(defn clear-area-query-cache
+  "Clears the `select-shapes-area` query cache."
+  []
+  (reset! area-query-cache* {:objects nil :entries {}}))
+
 (defn select-shapes-area
   [page-id frame-id selected objects area]
-  (->> (mw/ask! {:cmd :index/query-selection
-                 :page-id page-id
-                 :frame-id frame-id
-                 :include-frames? true
-                 :rect area})
-       (rx/map #(cfh/clean-loops objects %))
-       (rx/map #(set/difference % selected))
-       (rx/map #(map (d/getf objects) %))))
+  (if-not (and (> (:width area) 0) (> (:height area) 0))
+    (rx/of nil)
+    (let [cache     @area-query-cache*
+          cache-key [page-id frame-id selected area]
+          cached    (if (identical? (:objects cache) objects)
+                      (get-in cache [:entries cache-key] ::miss)
+                      ::miss)]
+      (if (not= cached ::miss)
+        (rx/of cached)
+        (->> (mw/ask! {:cmd :index/query-selection
+                       :page-id page-id
+                       :frame-id frame-id
+                       :include-frames? true
+                       :rect area})
+             (rx/map #(cfh/clean-loops objects %))
+             (rx/map #(set/difference % selected))
+             (rx/map #(into [] (keep (d/getf objects)) %))
+             (rx/tap (fn [result]
+                       (swap! area-query-cache*
+                              (fn [prev]
+                                (let [entries (if (identical? (:objects prev) objects)
+                                                (:entries prev)
+                                                {})
+                                      entries (if (>= (count entries) area-query-cache-limit)
+                                                {cache-key result}
+                                                (assoc entries cache-key result))]
+                                  {:objects objects :entries entries}))))))))))
 
 (defn closest-distance-snap
   [page-id shapes objects zoom movev]

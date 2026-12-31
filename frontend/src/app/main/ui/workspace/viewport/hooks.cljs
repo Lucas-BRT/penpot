@@ -180,6 +180,13 @@
                            (dw/decrease-zoom)
                            (dw/increase-zoom)))))))
 
+(defn hover-query-disabled?
+  "Returns true when hover hit-testing should be skipped, either because
+  hover is explicitly disabled or an active transform is in progress."
+  [hover-disabled? transform]
+  (or hover-disabled?
+      (contains? #{:move :resize :rotate} transform)))
+
 (defn setup-hover-shapes
   [page-id move-stream objects selected mod? hover measure-hover hover-ids hover-top-frame-id hover-disabled? focus zoom show-measures? read-only? transform]
   (let [;; We use ref so we don't recreate the stream on a change
@@ -198,10 +205,11 @@
         (mf/use-callback
          (mf/deps page-id)
          (fn [point]
-           (let [zoom (mf/ref-val zoom-ref)
-                 rect (grc/center->rect point (/ 5 zoom))]
+           (let [zoom      (mf/ref-val zoom-ref)
+                 rect      (grc/center->rect point (/ 5 zoom))
+                 transform (mf/ref-val transform-ref)]
 
-             (if (mf/ref-val hover-disabled-ref)
+             (if (hover-query-disabled? (mf/ref-val hover-disabled-ref) transform)
                (rx/of [])
                (->> (mw/ask-buffered!
                      {:cmd :index/query-selection

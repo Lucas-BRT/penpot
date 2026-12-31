@@ -45,9 +45,9 @@
                :page-id page-id
                :root-id (cthi/id :root)
                :persist? true}]
-             (mapv #(dissoc % :objects) @sent)))
+             (mapv #(dissoc % :page) @sent)))
     (t/is (= #{(cthi/id :root) (cthi/id :child)}
-             (set (keys (:objects (first @sent))))))))
+             (set (keys (get-in (first @sent) [:page :objects])))))))
 
 (defn- ^:async sent-token-values
   "The `:token-values` sent for the main `:root` of a file that applies a
