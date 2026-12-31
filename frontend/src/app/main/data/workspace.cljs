@@ -712,8 +712,10 @@
                              (assoc restore-read :covered-plugin
                                     (get-in state [:workspace-versions :plugin-restore :id])))
               fresh-read (or restore-read (contains? cf/flags :file-catch-up))
-              params    (cond-> {:id file-id :features features}
-                          fresh-read (with-meta {::rp/cache "no-store"}))]
+              ;; Sorted, so that the same features make the same request.
+              params    (with-meta {:id file-id :features (into (sorted-set) features)}
+                          {::rp/cache (when fresh-read "no-store")
+                           ::rp/early? (nil? restore-read)})]
           (->> (rx/zip (rp/cmd! :get-file params)
                        (get-file-object-thumbnails file-id))
                (rx/take 1)

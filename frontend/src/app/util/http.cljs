@@ -59,6 +59,17 @@
 (defonce network-averages
   (atom {}))
 
+(defn build-uri
+  "The URI of a request, with its query."
+  [{:keys [uri query]}]
+  (let [query (cond
+                (string? query) query
+                (map? query)    (u/map->query-string query)
+                :else           nil)]
+    (cond-> uri
+      (string? uri) (u/uri)
+      (some? query) (assoc :query query))))
+
 (defn fetch
   [{:keys [method uri query headers body mode omit-default-headers credentials cache]
     :or {mode :cors
@@ -70,13 +81,7 @@
            signal        (.-signal ^js controller)
            unsubscribed? (volatile! false)
            abortable?    (volatile! true)
-           query         (cond
-                           (string? query) query
-                           (map? query)    (u/map->query-string query)
-                           :else nil)
-           uri           (cond-> uri
-                           (string? uri) (u/uri)
-                           (some? query) (assoc :query query))
+           uri           (build-uri {:uri uri :query query})
 
            headers       (cond-> headers
                            (not omit-default-headers)

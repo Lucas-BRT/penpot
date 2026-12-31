@@ -52,6 +52,7 @@
    [frontend-tests.data.workspace-colors-test]
    [frontend-tests.data.workspace-comments-test]
    [frontend-tests.data.workspace-context-menu-test]
+   [frontend-tests.data.workspace-early-fetch-test]
    [frontend-tests.data.workspace-edit-watchers-test]
    [frontend-tests.data.workspace-fit-content-test]
    [frontend-tests.data.workspace-focus-test]
@@ -430,6 +431,7 @@
    'frontend-tests.data.workspace-colors-test
    'frontend-tests.data.workspace-comments-test
    'frontend-tests.data.workspace-context-menu-test
+   'frontend-tests.data.workspace-early-fetch-test
    'frontend-tests.data.workspace-fit-content-test
    'frontend-tests.data.workspace-edit-watchers-test
    'frontend-tests.data.workspace-focus-test

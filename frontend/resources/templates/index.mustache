@@ -46,6 +46,40 @@
     <script src="{{& polyfills}}"></script>
     {{/manifest}}
 
+    <script>
+      // Asks for the file of a workspace URL without waiting for the app, which
+      // saves the request when a file opens and takes this response if it is
+      // still current (`app.main.repo/fetch-early`).
+      try {
+        const saved = JSON.parse(localStorage.getItem("early-file-fetch"));
+        const [route, query] = location.hash.startsWith("#/")
+          ? location.hash.slice(2).split("?")
+          : [new URLSearchParams(location.search).get("screen"), location.search];
+
+        if (saved && route === "workspace" &&
+            new URLSearchParams(query).get("file-id") === saved.id &&
+            saved.url.startsWith(location.origin + location.pathname + "api/")) {
+          const response = fetch(saved.url, {
+            credentials: "include",
+            referrerPolicy: "no-referrer",
+            headers: {
+              "accept": "application/transit+json,text/event-stream,*/*",
+              "x-frontend-version": "{{& version}}",
+              "x-client": "penpot-frontend/{{& version}}",
+              "x-penpot-origin": location.origin
+            }
+          })
+            // An unread body would stop arriving.
+            .then(async (res) => res.status === 200 ? new Response(await res.arrayBuffer(), res) : null)
+            .catch(() => null);
+
+          globalThis.earlyFileFetch = { url: saved.url, response };
+        }
+      } catch {
+        // The app makes its own request.
+      }
+    </script>
+
     <!--cookie-consent-->
   </head>
   <body>

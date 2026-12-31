@@ -242,6 +242,43 @@
 
    :retrieve-list-of-builtin-templates {:query-params :all}})
 
+;; The storage of the app takes the keys that start with "penpot".
+(def ^:private early-fetch-key "early-file-fetch")
+
+(defn- save-early-fetch
+  "Saves the request of a file that opened, for the script of the index page
+  to make it before the app loads the next time the file opens."
+  [id request]
+  (try
+    (.setItem js/localStorage early-fetch-key
+              (js/JSON.stringify #js {:id (str id) :url (str (http/build-uri request))}))
+    (catch :default _
+      nil)))
+
+(defn- fetch-early
+  "The result of `read-response` for the response to `request`. When the
+  script of the index page already made the same request, only asks the server
+  whether its response is still current."
+  [request read-response]
+  (let [early (unchecked-get globals/global "earlyFileFetch")]
+    (unchecked-set globals/global "earlyFileFetch" nil)
+    (if (and (some? early)
+             (= (unchecked-get early "url") (str (http/build-uri request))))
+      (->> (rx/from (unchecked-get early "response"))
+           (rx/mapcat
+            (fn [^js response]
+              (if-let [etag (some-> response (.-headers) (.get "etag"))]
+                ;; Read it meanwhile: the app is still starting, and the
+                ;; answer has to wait for the thread to be free.
+                (->> (rx/zip (http/fetch (assoc-in request [:headers "if-none-match"] etag))
+                             (read-response (rx/of response)))
+                     (rx/mapcat (fn [[answer result]]
+                                  (if (= 304 (.-status ^js answer))
+                                    (rx/of result)
+                                    (read-response (rx/of answer))))))
+                (read-response (http/fetch request))))))
+      (read-response (http/fetch request)))))
+
 (defn- get-backend-headers
   [params]
   ;; RPC and OIDC select a public base on the backend. The backend validates
@@ -298,14 +335,16 @@
          :response-type
          (if stream? nil response-type)}
 
+        early? (::early? (meta params))
+
         tpoint
         (ct/tpoint-ms)]
 
     (log/trc :hint "make request" :id id)
 
-    (let [make-request
-          (fn []
-            (->> (http/fetch request)
+    (let [read-response
+          (fn [responses]
+            (->> responses
                  (rx/map http/response->map)
                  (rx/mapcat (fn [{:keys [headers body] :as response}]
                               (log/trc :hint "response received" :id id :elapsed (tpoint))
@@ -330,18 +369,27 @@
                                        (rx/map decode-fn)
                                        (rx/tap (fn [_]
                                                  (log/trc :hint "response decoded" :id id :elapsed (tpoint))))
-                                       (rx/mapcat handle-response))))))))]
+                                       (rx/mapcat handle-response))))))))
+
+          make-request
+          (fn []
+            (if early?
+              (fetch-early request read-response)
+              (read-response (http/fetch request))))]
 
       ;; Idempotent (GET) requests are automatically retried on
       ;; transient network / server errors.  Mutations are never
       ;; retried to avoid unintended side-effects.
-      (if (= :get method)
-        (with-retry make-request)
-        (make-request)))))
+      (cond->> (if (= :get method)
+                 (with-retry make-request)
+                 (make-request))
+        early?
+        (rx/tap #(save-early-fetch (:id params) request))))))
 
 (defmulti cmd!
   "Run an RPC. The default method accepts `::cache` on the params metadata
-  as a Fetch cache mode, not as an RPC parameter."
+  as a Fetch cache mode, not as an RPC parameter, and `::early?` to use the
+  request made before the app loaded, if any."
   (fn [id _] id))
 
 (defmethod cmd! :default
